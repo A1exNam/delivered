@@ -14,7 +14,6 @@ var last_focus:=""
 var last_capture:=""
 var clock:=0.0
 var age:=0.0
-var old_tick:=0
 var active:=false
 
 func _ready()->void:
@@ -123,6 +122,11 @@ func dispatch(action:String)->void:
 	var s:=game.session
 	var g:=game
 	if action!="seek":audio.effect("ui_back" if action=="back" else "ui_confirm")
+	if action.begins_with("try_"):
+		hud.selected_key=action.trim_prefix("try_")
+		hud.duo=false
+		game.push("CHALLENGE")
+		return
 	if action.begins_with("choose_"):
 		g.choose(action.trim_prefix("choose_"))
 		return

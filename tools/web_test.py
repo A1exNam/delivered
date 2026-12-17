@@ -8,9 +8,10 @@ dest=Path(sys.argv[2]).resolve()
 dest.mkdir(parents=True,exist_ok=True)
 stage=Path(tempfile.mkdtemp(prefix='webtest-',dir=dest.parent))
 shutil.copytree(web,stage/'games'/'delivered')
-(stage/'index.html').write_text('<html><body style="margin:0;background:#555"><iframe style="border:0;width:100%;height:100%" src="./games/delivered/index.html"></iframe></body></html>')
+(stage/'index.html').write_text('<html><head><link rel="icon" href="data:,"></head><body style="margin:0;background:#555"><iframe style="border:0;width:100%;height:100%" src="./games/delivered/index.html"></iframe></body></html>')
 class Local(http.server.SimpleHTTPRequestHandler):
-    def log_message(self,*a):pass
+    def log_message(self,*a):
+        if "404" in str(a):print("server",self.path,a,flush=True)
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Local,directory=stage))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:%s/'%server.server_port

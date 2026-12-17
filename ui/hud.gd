@@ -63,7 +63,7 @@ func street()->void:
 		var prompt:="Tap to drive" if router.touch else "Click or Space to drive"
 		paper(230,260,402,76,"button_primary")
 		text_at(prompt,230,260,366,29,true,true)
-		if flow.attempt_id==0 and not series:
+		if s.id=="01" and flow.attempt_id==0 and not series:
 			text_at("DELIVERED!",125,194,195,30,false,true).rotation=-.048
 		if series:
 			paper(547,397,478,170)
@@ -98,8 +98,10 @@ func result_strip()->void:
 	var header:=""
 	if r.get("route_done",false):
 		header=Book.ROUTES[s.route]+"  ·  5/5    Garage +1"
+		if s.route<9:text_at("Next route   ·   "+Book.ROUTES[s.route+1],306,425,498,26,false,true)
+	elif r.get("new_photo",false):
+		header=Book.SPECIAL[r.photos[0]][0]+("   ·   Garage +1" if r.get("reward",false) else "    +1")
 	elif r.get("reward",false):header="Garage +1"
-	elif r.get("new_photo",false):header=Book.SPECIAL[r.photos[0]][0]+"    +1"
 	elif series:
 		var won:bool=flow.series.key in r.photos
 		header=("Photo matched!   " if won else "")+"Try %d of 3    ·    %s"%[flow.series.shots[flow.series.player].size(),Book.CODES[flow.series.key]]
@@ -108,7 +110,7 @@ func result_strip()->void:
 	if header!="":
 		paper(336,61,610,68,"button_primary")
 		text_at(header,336,61,570,26,true,true)
-	paper(336,246,610,279 if header else 288)
+	paper(336,246,610,279 if header else 288,"panel")
 	var heading_text:String=English.STAMPS[r.stars]
 	text_at(heading_text,223,160,343,44,false,true,true)
 	var pop:=1.0 if user.settings.reduced else 1.0+.12*clampf(1-result_age/.12,0,1)
@@ -123,13 +125,15 @@ func result_strip()->void:
 	if r.ending!="":primary="Summary"
 	elif series:primary="Results" if flow.series.finished else ("Pass" if flow.series.shots[flow.series.player].size()==3 else "Next try")
 	elif r.stars>0 and s.order>50:primary="Back"
-	btn("primary",154,632,246,88,true,primary.to_upper(),"",33)
+	var preview:bool=not series and r.stars>0 and s.order<=50 and primary=="Next"
+	btn("primary",154,632,246,88,true,primary.to_upper()+("      " if preview else ""),"",33)
 	if not series:
 		if r.stars>0:
 			btn("retry",374,632,160,85)
-			if s.order<=50:
+			if preview:
 				var next_level:LevelSpec=Book.LEVELS[flow.next_order()]
-				cargo_icon(next_level.cargo,232,548,50)
+				paper(228,632,65,66)
+				cargo_icon(next_level.cargo,228,632,46)
 		elif user.misses.get(s.id,0)>=2:
 			btn("hint",392,632,197,84,false,"Hide hint" if flow.guide else "Show hint")
 		btn("routes",561,632,87,84,false,"","routes")
@@ -218,7 +222,7 @@ func receipt_page()->void:
 	for j in 3:
 		pic("ui/stamp_"+str(j+1),781,250+j*48,42,42,0,1 if j<r.stars else .19)
 		text_at(["Delivered","Intact","Spot on"][j],986,250+j*48,338,27,false,false,true)
-	text_at(English.fact(r),972,407,431,26,false,true)
+	text_at(Book.SPECIAL[id][0] if id in Book.SPECIAL else English.fact(r),972,407,431,26,false,true)
 	text_at("Can you get this photo?" if id in Book.SPECIAL else "Beat my delivery",970,464,465,24)
 	text_at(Book.CODES[id],980,532,310,55,false,true)
 	var witness:=English.comment(r)
@@ -242,11 +246,11 @@ func route_map()->void:
 	pages=1 if archive else 5
 	heading("Neighbors" if archive else Book.DISTRICTS[p])
 	var caption:="10 return deliveries" if archive else "%d / 5 districts    ·    %d / 50 orders"%[p+1,ss.main_count]
-	text_at(caption+"      ·      "+rank_line(),640,111,990,24)
+	text_at(caption+"      ·      "+rank_line(),575,111,662,24)
 	btn("main" if archive else "neighbors",1130,64,226)
 	for row in 2:
 		var y:=244+row*193
-		var title:String=("Dispatcher’s picks" if row==0 else "Across town") if archive else Book.ROUTES[p*2+row]
+		var title:String=("Return orders  01–05" if row==0 else "Return orders  06–10") if archive else Book.ROUTES[p*2+row]
 		text_at(title,640,y-91,944,26,false,true)
 		for j in 5:
 			var id:String="R%02d"%(1+5*row+j) if archive else "%02d"%(1+p*10+5*row+j)
@@ -266,8 +270,8 @@ func route_map()->void:
 			text_at(name_text,x,y+44,192,21)
 			area(action,x,y,216,140)
 	if not archive:
-		btn("prev_page",64,151,78,76,false,"","arrow_left")
-		btn("next_page",1216,151,78,76,false,"","arrow_right")
+		btn("prev_page",187,108,78,76,false,"","arrow_left")
+		btn("next_page",953,108,78,76,false,"","arrow_right")
 	btn("map_resume",171,580,268,78,true,"Resume  ·  "+ss.recommended)
 	btn("album",420,580,197)
 	btn("garage",640,580,211)
@@ -283,7 +287,7 @@ func album_entries()->Array:
 func album()->void:
 	var ss:=flow.session
 	var keys:=album_entries()
-	var items:=6
+	var items:=4 if small else 6
 	pages=maxi(1,ceili(float(keys.size())/items))
 	heading("Album  ·  %d/20"%ss.specials.size())
 	for i in 3:
@@ -300,20 +304,23 @@ func album()->void:
 		var r:Dictionary=ss.specials.get(id,{}) if rare else (ss.best[id] if flow.tab==0 else ss.funny[id])
 		var address:String=Book.SPECIAL[id][1] if rare else id
 		var lvl:LevelSpec=Book.LEVELS[address]
-		var x:=245+395*(k%3)
-		var y:=303+219*floori(k/3.0)
+		var cols:=2 if small else 3
+		var x:=365+549*(k%2) if small else 245+395*(k%3)
+		var y:=299+210*floori(float(k)/cols)
+		var w:=521 if small else 378
 		var key:="card_"+id
-		paper(x,y,378,205,"button_secondary",1,.82 if over==key else 1)
+		paper(x,y,w,200,"button_secondary",1,.82 if over==key else 1)
 		if r.is_empty():
 			cargo_icon(lvl.cargo,x,y-38,77)
 			text_at("#"+address+"   ·   "+id,x,y+24,340,23,false,true)
-			text_at(Book.SPECIAL[id][2],x,y+66,352,21)
+			text_at(Book.SPECIAL[id][2],x,y+66,w-18,23)
+			area("try_"+id,x,y,w,200)
 		else:
-			photo(r,x,y-25,351,133)
+			photo(r,x,y-25,w-27,137)
 			var caption:String=Book.SPECIAL[id][0]+"  ·  "+Book.CODES[id] if rare else "#"+id+"  ·  "+English.STAMPS[r.stars]
 			if ss.pinned.get(id,false) and flow.tab==1:caption+="  ·  Pinned"
-			text_at(caption,x,y+69,354,23,false,true)
-			area(key,x,y,378,205)
+			text_at(caption,x,y+68,w-22,25,false,true)
+			area(key,x,y,w,200)
 	if pages>1:
 		btn("prev_page",101,666,90,76,false,"","arrow_left")
 		btn("next_page",1179,666,90,76,false,"","arrow_right")
@@ -328,6 +335,9 @@ func garage()->void:
 	paper(640,353,1065,383)
 	text_at(Book.REWARDS[index],640,213,796,40,false,true)
 	var options:=ss.equipped.duplicate()
+	for category in [[0,2,7],[4,8]]:
+		if index in category:
+			for existing in category:options.erase(existing)
 	if not index in options:options.append(index)
 	if index in [3,6,9]:
 		pic("ui/"+{3:"stamp_window",6:"stamp_note",9:"stamp_wings"}[index],637,345,167,167)
@@ -359,7 +369,7 @@ func finale()->void:
 	var ss:=flow.session
 	var keys:=ss.endings.keys()
 	pages=keys.size()
-	var key:String=keys[flow.page] if not ending_valid(keys) else flow.ending
+	var key:String=keys[flow.page]
 	var r:Dictionary=ss.endings[key]
 	heading(English.FINALE[key],"%d/50 deliveries    ·    %d/180 stamps    ·    %d/20 photos"%[ss.main_count,ss.main_sum+ss.reply_sum,ss.specials.size()])
 	photo(r,640,351,678,373)
@@ -371,9 +381,6 @@ func finale()->void:
 	btn("routes",509,630,220)
 	btn("challenge",773,630,266)
 	btn("album",1055,630,242)
-
-func ending_valid(keys:Array)->bool:
-	return flow.ending in keys
 
 func challenge_menu()->void:
 	var day:=Challenges.utc()

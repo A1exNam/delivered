@@ -22,6 +22,7 @@ var result:={}
 var previous:=[]
 var trace:=[]
 var guide:=0
+var hints:={}
 var locked:=false
 var event_index:=0
 var stack:=[]
@@ -37,9 +38,7 @@ var hidden:=0
 var after:=false
 var clean_key:=""
 var last_story:={}
-var last_screen:=[]
 var ending:=""
-var safe_return:=[]
 var backup:={}
 
 func _init()->void:
@@ -58,7 +57,7 @@ func prepare(id:String,immediate:=false)->void:
 	page=0
 	trace=[]
 	previous=series.previous if mode=="series" else session.ghosts.get(id,[])
-	guide=int(session.settings.help and mode!="series")
+	guide=hints.get(id,int(session.settings.help)) if mode!="series" else 0
 	hidden=0
 	if immediate:drive()
 
@@ -106,12 +105,20 @@ func commit()->void:
 	result=sim.result
 	result.mode=mode
 	result.number=attempt_id
+	if mode=="campaign":hints[level.id]=guide
 	result.skins=session.equipped.duplicate()
 	result.decor=session.solved.duplicate() if mode!="series" else {}
 	result.ending=""
 	if result.invalid:
 		phase="ERROR"
 		return
+	if result.facts.has("jam"):result.photo_time=result.facts.jam
+	elif "F16" in result.photos:result.photo_time=result.facts.get("note3",result.time)
+	elif "F19" in result.photos:result.photo_time=maxf(0,result.facts.save-.16)
+	elif "F11" in result.photos:result.photo_time=maxf(0,result.facts.dock-.22)
+	elif "F05" in result.photos or "F06" in result.photos:result.photo_time=minf(result.time,result.facts.cup100+.16)
+	elif "F08" in result.photos:result.photo_time=result.facts.crack
+	elif result.reason=="outside" and "ground" in result.facts:result.photo_time=result.facts.ground
 	if mode=="series":
 		series.accept(result,trace)
 		if series.finished and series.day>=0:session.record_daily(series.day,series.best(0),series.key)
@@ -131,8 +138,10 @@ func primary()->void:
 		else:prepare(level.id,true)
 	elif result.ending!="":
 		ending=result.ending
-		push("SUMMARY")
-	elif result.stars==0:prepare(level.id,true)
+		push("SUMMARY",session.endings.keys().find(ending))
+	elif result.stars==0:
+		hints[level.id]=guide
+		prepare(level.id,true)
 	elif level.order<=50:prepare(next_order(),true)
 	elif not last_story.is_empty():restore(last_story)
 	else:
@@ -154,6 +163,7 @@ func push(screen:String,p:=0,category:=0)->void:
 func back()->void:
 	if stack.is_empty():return
 	var prev:Array=stack.pop_back()
+	if phase=="SUMMARY" and result:result.ending=""
 	if phase=="REPLAY":replay=null
 	phase=prev[0]
 	page=prev[1]

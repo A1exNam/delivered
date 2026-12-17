@@ -63,7 +63,7 @@ func text_at(value:String,x:float,y:float,w:float,fs:=27,light:=false,heavy:=fal
 	return l
 
 func area(action:String,x:float,y:float,w:float,h:float)->void:
-	router.items.append([action,Rect2(x-w*.5,y-h*.5,w,h*.0+h)])
+	router.items.append([action,Rect2(x-w*.5,y-h*.5,w,h)])
 	if action==focus:
 		paper(x,y,w+12,h+12,"focus")
 		paper(x,y,w+6,h+6,"focus",1,5)
@@ -77,9 +77,9 @@ func btn(action:String,x:float,y:float,w:float,h:=78.0,primary:=false,caption:="
 	paper(x,y,w,h,"button_primary" if primary else "button_secondary",1,shade)
 	if icon!="":
 		var size:=minf(57,h*.62)
-		pic("ui/"+icon,x if title=="" else x-w/2+40,y,size,size,0,1,7.5 if primary else 1.0)
+		pic("ui/"+icon,x if title=="" else x-w/2+34,y,size,size,0,1,7.5 if primary else 1.0)
 	if title!="":
-		var offset:=22 if icon!="" else 0
+		var offset:=25 if icon!="" else 0
 		text_at(title,x+offset,y,w-19-2*offset,fs,primary,true)
 	area(action,x,y,w,h)
 
@@ -134,12 +134,16 @@ func photo(r:Dictionary,x:float,y:float,w:float,h:float,poses:=[],moment:=-1.0)-
 	scene.paint(spec,tick,t,parts,r,clock)
 	var gate:=spec.gate_x(tick/60.0+t)
 	var box:=Rect2(gate-24,spec.y-spec.h*.5-40,289,spec.h+65)
+	if h<220 and r.room>0 and not "F04" in r.photos:
+		var low:Array=spec.rooms[r.room]
+		box=Rect2(gate-24,low[1]-low[2]*.5-15,289,low[2]+30)
 	for p in parts:
-		if p[13]:continue
+		if p[13] or (h<=220 and p!=parts[0] and not "F04" in r.photos):continue
 		box=box.merge(Rect2(p[1]-p[3]*.5,p[2]-p[4]*.5,p[3],p[4]))
 	if r.room>0 or "F04" in r.photos or "F01" in r.photos:
 		box=box.expand(Vector2(gate+250,spec.rooms[-1][1]+spec.rooms[-1][2]*.5))
-	var k:=maxf(maxf(w/1280,h/720),minf(w/(box.size.x*1.23),h/(box.size.y*1.23)))
+	var margin:=1.08 if h<=220 else 1.24
+	var k:=maxf(maxf(w/1280,h/720),minf(w/(box.size.x*margin),h/(box.size.y*margin)))
 	scene.scale=Vector2.ONE*k
 	var center:=box.get_center()
 	scene.position=Vector2(clampf(w*.5-center.x*k,w-1280*k,0),clampf(h*.5-center.y*k,h-720*k,0))

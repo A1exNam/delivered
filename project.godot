@@ -8,6 +8,7 @@ config/icon="res://art/ui/app.png"
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.86,0.86,0.86,1)
 [display]
+window/dpi/allow_hidpi=false
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
