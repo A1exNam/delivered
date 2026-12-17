@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+{"angle":0,"count":3,"cups":[100,0,0,0],"distance":1,"events":[[0.829596412556047,"entry0",980.0,248.497838283495,0.0,"CA"],[1.01919748730767,"cloth",1047.64968347138,296.0,182.114825316337,"CA"]],"facts":{"cloth":1.01919748730767,"entry0":0.829596412556047},"hash":"71de0e450f2bca90","id":"01","invalid":false,"limits":0,"n":150,"parts":[["CA",1076.58291983502,296.0,112.0,100.0,0.0,0,"cloth",3,0,0.0,0,0.0,false,true]],"path":"direct","photo_time":1.01919748730767,"photos":[],"reason":"ok","reply":"","room":0,"score":[3,1000,-1,0],"stars":3,"time":1.525,"version":"1.0"}
+01 1 attempts / 1 perfect
+Sweep attempts=1 failures=0

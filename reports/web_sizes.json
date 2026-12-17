@@ -1,0 +1,17 @@
+{
+  "files": {
+    "index.apple-touch-icon.png": 11039,
+    "index.audio.position.worklet.js": 2968,
+    "index.audio.worklet.js": 7298,
+    "index.html": 2584,
+    "index.icon.png": 5163,
+    "index.js": 282807,
+    "index.pck": 2192068,
+    "index.png": 21443,
+    "index.wasm": 32012415
+  },
+  "count": 9,
+  "total": 34537785,
+  "zipped": 11372998,
+  "sha256": "7adabe1f5838ed64e278b25444c909498748321fc5a52bf7f8c7387095361937"
+}
