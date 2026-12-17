@@ -35,8 +35,13 @@ canvas.addEventListener("webglcontextlost", event => {
 canvas.addEventListener("webglcontextrestored", () => {message.textContent = ""});
 canvas.addEventListener("pointerdown", () => canvas.focus({preventScroll:true}));
 canvas.addEventListener("keydown", event => {
-    if (!event.ctrlKey && !event.altKey && !event.metaKey && ["Space","Tab","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.code)) event.preventDefault();
-});
+    // Godot cancels all keydown defaults, including the browser's paste gesture.
+    if (event.ctrlKey || event.altKey || event.metaKey || ["F5","F11","F12"].includes(event.code)) {
+        event.stopImmediatePropagation();
+        return;
+    }
+    if (["Space","Tab","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.code)) event.preventDefault();
+}, true);
 if (Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED}).length) {
     message.textContent = "Use a browser with WebGL 2 and WebAssembly enabled.";
 } else {
