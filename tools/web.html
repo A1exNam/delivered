@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>$GODOT_PROJECT_NAME</title>
+$GODOT_HEAD_INCLUDE
+<style>
+html,body{background:#242424;color:#fff;margin:0;height:100%;overflow:hidden;touch-action:none}
+body{display:grid;place-items:center}
+canvas{outline:none;display:block}
+#message{position:fixed;max-width:80vw;text-align:center;padding:1.2em;background:#252525;border-radius:1em;font:600 1.15rem/1.5 sans-serif}
+#message:empty{display:none}
+progress{accent-color:#222;width:15rem;max-width:62vw}
+</style>
+</head>
+<body>
+<canvas tabindex="0" id="canvas" aria-label="DELIVERED!"></canvas>
+<div id="message" role="status"><progress></progress></div>
+<noscript>Enable JavaScript to play DELIVERED!</noscript>
+<script src="$GODOT_URL"></script>
+<script>
+const config = $GODOT_CONFIG;
+const canvas = document.getElementById("canvas");
+const message = document.getElementById("message");
+const progress = message.firstElementChild;
+config.persistentPaths = [];
+config.canvas = canvas;
+const engine = new Engine(config);
+canvas.addEventListener("webglcontextlost", event => {
+    event.preventDefault();
+    message.textContent = "Graphics paused. If the picture stays blank, reload to restart. This will reset progress.";
+    canvas.blur();
+});
+canvas.addEventListener("webglcontextrestored", () => {message.textContent = ""});
+canvas.addEventListener("pointerdown", () => canvas.focus({preventScroll:true}));
+canvas.addEventListener("keydown", event => {
+    if (!event.ctrlKey && !event.altKey && !event.metaKey && ["Space","Tab","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.code)) event.preventDefault();
+});
+if (Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED}).length) {
+    message.textContent = "Use a browser with WebGL 2 and WebAssembly enabled.";
+} else {
+    engine.startGame({onProgress:(got,total) => {
+        if (total > 0) {progress.max=total; progress.value=got}
+    }}).then(() => {message.textContent = ""}).catch(error => {
+        console.error(error);
+        message.textContent="The delivery van could not start. Check the game files and reload.";
+    });
+}
+</script>
+</body>
+</html>

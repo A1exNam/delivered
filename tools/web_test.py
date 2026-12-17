@@ -1,0 +1,112 @@
+"""Off-platform checks, loopback HTTP, no service calls or in-game telemetry."""
+import os, sys, json, shutil, time, statistics, threading, functools, http.server, tempfile, math
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from PIL import Image,ImageStat
+web=Path(sys.argv[1]).resolve()
+dest=Path(sys.argv[2]).resolve()
+dest.mkdir(parents=True,exist_ok=True)
+stage=Path(tempfile.mkdtemp(prefix='webtest-',dir=dest.parent))
+shutil.copytree(web,stage/'games'/'delivered')
+(stage/'index.html').write_text('<html><body style="margin:0;background:#555"><iframe style="border:0;width:100%;height:100%" src="./games/delivered/index.html"></iframe></body></html>')
+class Local(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a):pass
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Local,directory=stage))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+url='http://127.0.0.1:%s/'%server.server_port
+errors=[];external=[];records=[];results={}
+def frames(label):
+    times=frame.evaluate('window.bench.splice(0)')
+    if not times:return
+    stats=[len(times),round(statistics.median(times),2),round(sorted(times)[math.floor(.95*(len(times)-1))],2)]
+    results[label]=stats
+    print(label,stats,flush=True)
+def snap(name):
+    page.wait_for_timeout(480)
+    path=dest/(name+'.png')
+    page.screenshot(path=str(path),timeout=20000,scale='css')
+    im=Image.open(path)
+    assert ImageStat.Stat(im.convert('L')).stddev[0]>11,name
+    print(name,im.size,flush=True)
+def tap(x,y,delay=750):
+    page.touchscreen.tap(x*width/1280,y*height/720)
+    page.wait_for_timeout(delay)
+def storage():
+    return frame.evaluate('''async()=>[Object.keys(localStorage),Object.keys(sessionStorage),document.cookie,(await indexedDB.databases()).map(x=>x.name)]''')
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
+    results['chromium']=b.version
+    for dpr in [1,2]:
+        width,height=800,450
+        page=b.new_page(viewport={'width':width,'height':height},device_scale_factor=dpr,has_touch=True)
+        page.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('request',lambda r:external.append(r.url) if not r.url.startswith((url,'blob:','data:')) else None)
+        page.on('response',lambda r:records.append((r.url.split('/')[-1],r.status,r.headers.get('content-type'))))
+        if dpr==2:
+            page.add_init_script('''for(const k of ['indexedDB','localStorage','sessionStorage']) Object.defineProperty(window,k,{get:()=>{throw new Error('Storage disabled')}})''')
+        page.add_init_script('''window.bench=[];window.audioStates=[];
+        const Audio=window.AudioContext; window.AudioContext=class extends Audio{constructor(opts){super(opts);window.audioStates.push(this)}};
+        let prev=performance.now(); function collect(){const t=performance.now();bench.push(t-prev);prev=t;requestAnimationFrame(collect)}requestAnimationFrame(collect)''')
+        cdp=page.context.new_cdp_session(page)
+        cdp.send('Network.enable')
+        cdp.send('Network.setCacheDisabled',{'cacheDisabled':True})
+        if dpr==1:
+            cdp.send('Network.emulateNetworkConditions',{'offline':False,'latency':35,'downloadThroughput':12500000,'uploadThroughput':2500000})
+        start=time.monotonic()
+        page.goto(url,timeout=90000,wait_until='domcontentloaded')
+        frame=page.frames[-1]
+        frame.wait_for_function('document.getElementById("message")?.textContent==="" && !document.querySelector("progress") && !!document.querySelector("#canvas")',timeout=90000)
+        results['loaded_dpr%d'%dpr]=round(time.monotonic()-start,3)
+        print('loaded',dpr,results['loaded_dpr%d'%dpr],flush=True)
+        if dpr==1:results['before']=storage()
+        frame.evaluate('bench.length=0')
+        for w,h in [(800,450),(821,462),(907,510),(1077,606),(1216,684),(1280,720),(1366,768),(667,375)]:
+            page.set_viewport_size({'width':w,'height':h})
+            snap('ready_%d_%d'%(w,dpr))
+        page.set_viewport_size({'width':800,'height':450})
+        page.wait_for_timeout(800)
+        tap(100,58)
+        snap('routes_%d'%dpr)
+        tap(179,239)
+        page.wait_for_timeout(700)
+        frame.evaluate('bench.length=0')
+        tap(400,295,2420)
+        frames('drive_%d'%dpr)
+        tap(555,315,3750)
+        frames('landing_%d'%dpr)
+        snap('result_%d'%dpr)
+        results['audio_%d'%dpr]=frame.evaluate('audioStates.map(x=>[x.state,x.sampleRate])')
+        if dpr==1:
+            tap(415,336)
+            snap('receipt')
+            tap(79,67)
+            tap(553,629)
+            tap(431,583)
+            snap('album')
+            frame.evaluate('bench.length=0')
+            page.wait_for_timeout(3000)
+            frames('album')
+            results['after']=storage()
+            results['transfer']=frame.evaluate('performance.getEntriesByType("resource").map(e=>[e.name.split("/").pop(),e.transferSize])')
+            tap(74,70)
+            tap(172,580)
+            tap(558,270)
+            page.set_viewport_size({'width':450,'height':800})
+            snap('portrait')
+            page.set_viewport_size({'width':800,'height':450})
+            snap('returned')
+            page.reload(wait_until='domcontentloaded')
+            frame=page.frames[-1]
+            frame.wait_for_function('document.getElementById("message")?.textContent==="" && !document.querySelector("progress")',timeout=90000)
+            page.wait_for_timeout(1200)
+            tap(100,58)
+            snap('reset')
+        page.close()
+    b.close()
+server.shutdown()
+results.update(errors=errors,external=external,requests=records)
+(dest/'browser.json').write_text(json.dumps(results,indent=2)+'\n')
+print(json.dumps(results,ensure_ascii=False),flush=True)
+assert results['before']==results['after'] and not external and not errors
+assert any(n.endswith('.wasm') and t=='application/wasm' for n,s,t in records)
