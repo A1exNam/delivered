@@ -191,7 +191,7 @@ func type_code(value:String)->void:
 	for c in value.to_upper():
 		if c in [" ","-"]:continue
 		if not c in Book.ALPHABET or hud.code.length()>=4:
-			hud.message="Check the four characters"
+			hud.message=English.CHECK_CODE
 			return
 		hud.code+=c
 
@@ -254,7 +254,7 @@ func series_action(action:String)->void:
 			if g.phase=="CODE":
 				var key:=Challenges.decode(hud.code)
 				if key.is_empty() or hud.message!="":
-					hud.message="Invalid code. Check all four characters."
+					hud.message=English.INVALID_CODE
 					return
 				hud.selected_key=key
 			g.challenge(hud.selected_key,hud.duo)
