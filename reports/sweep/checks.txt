@@ -1,0 +1,2 @@
+Checks 959 minimum windows (16, 'R06') (4, '45') events 30 failures []
+PASS 12000 + 12000, including NO_BRAKE

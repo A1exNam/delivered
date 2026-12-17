@@ -3,7 +3,7 @@
     "index.apple-touch-icon.png": 11039,
     "index.audio.position.worklet.js": 2968,
     "index.audio.worklet.js": 7298,
-    "index.html": 2584,
+    "index.html": 2784,
     "index.icon.png": 5163,
     "index.js": 282807,
     "index.pck": 2192068,
@@ -11,7 +11,7 @@
     "index.wasm": 32012415
   },
   "count": 9,
-  "total": 34537785,
-  "zipped": 11372998,
-  "sha256": "7adabe1f5838ed64e278b25444c909498748321fc5a52bf7f8c7387095361937"
+  "total": 34537985,
+  "zipped": 11373085,
+  "sha256": "41c443e1e80218d4e1a460af3d788569a8996a33ee616ee2e6170c88661bb76c"
 }
