@@ -163,6 +163,7 @@ func back()->void:
 	after=prev[5]
 	hidden=prev[6]
 	clean_key=prev[7]
+	if phase=="RECEIPT":reconstruct(receipt)
 
 func pause()->void:
 	if phase in ["DRIVE","FLIGHT","SETTLE","READY","RESULT","REPLAY"]:push("PAUSED")
@@ -178,6 +179,7 @@ func restore(saved:Dictionary)->void:
 	for k in ["phase","stack","level","result","sim","page","tab","mode","receipt","tick","previous","trace","guide"]:
 		set(k,saved[k])
 	clean_key=saved.key
+	if phase=="RECEIPT":reconstruct(receipt)
 	hidden=0
 	locked=not result.is_empty()
 	if sim!=null:event_index=sim.events.size()

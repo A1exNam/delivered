@@ -45,7 +45,12 @@ func other_screens()->void:
 		_:competition()
 
 func competition()->void:
-	pass
+	match flow.phase:
+		"CHALLENGE":challenge_menu()
+		"CODE":keypad()
+		"CHOOSER":pick_challenge()
+		"PASS":handoff()
+		"SCORE":scoreboard()
 
 func street()->void:
 	var s:=flow.level
@@ -369,3 +374,101 @@ func finale()->void:
 
 func ending_valid(keys:Array)->bool:
 	return flow.ending in keys
+
+func challenge_menu()->void:
+	var day:=Challenges.utc()
+	var daily:=Challenges.daily(day)
+	var address:String=Book.SPECIAL[selected_key][1] if selected_key in Book.SPECIAL else selected_key
+	var lvl:LevelSpec=Book.LEVELS[address]
+	heading("Challenges","3 tries each   ·   One device   ·   No hints")
+	paper(401,356,701,414)
+	btn("solo",237,211,297,82,not duo)
+	btn("duel",564,211,320,82,duo)
+	cargo_icon(lvl.cargo,182,367,146)
+	text_at(Book.SPECIAL[selected_key][0] if selected_key in Book.SPECIAL else lvl.title,495,301,423,34,false,true)
+	text_at("#"+address+"   ·   "+lvl.cargo.title,498,359,422,24)
+	text_at(Book.CODES[selected_key],503,417,420,45,false,true)
+	btn("choose",238,502,299)
+	btn("code",563,502,315)
+	paper(1006,356,443,414)
+	text_at("Daily delivery" if day>=0 else "Delivery #03",1006,204,406,34,false,true)
+	var daily_id:String=Book.SPECIAL[daily][1] if daily in Book.SPECIAL else daily
+	var dl:LevelSpec=Book.LEVELS[daily_id]
+	text_at(Book.SPECIAL[daily][0] if daily in Book.SPECIAL else dl.title,1006,260,404,26)
+	cargo_icon(dl.cargo,1006,348,104)
+	if day in flow.session.day_records:
+		var record:Array=flow.session.day_records[day]
+		text_at("First %d   ·   Best %d"%[record[0].stars,record[1].stars],1006,438,396,24)
+	elif day>=0:
+		var tomorrow:=Challenges.daily(day+1)
+		var next_lvl:LevelSpec=Book.LEVELS[Book.SPECIAL[tomorrow][1] if tomorrow in Book.SPECIAL else tomorrow]
+		text_at("Tomorrow",970,438,190,24)
+		cargo_icon(next_lvl.cargo,1107,438,46)
+	btn("daily",1006,505,368,76,false,"Play daily" if day>=0 else "Play #03")
+	btn("launch",640,633,486,91,true,"Start duel" if duo else "Start series")
+
+func keypad()->void:
+	heading("Enter code")
+	for j in 4:
+		paper(483+j*105,148,91,92)
+		text_at(code[j] if j<code.length() else "–",483+j*105,148,78,43,false,true)
+	text_at(message,640,222,943,24)
+	for j in 32:
+		var c:=Book.ALPHABET[j]
+		btn("char_"+c,230+117*(j%8),285+88*floori(j/8.0),102,77,false,c,"",34)
+	btn("erase",297,640,227)
+	btn("clear",546,640,232)
+	btn("launch",865,640,357,82,true,"Start duel" if duo else "Start")
+
+func pick_challenge()->void:
+	heading("Choose a challenge","Every address and special photo is available.")
+	pages=10
+	for k in 8:
+		var index:=flow.page*8+k
+		var id:String=Book.CODES.keys()[index]
+		var rare:=id in Book.SPECIAL
+		var lvl:LevelSpec=Book.LEVELS[Book.SPECIAL[id][1] if rare else id]
+		var name_text:String=Book.SPECIAL[id][0] if rare else lvl.title
+		var x:=340+600*(k%2)
+		var y:=206+110*floori(k/2.0)
+		var action:="pick_"+id
+		paper(x,y,577,96,"button_secondary",1,.84 if action==over else 1)
+		cargo_icon(lvl.cargo,x-221,y,69)
+		text_at(id+"    "+name_text,x+38,y,438,26,false,true)
+		area(action,x,y,577,96)
+	pager(flow.page,10,644)
+
+func handoff()->void:
+	paper(640,360,1380,820,"panel")
+	pic("ui/challenge",640,171,122,122)
+	text_at("Pass to Player %d"%(1+flow.series.player),640,311,1087,54,false,true)
+	text_at("Three fresh tries. No shared trails.",640,390,1091,30)
+	btn("pass",640,520,337,92,true,"Ready")
+	btn("stop",640,638,331)
+
+func scoreboard()->void:
+	var group_run:=flow.series
+	var duel:=group_run.duel
+	var winner:=group_run.winner()
+	var title:="Draw" if winner<0 else "Player %d wins"%(winner+1)
+	var matched:bool=group_run.key in group_run.best(0).photos
+	if not duel:
+		title="Best of three"
+		if group_run.key in Book.SPECIAL:title="Photo matched!" if matched else "Try that photo again"
+	heading(title,English.WHY[group_run.reason()] if duel else "Series complete   ·   "+Book.CODES[group_run.key])
+	for j in (2 if duel else 3):
+		var r:Dictionary=group_run.best(j) if duel else group_run.shots[0][j]
+		var x:=340+600*j if duel else 240+400*j
+		var w:=551 if duel else 374
+		paper(x,354,w,401)
+		var caption:="Player %d"%(j+1) if duel else "Try %d"%(j+1)
+		if not duel and r.number==group_run.best(0).number:caption+="  ·  Best"
+		text_at(caption,x,193,w-20,28,false,true)
+		photo(r,x,326,w-36,202)
+		stamps(r,x,465,52)
+		var info_text:=English.fact(r)
+		if group_run.key in r.photos:info_text=Book.SPECIAL[group_run.key][0]
+		text_at(info_text,x,524,w-28,22)
+		area("view_"+str(j),x,354,w,401)
+	btn("rematch",431,634,371,90,true)
+	btn("best_play",853,634,391,90,false,"Replay best")

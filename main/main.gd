@@ -220,8 +220,46 @@ func menu_action(action:String)->void:
 		"run":g.choose("01")
 		_:series_action(action)
 
-func series_action(_action:String)->void:
-	pass
+func series_action(action:String)->void:
+	var g:=game
+	if action.begins_with("char_"):
+		type_code(action.right(1))
+		return
+	if action.begins_with("pick_"):
+		hud.selected_key=action.trim_prefix("pick_")
+		g.back()
+		return
+	if action.begins_with("view_"):
+		var i:=action.right(1).to_int()
+		g.watch(g.series.best(i) if g.series.duel else g.series.shots[0][i])
+		return
+	match action:
+		"solo","duel":hud.duo=action=="duel"
+		"code":
+			hud.code=""
+			hud.message=""
+			g.push("CODE")
+		"choose":g.push("CHOOSER")
+		"erase":
+			hud.code=hud.code.left(maxi(0,hud.code.length()-1))
+			hud.message=""
+		"clear":
+			hud.code=""
+			hud.message=""
+		"launch":
+			if g.phase=="CODE":
+				var key:=Challenges.decode(hud.code)
+				if key.is_empty() or hud.message!="":
+					hud.message="Invalid code. Check all four characters."
+					return
+				hud.selected_key=key
+			g.challenge(hud.selected_key,hud.duo)
+		"daily":
+			var day:=Challenges.utc()
+			g.challenge(Challenges.daily(day),false,day)
+		"pass":g.prepare(g.series.address())
+		"best_play":g.watch(g.series.best(maxi(0,g.series.winner())))
+		"rematch":g.challenge(g.series.key,g.series.duel,g.series.day,true)
 
 func refresh()->void:
 	if last_phase!=game.phase:changed()

@@ -65,6 +65,32 @@ func test()->void:
 	render()
 	g.back()
 	g.back()
+	g.push("CHALLENGE")
+	render()
+	g.push("CHOOSER")
+	for i in 10:
+		g.page=i
+		render()
+	g.back()
+	g.push("CODE")
+	render()
+	g.back()
+	for dual in [false,true]:
+		g.challenge("F01",dual)
+		for p in (2 if dual else 1):
+			for n in [150,98,1]:
+				g.prepare("01")
+				g.drive()
+				for i in n:g.advance(false)
+				g.advance(true)
+				for k in 370:g.advance(false)
+			g.primary()
+			render()
+		g.watch(g.series.best(0))
+		render()
+		g.back()
+		g.end_series()
+		render()
 	print("Rendered screens=",screen_count," failures=",issue)
 	app.free()
 	quit(int(issue!=0 or screen_count<42))
