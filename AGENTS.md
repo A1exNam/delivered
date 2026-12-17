@@ -2,7 +2,7 @@
 
 1. Work must be organized into small, independently recoverable development milestones.
 
-2. Commit and push after every completed logical component, rather than waiting for the entire feature or development phase to finish.
+2. After each completed logical component, update `STATUS.md`, commit the project changes and push them to the public `main` branch of `A1exNam/delivered` on GitHub. The owner has authorized these source pushes. Publishing a playable build to a game platform requires a separate request.
 
 3. Never start a large new implementation if the previous milestone contains uncommitted changes.
 
