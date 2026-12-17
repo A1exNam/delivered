@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/PN.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "32"
+order = 32
+route = 6
+district = 3
+title = "Grand Entrance"
+goal = "3G"
+rooms = [["3G", 255, 190, "cloth", 326.0, 12, 242], ["2G", 461, 164, "canopy", 499, -50, 199]]
+reply = "R07"
+letter = ""
+reaction = "There goes the canopy."
+hint = "Land upright on the marked spot."
+difficulty = 7
+x = 980
+y = 255
+h = 190
+tx = 1111
+tolerance = 22
+floor_y = 326.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["awning", 815, 400, 160, -3, 0.72, 0], ["canopy", 909, 487, 75]]
+backstop = 254

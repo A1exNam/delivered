@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CargoSpec" format=3]
+
+[ext_resource type="Script" path="res://data/cargo_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "CA"
+title = "Wedding Cake"
+w = 112
+h = 100
+kx = 1
+ky = 1
+kg = 1
+angle_limit = 10
+units = 3
+spin = 0
+neutral = 150
+core = "tier_top"
+mass = 6
+material = "icing"
+parts = ["tier_bottom", "tier_middle", "tier_top"]

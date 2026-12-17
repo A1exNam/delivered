@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/PO.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "46"
+order = 46
+route = 9
+district = 4
+title = "Fold First"
+goal = "4P"
+rooms = [["4P", 236, 156, "cloth", 290.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Room for one more?"
+hint = "Land upright on the marked spot."
+difficulty = 10
+x = 980
+y = 236
+h = 156
+tx = 1117
+tolerance = 19
+floor_y = 290.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = [39, 2.8, 1.1, false]
+belt = 0
+timer = 0.87
+fixtures = []
+backstop = 254

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/DU.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "27"
+order = 27
+route = 5
+district = 2
+title = "High Dive"
+goal = "4D"
+rooms = [["4D", 235, 180, "water", 301.0, 12, 242], ["2D", 479, 166, "water", 529, -21, 230]]
+reply = "R06"
+letter = ""
+reaction = "He lives here now."
+hint = "Land upright on the marked spot."
+difficulty = 6
+x = 980
+y = 235
+h = 180
+tx = 1118
+tolerance = 22
+floor_y = 301.0
+surface = "water"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["pad", 807, 403, 115, 0, 0.82, 70]]
+backstop = 254

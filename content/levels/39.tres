@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/TV.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "39"
+order = 39
+route = 7
+district = 3
+title = "Wind Tunnel"
+goal = "4T"
+rooms = [["4T", 227, 164, "cloth", 285.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Which way?"
+hint = "Land upright on the marked spot."
+difficulty = 8
+x = 980
+y = 227
+h = 164
+tx = 1118
+tolerance = 17
+floor_y = 285.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["fan", 601, 95, 126, 110, -290, 248], ["fan", 746, 95, 130, -160, 150, 248]]
+backstop = 254

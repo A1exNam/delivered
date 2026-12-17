@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/BA.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "R08"
+order = 58
+route = 7
+district = 3
+title = "Untangled"
+goal = "3R"
+rooms = [["3R", 294, 234, "cloth", 387.0, 12, 242]]
+reply = ""
+letter = "Please untie the crane."
+reaction = "Please untie the crane."
+hint = "Land upright on the marked spot."
+difficulty = 8
+x = 980
+y = 294
+h = 234
+tx = 1112
+tolerance = 22
+floor_y = 387.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["lift", 875, 453, 188, 74, 2.2, 1.4], ["fan", 612, 242, 160, 110, 190, 234]]
+backstop = 254

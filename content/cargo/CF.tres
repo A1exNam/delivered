@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CargoSpec" format=3]
+
+[ext_resource type="Script" path="res://data/cargo_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "CF"
+title = "100 Coffees"
+w = 126
+h = 68
+kx = 1.01
+ky = 0.99
+kg = 1
+angle_limit = 8
+units = 100
+spin = 0
+neutral = 150
+core = "tray"
+mass = 9
+material = "paper"
+parts = ["tray", "cup_row", "cup"]

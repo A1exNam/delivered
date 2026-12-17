@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/DU.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "30"
+order = 30
+route = 5
+district = 2
+title = "Double Splash"
+goal = "4W"
+rooms = [["4W", 231, 178, "water", 296.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Ten out of ten!"
+hint = "Land upright on the marked spot."
+difficulty = 6
+x = 980
+y = 231
+h = 178
+tx = 1124
+tolerance = 20
+floor_y = 296.0
+surface = "water"
+open = true
+slide = 1
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["pad", 730, 400, 115, 1, 0.82, 40], ["pad", 900, 338, 115, -4, 0.82, 95]]
+backstop = 254

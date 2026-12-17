@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CargoSpec" format=3]
+
+[ext_resource type="Script" path="res://data/cargo_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "EG"
+title = "Giant Egg"
+w = 70
+h = 92
+kx = 1
+ky = 0.99
+kg = 1
+angle_limit = 18
+units = 1
+spin = 0
+neutral = 150
+core = "capsule"
+mass = 6
+material = "shell"
+parts = ["whole", "chick"]

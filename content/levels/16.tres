@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/FR.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "16"
+order = 16
+route = 3
+district = 1
+title = "Upright Please"
+goal = "3K"
+rooms = [["3K", 265, 238, "cloth", 360.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "One loose magnet."
+hint = "Land upright on the marked spot."
+difficulty = 4
+x = 980
+y = 265
+h = 238
+tx = 1106
+tolerance = 27
+floor_y = 360.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = []
+backstop = 254

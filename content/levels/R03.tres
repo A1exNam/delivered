@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/TV.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "R03"
+order = 53
+route = 2
+district = 1
+title = "Better Reception"
+goal = "2T"
+rooms = [["2T", 393, 176, "cloth", 457.0, 12, 242]]
+reply = ""
+letter = "We can only get the weather."
+reaction = "We can only get the weather."
+hint = "Land upright on the marked spot."
+difficulty = 3
+x = 980
+y = 393
+h = 176
+tx = 1144
+tolerance = 20
+floor_y = 457.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 65
+timer = 0.88
+fixtures = []
+backstop = 254

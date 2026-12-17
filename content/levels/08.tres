@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CF.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "08"
+order = 8
+route = 1
+district = 0
+title = "Air Roast"
+goal = "4C"
+rooms = [["4C", 223, 172, "cloth", 285.0, 12, 242], ["3C", 460, 160, "net", 512, 0, 220]]
+reply = ""
+letter = ""
+reaction = "Three lids up!"
+hint = "Land upright on the marked spot."
+difficulty = 2
+x = 980
+y = 223
+h = 172
+tx = 1124
+tolerance = 23
+floor_y = 285.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["fan", 609, 95, 181, 0, -360, 256]]
+backstop = 254

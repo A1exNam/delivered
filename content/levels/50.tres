@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CA.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "50"
+order = 50
+route = 9
+district = 4
+title = "Delivered!"
+goal = "4B"
+rooms = [["4B", 207, 174, "cloth", 270.0, 12, 242], ["3B", 372, 142, "balcony", 416, 0, 224], ["2B", 523, 144, "tank", 508, 14, 240]]
+reply = "R10"
+letter = ""
+reaction = "Now do the rings."
+hint = "Land upright on the marked spot."
+difficulty = 10
+x = 980
+y = 207
+h = 174
+tx = 1101
+tolerance = 18
+floor_y = 270.0
+surface = "cloth"
+open = true
+slide = 1
+bus = []
+tray = [38, 2.5, 0.4]
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["awning", 832, 411, 143, -4, 0.78, 0]]
+backstop = 254

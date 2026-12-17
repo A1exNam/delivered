@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/SO.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "40"
+order = 40
+route = 7
+district = 3
+title = "Soft Landing"
+goal = "4S"
+rooms = [["4S", 239, 182, "cloth", 306.0, 12, 242], ["3S", 454, 190, "net", 518, 0, 220]]
+reply = ""
+letter = ""
+reaction = "Free cushion!"
+hint = "Land upright on the marked spot."
+difficulty = 8
+x = 980
+y = 239
+h = 182
+tx = 1116
+tolerance = 17
+floor_y = 306.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["lift", 877, 412, 191, 114, 2.4, 0.9], ["arm", 810, 122, 121, 70, 3, 1.1]]
+backstop = 254

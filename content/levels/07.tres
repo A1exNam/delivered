@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CF.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "07"
+order = 7
+route = 1
+district = 0
+title = "Last Cup"
+goal = "3A"
+rooms = [["3A", 272, 174, "cloth", 335.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "That one was mine."
+hint = "Land upright on the marked spot."
+difficulty = 2
+x = 980
+y = 272
+h = 174
+tx = 1091
+tolerance = 22
+floor_y = 335.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["rail", 938, 327, 42]]
+backstop = 254

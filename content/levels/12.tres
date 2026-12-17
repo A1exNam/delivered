@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/PZ.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "12"
+order = 12
+route = 2
+district = 1
+title = "Ten Downstairs"
+goal = "4P"
+rooms = [["4P", 226, 184, "cloth", 294.0, 12, 242], ["3P", 431, 178, "balcony", 495, -89, 180]]
+reply = ""
+letter = ""
+reaction = "The neighbors tipped."
+hint = "Land upright on the marked spot."
+difficulty = 3
+x = 980
+y = 226
+h = 184
+tx = 1120
+tolerance = 21
+floor_y = 294.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["slice", 922, 287, 58]]
+backstop = 254

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/AQ.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "20"
+order = 20
+route = 3
+district = 1
+title = "Aquarium Express"
+goal = "4F"
+rooms = [["4F", 240, 180, "cloth", 306.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Going down!"
+hint = "Land upright on the marked spot."
+difficulty = 4
+x = 980
+y = 240
+h = 180
+tx = 1138
+tolerance = 19
+floor_y = 306.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 65
+timer = 0.88
+fixtures = [["lift", 880, 421, 196, 115, 2.4, 1.5]]
+backstop = 254

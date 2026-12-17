@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CF.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "R02"
+order = 52
+route = 1
+district = 0
+title = "The Missing One"
+goal = "2B"
+rooms = [["2B", 414, 190, "cloth", 485.0, 12, 242]]
+reply = ""
+letter = "Mine was the missing one."
+reaction = "Mine was the missing one."
+hint = "Land upright on the marked spot."
+difficulty = 2
+x = 980
+y = 414
+h = 190
+tx = 1100
+tolerance = 23
+floor_y = 485.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = [38, 2.7, 0.5]
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = []
+backstop = 254

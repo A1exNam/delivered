@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/PN.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "33"
+order = 33
+route = 6
+district = 3
+title = "Crane Solo"
+goal = "4C"
+rooms = [["4C", 224, 184, "cloth", 292.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Right on cue."
+hint = "Land upright on the marked spot."
+difficulty = 7
+x = 980
+y = 224
+h = 184
+tx = 1115
+tolerance = 18
+floor_y = 292.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["arm", 820, 113, 145, 80, 2.8, 0.7]]
+backstop = 254

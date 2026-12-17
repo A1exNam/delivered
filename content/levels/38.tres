@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/BA.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "38"
+order = 38
+route = 7
+district = 3
+title = "Ribbon Cutter"
+goal = "3R"
+rooms = [["3R", 259, 224, "cloth", 347.0, 12, 242]]
+reply = "R08"
+letter = ""
+reaction = "Tied up again."
+hint = "Land upright on the marked spot."
+difficulty = 8
+x = 980
+y = 259
+h = 224
+tx = 1106
+tolerance = 21
+floor_y = 347.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["arm", 788, 123, 128, 67, 2.9, 1.6], ["needles", 788, 160, 128, 67, 2.9, 1.6]]
+backstop = 254

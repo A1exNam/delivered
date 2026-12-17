@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CargoSpec" format=3]
+
+[ext_resource type="Script" path="res://data/cargo_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "FR"
+title = "Refrigerator"
+w = 76
+h = 128
+kx = 0.97
+ky = 1.03
+kg = 1
+angle_limit = 9
+units = 2
+spin = 1.1
+neutral = 153
+core = "body"
+mass = 28
+material = "metal"
+parts = ["body", "door"]

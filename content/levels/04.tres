@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CA.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "04"
+order = 4
+route = 0
+district = 0
+title = "Table Service"
+goal = "3D"
+rooms = [["3D", 266, 208, "cloth", 346.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Table for two?"
+hint = "Land upright on the marked spot."
+difficulty = 1
+x = 980
+y = 266
+h = 208
+tx = 1105
+tolerance = 24
+floor_y = 346.0
+surface = "cloth"
+open = true
+slide = 1
+bus = []
+tray = [45, 2.6, 0.8]
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = []
+backstop = 254

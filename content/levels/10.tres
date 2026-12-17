@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CF.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "10"
+order = 10
+route = 1
+district = 0
+title = "Coffee Break"
+goal = "3B"
+rooms = [["3B", 254, 180, "cloth", 320.0, 12, 242], ["2B", 460, 156, "cloth", 514, 8, 224]]
+reply = "R02"
+letter = ""
+reaction = "Office coffee!"
+hint = "Land upright on the marked spot."
+difficulty = 2
+x = 980
+y = 254
+h = 180
+tx = 1104
+tolerance = 20
+floor_y = 320.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = [47, 2.4, 2.1]
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["awning", 816, 411, 164, -4, 0.78, 0]]
+backstop = 254

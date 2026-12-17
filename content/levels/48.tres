@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/FR.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "48"
+order = 48
+route = 9
+district = 4
+title = "The Long Way"
+goal = "4L"
+rooms = [["4L", 233, 208, "cloth", 313.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Door to door."
+hint = "Land upright on the marked spot."
+difficulty = 10
+x = 980
+y = 233
+h = 208
+tx = 1123
+tolerance = 18
+floor_y = 313.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["lift", 874, 414, 188, 112, 2.4, 0.6], ["fan", 602, 104, 161, 80, -270, 249]]
+backstop = 254

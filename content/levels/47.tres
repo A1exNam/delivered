@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/PN.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "47"
+order = 47
+route = 9
+district = 4
+title = "Rooftop Concert"
+goal = "4C"
+rooms = [["4C", 218, 182, "cloth", 285.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Hold that note."
+hint = "Land upright on the marked spot."
+difficulty = 10
+x = 980
+y = 218
+h = 182
+tx = 1111
+tolerance = 18
+floor_y = 285.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["awning", 803, 405, 178, -4, 0.78, 45], ["arm", 813, 115, 133, 75, 2.6, 1.5]]
+backstop = 254

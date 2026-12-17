@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CA.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "03"
+order = 3
+route = 0
+district = 0
+title = "Café Bounce"
+goal = "3C"
+rooms = [["3C", 251, 184, "cloth", 319.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "We caught a slice!"
+hint = "Land upright on the marked spot."
+difficulty = 1
+x = 980
+y = 251
+h = 184
+tx = 1100
+tolerance = 23
+floor_y = 319.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["awning", 824, 393, 174, -7, 0.78, 0]]
+backstop = 254

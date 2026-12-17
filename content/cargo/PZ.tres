@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CargoSpec" format=3]
+
+[ext_resource type="Script" path="res://data/cargo_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "PZ"
+title = "50 Pizzas"
+w = 110
+h = 106
+kx = 1.02
+ky = 1
+kg = 1
+angle_limit = 10
+units = 50
+spin = 0
+neutral = 150
+core = "box"
+mass = 8
+material = "paper"
+parts = ["bundle", "bundle", "bundle", "bundle", "bundle"]

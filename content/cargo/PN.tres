@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CargoSpec" format=3]
+
+[ext_resource type="Script" path="res://data/cargo_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "PN"
+title = "Grand Piano"
+w = 136
+h = 96
+kx = 0.96
+ky = 1.04
+kg = 1
+angle_limit = 10
+units = 4
+spin = 0
+neutral = 150
+core = "body"
+mass = 44
+material = "wood"
+parts = ["body", "lid", "leg", "leg"]

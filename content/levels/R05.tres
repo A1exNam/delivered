@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/SO.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "R05"
+order = 55
+route = 4
+district = 2
+title = "Shade Included"
+goal = "2S"
+rooms = [["2S", 391, 188, "cloth", 461.0, 12, 242]]
+reply = ""
+letter = "We needed a seat anyway."
+reaction = "We needed a seat anyway."
+hint = "Land upright on the marked spot."
+difficulty = 5
+x = 980
+y = 391
+h = 188
+tx = 1114
+tolerance = 20
+floor_y = 461.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["awning", 818, 560, 144, 7, 0.35, 0], ["awning", 947, 554, 116, -7, 0.35, 0]]
+backstop = 254

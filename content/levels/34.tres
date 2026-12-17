@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/FR.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "34"
+order = 34
+route = 6
+district = 3
+title = "Freight Lift"
+goal = "4L"
+rooms = [["4L", 220, 202, "cloth", 297.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Going up!"
+hint = "Land upright on the marked spot."
+difficulty = 7
+x = 980
+y = 220
+h = 202
+tx = 1126
+tolerance = 19
+floor_y = 297.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = [36, 3.2, 0.5, true]
+belt = 0
+timer = 0.88
+fixtures = [["lift", 874, 414, 191, 122, 2.4, 2.2]]
+backstop = 254

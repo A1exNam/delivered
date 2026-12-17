@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/TV.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "13"
+order = 13
+route = 2
+district = 1
+title = "Live Broadcast"
+goal = "3T"
+rooms = [["3T", 271, 192, "cloth", 343.0, 12, 242], ["2T", 473, 168, "antenna", 518, 12, 224]]
+reply = "R03"
+letter = ""
+reaction = "We lost the signal."
+hint = "Land upright on the marked spot."
+difficulty = 3
+x = 980
+y = 271
+h = 192
+tx = 1098
+tolerance = 24
+floor_y = 343.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["antenna", 937, 461, 45]]
+backstop = 254

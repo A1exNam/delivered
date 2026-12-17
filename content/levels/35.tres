@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/PN.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "35"
+order = 35
+route = 6
+district = 3
+title = "Three Notes"
+goal = "4M"
+rooms = [["4M", 231, 188, "cloth", 301.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "One more time!"
+hint = "Land upright on the marked spot."
+difficulty = 7
+x = 980
+y = 231
+h = 188
+tx = 1110
+tolerance = 19
+floor_y = 301.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["pad", 685, 409, 115, 0, 0.82, 32], ["awning", 860, 376, 147, -5, 0.76, 63]]
+backstop = 254

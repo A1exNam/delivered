@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CargoSpec" format=3]
+
+[ext_resource type="Script" path="res://data/cargo_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "SO"
+title = "Sofa"
+w = 152
+h = 76
+kx = 1.01
+ky = 1
+kg = 1
+angle_limit = 12
+units = 3
+spin = 0.9
+neutral = 148
+core = "body"
+mass = 22
+material = "fabric"
+parts = ["body", "cushion", "cushion"]

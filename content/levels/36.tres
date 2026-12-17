@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/BA.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "36"
+order = 36
+route = 7
+district = 3
+title = "Balloon Mail"
+goal = "3B"
+rooms = [["3B", 252, 244, "cloth", 350.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Ceiling delivery."
+hint = "Land upright on the marked spot."
+difficulty = 8
+x = 980
+y = 252
+h = 244
+tx = 1104
+tolerance = 28
+floor_y = 350.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = []
+backstop = 254

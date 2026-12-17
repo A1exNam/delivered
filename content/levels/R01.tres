@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/AQ.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "R01"
+order = 51
+route = 0
+district = 0
+title = "A Bigger Bowl"
+goal = "2B"
+rooms = [["2B", 490, 170, "net", 551.0, 12, 242], ["3B", 253, 180, "cloth", 320, 14, 210]]
+reply = ""
+letter = "Need a new tank. Fish is in a salad bowl."
+reaction = "Need a new tank. Fish is in a salad bowl."
+hint = "Land upright on the marked spot."
+difficulty = 1
+x = 980
+y = 490
+h = 170
+tx = 1090
+tolerance = 23
+floor_y = 551.0
+surface = "net"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = []
+backstop = 254

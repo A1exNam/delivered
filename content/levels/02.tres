@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CA.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "02"
+order = 2
+route = 0
+district = 0
+title = "Penthouse"
+goal = "4A"
+rooms = [["4A", 195, 176, "cloth", 259.0, 12, 242], ["3A", 422, 160, "balcony", 480, 0, 235]]
+reply = ""
+letter = ""
+reaction = "Another wedding?"
+hint = "Land upright on the marked spot."
+difficulty = 1
+x = 980
+y = 195
+h = 176
+tx = 1112
+tolerance = 22
+floor_y = 259.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["lip", 942, 260, 38]]
+backstop = 254

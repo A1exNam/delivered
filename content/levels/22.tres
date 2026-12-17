@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/SO.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "22"
+order = 22
+route = 4
+district = 2
+title = "Mind the Gap"
+goal = "3V"
+rooms = [["3V", 262, 166, "cloth", 321.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "What a bridge."
+hint = "Land upright on the marked spot."
+difficulty = 5
+x = 980
+y = 262
+h = 166
+tx = 1113
+tolerance = 19
+floor_y = 321.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["lip", 938, 333, 42]]
+backstop = 254

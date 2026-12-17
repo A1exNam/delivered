@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/PO.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "R06"
+order = 56
+route = 5
+district = 2
+title = "No Diving"
+goal = "2D"
+rooms = [["2D", 411, 206, "cloth", 490.0, 12, 242]]
+reply = ""
+letter = "The duck needs its own pool."
+reaction = "The duck needs its own pool."
+hint = "Land upright on the marked spot."
+difficulty = 6
+x = 980
+y = 411
+h = 206
+tx = 1109
+tolerance = 22
+floor_y = 490.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 1.15
+fixtures = []
+backstop = 254

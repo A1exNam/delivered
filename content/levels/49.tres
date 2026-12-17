@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CF.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "49"
+order = 49
+route = 9
+district = 4
+title = "Hundred Guests"
+goal = "4F"
+rooms = [["4F", 245, 172, "cloth", 307.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Last one in!"
+hint = "Land upright on the marked spot."
+difficulty = 10
+x = 980
+y = 245
+h = 172
+tx = 1104
+tolerance = 17
+floor_y = 307.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = [44, 2.25, 2]
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["awning", 802, 414, 168, -4, 0.78, 40], ["rail", 931, 298, 49]]
+backstop = 254

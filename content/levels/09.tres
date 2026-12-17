@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CF.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "09"
+order = 9
+route = 1
+district = 0
+title = "Takeaway"
+goal = "3F"
+rooms = [["3F", 290, 190, "cloth", 361.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "To go, then."
+hint = "Land upright on the marked spot."
+difficulty = 2
+x = 980
+y = 290
+h = 190
+tx = 1150
+tolerance = 21
+floor_y = 361.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 72
+timer = 0.88
+fixtures = []
+backstop = 254

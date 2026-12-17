@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/TV.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "44"
+order = 44
+route = 8
+district = 4
+title = "Moving Picture"
+goal = "B4"
+rooms = [["B4", 267, 182, "cloth", 334.0, 12, 213]]
+reply = ""
+letter = ""
+reaction = "Great sound."
+hint = "Land upright on the marked spot."
+difficulty = 9
+x = 946
+y = 267
+h = 182
+tx = 1060
+tolerance = 18
+floor_y = 334.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = [58, 2.7, 0.3]
+tray = []
+shutter = [49, 2.5, 2.2, true]
+belt = 0
+timer = 0.88
+fixtures = []
+backstop = 225

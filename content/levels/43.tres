@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/EG.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "43"
+order = 43
+route = 8
+district = 4
+title = "Next Stop"
+goal = "B3"
+rooms = [["B3", 290, 180, "nest", 356.0, 12, 213]]
+reply = ""
+letter = ""
+reaction = "Have a seat."
+hint = "Land upright on the marked spot."
+difficulty = 9
+x = 945
+y = 290
+h = 180
+tx = 1064
+tolerance = 19
+floor_y = 356.0
+surface = "nest"
+open = false
+slide = 0.64
+bus = [60, 3.1, 2.4]
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["net", 814, 180, 76]]
+backstop = 225

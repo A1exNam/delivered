@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/PZ.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "42"
+order = 42
+route = 8
+district = 4
+title = "Pizza Express"
+goal = "B2"
+rooms = [["B2", 283, 202, "cloth", 360.0, 12, 213], ["S2", 503, 160, "bench", 550, 0, 205]]
+reply = "R09"
+letter = ""
+reaction = "Wait for us!"
+hint = "Land upright on the marked spot."
+difficulty = 9
+x = 943
+y = 283
+h = 202
+tx = 1060
+tolerance = 21
+floor_y = 360.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = [57, 2.8, 1.6]
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = []
+backstop = 225

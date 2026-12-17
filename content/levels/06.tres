@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CF.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "06"
+order = 6
+route = 1
+district = 0
+title = "One Hundred"
+goal = "2A"
+rooms = [["2A", 304, 216, "cloth", 388.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Counting again…"
+hint = "Land upright on the marked spot."
+difficulty = 2
+x = 980
+y = 304
+h = 216
+tx = 1096
+tolerance = 28
+floor_y = 388.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = []
+backstop = 254

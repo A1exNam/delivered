@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/DU.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "26"
+order = 26
+route = 5
+district = 2
+title = "Rubber Royalty"
+goal = "3D"
+rooms = [["3D", 286, 210, "water", 367.0, 12, 242]]
+reply = ""
+letter = ""
+reaction = "Mind the crown."
+hint = "Land upright on the marked spot."
+difficulty = 6
+x = 980
+y = 286
+h = 210
+tx = 1109
+tolerance = 28
+floor_y = 367.0
+surface = "water"
+open = true
+slide = 1
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = []
+backstop = 254

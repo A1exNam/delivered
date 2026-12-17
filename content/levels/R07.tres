@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/PN.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "R07"
+order = 57
+route = 6
+district = 3
+title = "Encore"
+goal = "2G"
+rooms = [["2G", 382, 195, "cloth", 455.5, 12, 242]]
+reply = ""
+letter = "Same tune. Lower floor."
+reaction = "Same tune. Lower floor."
+hint = "Land upright on the marked spot."
+difficulty = 7
+x = 980
+y = 382
+h = 195
+tx = 1112
+tolerance = 21
+floor_y = 455.5
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["awning", 832, 520, 149, -5, 0.42, 0]]
+backstop = 254

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/FR.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "R04"
+order = 54
+route = 3
+district = 1
+title = "Spare Door"
+goal = "1M"
+rooms = [["1M", 403, 220, "cloth", 489.0, 12, 242]]
+reply = ""
+letter = "Keep the magnets."
+reaction = "Keep the magnets."
+hint = "Land upright on the marked spot."
+difficulty = 4
+x = 980
+y = 403
+h = 220
+tx = 1106
+tolerance = 23
+floor_y = 489.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = [44, 3.1, 1.2, true]
+belt = 0
+timer = 0.88
+fixtures = []
+backstop = 254

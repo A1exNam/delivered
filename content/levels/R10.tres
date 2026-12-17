@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CA.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "R10"
+order = 60
+route = 9
+district = 4
+title = "Anniversary"
+goal = "3B"
+rooms = [["3B", 255, 186, "cloth", 324.0, 12, 242]]
+reply = ""
+letter = "Same address. One piece, please."
+reaction = "Same address. One piece, please."
+hint = "Land upright on the marked spot."
+difficulty = 10
+x = 980
+y = 255
+h = 186
+tx = 1098
+tolerance = 18
+floor_y = 324.0
+surface = "cloth"
+open = false
+slide = 0.64
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["awning", 836, 427, 160, -4, 0.65, 0]]
+backstop = 254

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LevelSpec" format=3]
+
+[ext_resource type="Script" path="res://data/level_spec.gd" id="1"]
+[ext_resource type="Resource" path="res://content/cargo/CA.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+cargo = ExtResource("2")
+id = "05"
+order = 5
+route = 0
+district = 0
+title = "One Per Floor"
+goal = "4B"
+rooms = [["4B", 202, 166, "cloth", 261.0, 12, 242], ["3B", 365, 145, "plate2", 421, -65, 110], ["2B", 518, 145, "plate3", 568, -174, 20]]
+reply = ""
+letter = ""
+reaction = "Three tiers. One address."
+hint = "Land upright on the marked spot."
+difficulty = 1
+x = 980
+y = 202
+h = 166
+tx = 1104
+tolerance = 20
+floor_y = 261.0
+surface = "cloth"
+open = true
+slide = 1
+bus = []
+tray = []
+shutter = []
+belt = 0
+timer = 0.88
+fixtures = [["split", 916, 263, 58], ["split2", 951, 286, 38]]
+backstop = 254

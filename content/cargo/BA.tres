@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CargoSpec" format=3]
+
+[ext_resource type="Script" path="res://data/cargo_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "BA"
+title = "Balloon Bouquet"
+w = 96
+h = 128
+kx = 0.93
+ky = 0.87
+kg = 0.82
+angle_limit = 13
+units = 3
+spin = 0
+neutral = 150
+core = "weight"
+mass = 1
+material = "rubber"
+parts = ["weight", "bunch", "bunch", "bunch"]

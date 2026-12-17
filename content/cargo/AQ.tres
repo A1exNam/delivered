@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CargoSpec" format=3]
+
+[ext_resource type="Script" path="res://data/cargo_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "AQ"
+title = "Empty Aquarium"
+w = 110
+h = 80
+kx = 0.99
+ky = 1.01
+kg = 1
+angle_limit = 8
+units = 2
+spin = 0
+neutral = 150
+core = "base"
+mass = 11
+material = "glass"
+parts = ["base", "spring"]
