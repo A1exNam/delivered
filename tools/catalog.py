@@ -88,12 +88,38 @@ for j,(i,title,c,goal,y,h,tx,tol,letter) in enumerate(orders,1):
 special={'F%02d'%k:[a,b,hints[k-1]] for k,(a,b) in enumerate(photos,1)}
 for j,i in enumerate(special,60):resources[i]=code(j)
 Path('content/book.gd').write_text('class_name Book\nextends RefCounted\n\nconst LEVELS := {\n'+''.join('\t"%s": preload("res://content/levels/%s.tres"),\n'%(i,i) for i in book)+'}\n'+''.join('const %s := %s\n'%(a,q(z)) for a,z in dict(ROUTES=routes,DISTRICTS=districts,REWARDS=rewards,SPECIAL=special,CODES=resources,DAILY=daily,ALPHABET=alphabet).items()))
+# Document the same scoring predicates used by sim/outcome_resolver.gd.
+intact={
+'CA':'3 яруса без разрыва швов',
+'CF':'100 стаканов на месте, включая пойманные',
+'TV':'Целый экран и стойка','FR':'Корпус с дверью, угол двери ≤10°',
+'AQ':'Обе части без повреждения','PN':'4 части, обе ножки целы',
+'SO':'Диван и 2 подушки в целевой комнате','BA':'Все 3 связки',
+'PZ':'Все 50 коробок на месте','EG':'Целая скорлупа',
+'DU':'Утка с короной','PO':'Полное раскрытие, оба борта целы'}
+extra={'PN':'крышка закрыта','SO':'обе подушки на диване',
+       'PZ':'стопка целая, сдвиг ≤10 px','BA':'есть зазор до потолка'}
+causes={'R01':'Ярус в аквариуме 2B','R02':'Потерян кофе или занят чужой этаж',
+'R03':'Касание антенны','R04':'Отделённая дверь осталась снаружи, касание вывески',
+'R05':'Диван остановился на зонте','R06':'Утка с короной в нижнем бассейне',
+'R07':'Касание навеса','R08':'Контакт с иглами и лопнувшая связка',
+'R09':'Контакт со скамьёй','R10':'Ярус в аквариуме 2B'}
+def stamp_rules(z):
+    cargo=z['cargo']
+    a='Ядро в покое на опоре '+z['goal']
+    if z['open']:a+=', перекрытие ≥55% ширины'
+    b=intact[cargo]+', без повреждения'
+    c='Цель ±%s px, угол ≤%s°'%(z['tolerance'],profiles[cargo][6])
+    if z['tray']:c+=', остановка на тележке'
+    if cargo in extra:c+=', '+extra[cargo]
+    return (a,b,c,causes.get(z['reply'],''))
+
 with open('docs/LEVELS.csv','w') as stream:
     writer=csv.writer(stream,lineterminator='\n')
-    writer.writerow([*data,'cargo','angle_limit','code','special','special_code'])
+    writer.writerow([*data,'cargo','angle_limit','code','special','special_code','stamp_1','stamp_2','stamp_3','reply_trigger'])
     for i,z in book.items():
         key=next((k for k,item in special.items() if item[1]==i),None)
         ids=[k for k,item in special.items() if item[1]==i]
-        writer.writerow([*[q(a) if type(a)==list else a for a in z.values()],profiles[z['cargo']][6],resources[i],' / '.join(k+' '+special[k][0] for k in ids),' / '.join(resources[k] for k in ids)])
+        writer.writerow([*[q(a) if type(a)==list else a for a in z.values()],profiles[z['cargo']][6],resources[i],' / '.join(k+' '+special[k][0] for k in ids),' / '.join(resources[k] for k in ids),*stamp_rules(z)])
 assert len(book)==60 and len(set(resources.values()))==80 and all(k in resources for k in daily)
 print('60 levels / 12 profiles / 20 photos / 80 codes')
