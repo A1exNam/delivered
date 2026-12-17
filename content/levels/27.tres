@@ -32,5 +32,5 @@ tray = []
 shutter = []
 belt = 0
 timer = 0.88
-fixtures = [["pad", 807, 403, 115, 0, 0.82, 70]]
+fixtures = [["pad", 807, 403, 115, 0, 0.82, 140], ["lip", 929, 279, 51]]
 backstop = 254

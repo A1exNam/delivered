@@ -32,5 +32,5 @@ tray = []
 shutter = []
 belt = 0
 timer = 0.88
-fixtures = [["awning", 811, 413, 152, -4, 0.71, 0]]
+fixtures = [["awning", 840, 384, 145, -4, 0.71, 0]]
 backstop = 254
