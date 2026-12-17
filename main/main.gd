@@ -84,7 +84,9 @@ func _physics_process(_dt:float)->void:
 		elif game.phase=="PAUSED":dispatch("resume")
 		elif game.phase in ["READY","DRIVE","FLIGHT","SETTLE","RESULT","REPLAY"] and (game.phase!="REPLAY" or shortcut=="pause"):game.pause()
 		else:dispatch("back")
-	elif typed and game.phase=="CODE":type_code(typed)
+	elif typed and game.phase=="CODE":
+		type_code(typed)
+		if action=="launch":dispatch("launch")
 	elif action!="":
 		dispatch(action)
 	elif input.seek>=0 and game.phase=="REPLAY":
@@ -191,6 +193,7 @@ func type_code(value:String)->void:
 	for c in value.to_upper():
 		if c in [" ","-"]:continue
 		if not c in Book.ALPHABET or hud.code.length()>=4:
+			hud.code=""
 			hud.message=English.CHECK_CODE
 			return
 		hud.code+=c

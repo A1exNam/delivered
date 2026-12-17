@@ -17,9 +17,28 @@ var shortcut:=""
 var block_space:=false
 var valid_area:=Rect2(0,0,1280,720)
 var key_buffer:=""
+var paste_handler:JavaScriptObject
+
+# Accept only text explicitly pasted by the player into the focused code page.
+# This never asks the OS for clipboard access.
+func on_paste(args:Array)->void:
+	if not typing or args.is_empty():return
+	var event:JavaScriptObject=args[0]
+	if not event.isTrusted or event.clipboardData==null:return
+	var value:String=event.clipboardData.getData("text/plain")
+	key_buffer+=value.left(64) if value.length()<=64 else "!"
+	event.preventDefault()
+
+func _exit_tree()->void:
+	if paste_handler!=null:
+		JavaScriptBridge.get_interface("window").removeEventListener("paste",paste_handler)
+		paste_handler=null
 
 func _ready()->void:
 	touch=DisplayServer.is_touchscreen_available()
+	if OS.has_feature("web"):
+		paste_handler=JavaScriptBridge.create_callback(on_paste)
+		JavaScriptBridge.get_interface("window").addEventListener("paste",paste_handler)
 	for action in ["drive_brake","pause_game","mute_game","exit_menu"]:
 		if not InputMap.has_action(action):InputMap.add_action(action)
 		var event:=InputEventKey.new()
@@ -50,8 +69,10 @@ func focus_id()->String:
 
 func navigate(key:InputEventKey)->void:
 	if items.is_empty():return
+	if focus_index>=items.size():focus_index=-1
 	if key.keycode==KEY_TAB or focus_index<0:
-		focus_index=posmod(focus_index+(-1 if key.shift_pressed else 1),items.size())
+		if focus_index<0:focus_index=items.size()-1 if key.shift_pressed else 0
+		else:focus_index=posmod(focus_index+(-1 if key.shift_pressed else 1),items.size())
 		return
 	var current:Vector2=items[focus_index][1].get_center()
 	var dir:Vector2={KEY_DOWN:Vector2.DOWN,KEY_UP:Vector2.UP,KEY_LEFT:Vector2.LEFT,KEY_RIGHT:Vector2.RIGHT}[key.keycode]
@@ -80,8 +101,10 @@ func _input(e:InputEvent)->void:
 		touch=false
 		if e.is_action_pressed("exit_menu"):shortcut="back"
 		elif typing and e.keycode==KEY_BACKSPACE:pending="erase"
-		elif typing and e.keycode in [KEY_ENTER,KEY_KP_ENTER]:pending="launch"
-		elif typing and e.unicode>=32:key_buffer+=String.chr(e.unicode)
+		elif typing and e.keycode in [KEY_ENTER,KEY_KP_ENTER] and focus_id()=="":pending="launch"
+		elif typing and e.unicode>=32 and not (e.keycode==KEY_SPACE and focus_id()!=""):
+			focus_index=-1
+			key_buffer+=String.chr(e.unicode)
 		elif e.is_action_pressed("pause_game"):shortcut="pause"
 		elif e.is_action_pressed("mute_game"):shortcut="sound"
 		elif e.keycode in [KEY_TAB,KEY_UP,KEY_RIGHT,KEY_DOWN,KEY_LEFT]:navigate(e)

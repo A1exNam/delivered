@@ -289,6 +289,7 @@ func album()->void:
 	var keys:=album_entries()
 	var items:=4 if small else 6
 	pages=maxi(1,ceili(float(keys.size())/items))
+	flow.page=clampi(flow.page,0,pages-1)
 	heading(English.ALBUM_COUNT%ss.specials.size())
 	for i in 3:
 		btn(["best","funny","special"][i],400+240*i,143,225,77,flow.tab==i)
