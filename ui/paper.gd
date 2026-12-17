@@ -124,6 +124,9 @@ func photo(r:Dictionary,x:float,y:float,w:float,h:float,poses:=[],moment:=-1.0)-
 	holder.z_index=order
 	scene.z_as_relative=true
 	var parts:Array=r.parts if poses.is_empty() else poses
+	if moment<0 and not r.photos.is_empty() and r.has("impact_pose"):
+		parts=r.impact_pose
+		moment=r.photo_time
 	var spec:LevelSpec=Book.LEVELS[r.id]
 	var t:float=r.time if moment<0 else moment
 	scene.skins=r.skins

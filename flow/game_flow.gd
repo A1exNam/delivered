@@ -114,11 +114,12 @@ func commit()->void:
 		return
 	if result.facts.has("jam"):result.photo_time=result.facts.jam
 	elif "F16" in result.photos:result.photo_time=result.facts.get("note3",result.time)
-	elif "F19" in result.photos:result.photo_time=maxf(0,result.facts.save-.16)
+	elif "F19" in result.photos:result.photo_time=maxf(0,result.facts.get("save",result.time)-.16)
 	elif "F11" in result.photos:result.photo_time=maxf(0,result.facts.dock-.22)
 	elif "F05" in result.photos or "F06" in result.photos:result.photo_time=minf(result.time,result.facts.cup100+.16)
 	elif "F08" in result.photos:result.photo_time=result.facts.crack
 	elif result.reason=="outside" and "ground" in result.facts:result.photo_time=result.facts.ground
+	result.impact_pose=poses_at(sim,result.photo_time)
 	if mode=="series":
 		series.accept(result,trace)
 		if series.finished and series.day>=0:session.record_daily(series.day,series.best(0),series.key)

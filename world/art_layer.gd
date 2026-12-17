@@ -93,7 +93,7 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true) -> void:
 			part("coffee/tray",0,0,w,h)
 			words(str(units),0,13,50,21)
 			mark=Vector2(-45,16)
-		"cup","group":part("coffee/cup" if kind=="cup" else "coffee/cup_row",0,0,w,h)
+		"cup","group":part("coffee/cup" if kind=="cup" else "coffee/cup_row",0,0,w+5,h+5)
 		"TV":
 			if units==2:part("tv/stand",0,29,60,19)
 			part("tv/body",0,-3,w,h-4)
@@ -184,7 +184,7 @@ func van(center:float, clock:float, braking:float, moving:bool, cosmetics:Array,
 		if k in [4,8]:pic("van/"+("wrap_stripe" if k==4 else "wrap_checker"),0,-48,236,118)
 		if k in [0,2,7]:pic("van/"+{0:"decal_heart",2:"decal_pizza",7:"decal_balloons"}[k],-9,-56,46,46)
 	var face:="driver_surprise" if braking>=0 and braking<1 else ("driver_blink" if fmod(clock,3.8)>.0 and fmod(clock,3.8)<.115 else "driver")
-	pic("van/"+face,54,-58,42,42)
+	pic("van/"+face,54,-59-2*int(clock<.7),42,42)
 	if braking>=0:pic("van/brake_light",-114,-33,11,15,0,1,6)
 	group=Transform2D.IDENTITY
 	pic("van/ramp_support",0+center,468,113,38)

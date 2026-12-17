@@ -56,7 +56,19 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		for k in range(poses.size()-1,-1,-1):
 			var p:Array=poses[k]
 			if p[13]:continue
-			cargo_pose(p,clock,k==0)
+			if p[0]=="DU" and p[7]=="water" and not reduced:
+				var water_pose:Array=p.duplicate()
+				var seconds:float=elapsed-facts.get("water",elapsed)
+				water_pose[2]+=6*sin(seconds*19)*exp(-seconds*3.4)
+				cargo_pose(water_pose,clock,k==0)
+				pic("mech/ripple",p[1],p[2]+38,134,14,0,.68)
+			else:cargo_pose(p,clock,k==0)
+			if p[0]=="AQ" and p[14] and absf(p[5])>150 and s.order==19:
+				pic("room/lamp",s.tx,s.floor_y-26,33,53)
+			if p[0]=="AQ" and s.order in [19,20,51] and state.get("stars",0)==3:
+				pic("room/fish",p[1]+24,p[2]-5,42,28)
+			if p[0]=="TV" and p[14] and p[9]>0:
+				pic("cargo/tv/screen_on",p[1]-26,p[2]-6,39,28,0,.8)
 			if p[2]<0 and k==0:pic("ui/arrow_right",p[1],36,36,36,-90)
 	for k in s.rooms.size():
 		var r:Array=s.rooms[k]
@@ -125,6 +137,7 @@ func room(k:int) -> void:
 	var response:=state.get("stars",0) as int
 	var expr:="calm"
 	if elapsed>.45:expr="surprise"
+	if elapsed<0 and not reduced and fmod(time+float(s.order)*.21,6.0)>.0 and fmod(time+float(s.order)*.21,6.0)<.42:expr="joy"
 	if not state.get("hash","").is_empty():expr="joy" if (k==0 and response>0) or (k!=0 and state.room==k) else "surprise"
 	pic("room/interior",x,cy,254,h)
 	if not open_room:
@@ -141,28 +154,49 @@ func room(k:int) -> void:
 		pic("room/fish_tank",xx,floor_y+28,158,87)
 		var fish_x:=xx+14*sin(time*1.7)
 		pic("room/fish",fish_x,floor_y+30,49,32)
+		if decor.get("R01",false):heart(xx+50,floor_y+27,21)
+		if state.get("stars",0)==3 and s.id=="50":heart(xx-42,floor_y+27,26)
 		if facts.has("tank") and elapsed>=facts.tank:pic("room/fish_cream",fish_x-4,floor_y+13,32,20)
 		if facts.has("tank"):people("neighbor",gate+215,cy-7,59,expr)
 	else:
 		var human_size:=minf(72,h*.42)
+		if (s.cargo.id in ["CF","FR","PZ","TV","BA"] or k>0) and s.order!=50:human_size=minf(66,h*.34)
 		var face_y:=floor_y-human_size*.72
+		var sway:=0.0 if reduced else 3*sin(time*4)
+		var gesture:float=clampf((elapsed-.55)*4,0,1)
+		if k==0 and s.id in ["28","46"] and "hiss" in facts:
+			face_y-=12*gesture
+		if k==0 and s.id in ["31","32","33","35","47"] and "note1" in facts:
+			face_y+=sway*gesture
+		if k==0 and s.id in ["07","49"] and "cup100" in facts:
+			face_y-=9*gesture
 		if k==0 and s.cargo.id=="CA" or (s.id=="02" and k==1):
 			people("groom",gate+212,face_y-3,human_size,expr)
 			people("bride",gate+158,face_y+5,human_size,expr)
 		else:
 			var who:String=PEOPLE[s.route] if k==0 and s.order<=50 else "neighbor"
-			people(who,gate+205,face_y,human_size,expr)
+			people(who,gate+209,face_y,human_size,expr)
+			if k==0 and s.order==35 and facts.has("note3"):
+				people("bride",gate+51,face_y+sway,50,"joy")
+			if k==0 and s.order==30 and facts.has("pad"):
+				pic("room/address_plate",gate+167,face_y-34,57,38,-9)
+				words("10",gate+167,face_y-36,53,22,true)
+			if k==0 and s.order in [7,49] and facts.has("save"):
+				pic("people/arm_catch",gate+188,face_y+25,41,46,-7)
+			if k==0 and s.order in [41,43,44,45]:
+				people("passenger",gate+53,face_y+6+sway,52,expr)
 		if k==0 and s.cargo.id=="AQ":
 			pic("room/bowl",gate+181,floor_y-22,74,45)
 			var fish_x:=gate+181
-			if response==3:fish_x=state.parts[0][1]
-			pic("room/fish",fish_x,floor_y-23,35,23)
-			if s.id=="19":pic("room/lamp",s.tx,floor_y-32,40,64)
+			if response!=3:pic("room/fish",fish_x,floor_y-23,35,23)
+			if s.id=="19" and not "flip" in facts:pic("room/lamp",s.tx,floor_y-32,40,64)
 		var is_moving:bool=k==0 and not s.tray.is_empty()
 		var base_y:=floor_y+(32 if is_moving else 0)
 		var width:float=r[6]-r[5]
 		var middle:float=gate+r[5]+width*.5
-		if venue=="umbrella":pic("room/umbrella",middle,floor_y+29,width,64)
+		if s.order==5 and k>0:middle=aim
+		if venue=="umbrella":middle=gate-29
+		if venue=="umbrella":pic("room/umbrella",middle,floor_y+30,width,65)
 		elif venue in ["water","net","nest"]:
 			pic("mech/"+venue,middle,base_y+11,width,32)
 		else:
@@ -176,7 +210,16 @@ func room(k:int) -> void:
 		if k==0 or venue in ["plate2","plate3"]:
 			pic("room/dish" if venue!="water" else "mech/ring",aim,floor_y,115,16)
 			for side in [-1,1]:pic("world/lane_mark",aim+side*s.tolerance,floor_y-5,4,15,0,1,1.32)
-		if k==0 and s.id in ["07","49","R02"]:pic("room/dish",gate+202,base_y-1,59,12)
+		if k==0 and s.id in ["07","49","R02"]:
+			pic("room/dish",gate+202,base_y-1,59,12)
+			pic("mech/lip",gate+165,base_y-7,37,8,18)
+		if k==0 and s.order==5:pic("room/dish",gate+53,floor_y,88,14)
+		if s.order==51 and k==1:
+			pic("ui/frame",x,cy,85,81)
+			pic("people/bride/joy",x-14,cy,38,38)
+			pic("people/groom/joy",x+15,cy,37,37)
+		if (k>0 or s.rooms.size()==1 or s.order>50):
+			set_dressing(gate+74,top+46,base_y)
 	if k==0:
 		var label_x:=gate+61
 		var label_y:=maxf(36,top-30)
@@ -188,6 +231,49 @@ func room(k:int) -> void:
 	else:
 		pic("room/address_plate",gate+34,top+22,58,31)
 		words(r[0],gate+34,top+21,57,20,true)
+
+func set_dressing(x:float,y:float,floor_y:float)->void:
+	var link:String=s.reply if s.order<=50 else s.id
+	var resolved:bool=decor.get(link,false) or (s.id==link and state.get("stars",0)>0)
+	if resolved:
+		match link:
+			"R01":
+				pic("room/fish_tank",x,floor_y-25,83,53)
+				pic("room/fish",x,floor_y-22,34,22)
+			"R02":
+				pic("cargo/coffee/cup",x,floor_y-23,36,45)
+				heart(x,floor_y-24,16)
+			"R03":
+				pic("cargo/tv/body",x,y,89,55)
+				pic("world/cloud_b",x-4,y-8,43,19)
+			"R04":
+				pic("room/bench",x,y,72,48)
+				heart(x,y,28)
+			"R05":
+				pic("room/umbrella",x,y+8,108,62)
+				pic("people/guest/joy",x,y+39,43,43)
+			"R06":
+				pic("cargo/duck/body",x,floor_y-24,46,41)
+				pic("mech/ring",x,floor_y-4,84,21)
+			"R07":
+				for i in 3:pic("fx/note",x+i*23,y+5*sin(i*3.1),23,28)
+			"R08":pic("cargo/balloons/knot",x,y,52,35,-8)
+			"R09":
+				for i in 2:pic("cargo/pizza/slice",x+i*25,y,29,39,i*42-23)
+			"R10":
+				for i in 2:
+					pic("ui/receipt",x+49*i,y,43,48,i*12-6)
+					pic("people/"+("bride" if i==0 else "groom")+"/joy",x+49*i,y,39,39)
+	elif s.order>50:
+		match link:
+			"R03":pic("room/antenna",x,y,61,51)
+			"R04":pic("cargo/fridge/magnet",x,y,38,38,-12)
+			"R05":pic("room/umbrella",x,y,96,55)
+			"R06":pic("cargo/duck/body",x,y,51,43)
+			"R07":pic("fx/note",x,y,42,45)
+			"R08":pic("mech/hinge",x,y,48,48)
+			"R09":pic("room/bench",x,floor_y-13,105,24)
+			"R10":pic("people/groom/joy",x,y,45,45)
 
 func fixture(f:Array)->void:
 	var kind:String=f[0]
@@ -233,6 +319,12 @@ func finish_effects()->void:
 		if dt<0 or dt>.38:continue
 		if ev[1].begins_with("note"):
 			pic("fx/note",ev[2],ev[3]-55-86*dt,40,40,9,1-dt*2)
+		if ev[1]=="hatch":
+			for j in [-1,1]:
+				pic("cargo/egg/shell_"+("left" if j<0 else "right"),ev[2]+j*(19+130*dt),ev[3]-149*dt+400*dt*dt,35,34,j*268*dt,1-dt*2.35)
+		if ev[1]=="swing" or ev[1]=="door":
+			pic("cargo/fridge/magnet",ev[2]-120*dt,ev[3]+429*dt*dt,25,25,490*dt)
+		if ev[1]=="cup100":pic("cargo/coffee/lid",ev[2]+83*dt,ev[3]-161*dt+435*dt*dt,21,6,290*dt)
 		if ev[4]<75 and ev[1] not in ["pop","detach","hatch"]:continue
 		var key:="fx/crumb" if s.cargo.id=="CA" else "fx/impact_ray"
 		if ev[1]=="water":key="fx/splash"
