@@ -2,3 +2,4 @@
 *.ttf binary
 *.png binary
 *.wav binary
+STATUS.md export-subst
