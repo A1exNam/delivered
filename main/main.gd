@@ -173,6 +173,7 @@ func dispatch(action:String)->void:
 			g.push("CHALLENGE")
 		"next_page","prev_page":
 			g.page=posmod(g.page+(1 if action=="next_page" else -1),hud.pages)
+			if g.phase=="SUMMARY":g.ending=""
 		"stop","series_restart":
 			hud.confirm_action="new" if action=="series_restart" else "exit"
 			g.push("CONFIRM")
@@ -190,7 +191,36 @@ func type_code(value:String)->void:
 			return
 		hud.code+=c
 
-func menu_action(_action:String)->void:
+func menu_action(action:String)->void:
+	var g:=game
+	var ss:=game.session
+	if action.begins_with("card_"):
+		var id:=action.trim_prefix("card_")
+		if g.tab==2:g.open_receipt(ss.specials[id],id)
+		else:g.open_receipt(ss.best[id] if g.tab==0 else ss.funny[id],id)
+		return
+	match action:
+		"map_resume":g.choose(ss.recommended)
+		"neighbors","main":
+			g.tab=int(action=="neighbors")
+			g.page=0 if g.tab==1 else g.level.district
+		"best","funny","special":
+			g.page=0
+			g.tab=["best","funny","special"].find(action)
+		"equip":
+			ss.equip(g.page)
+			if g.page in [1,5]:audio.effect("horn_double" if g.page==1 else "horn_squeak")
+		"default":
+			ss.equipped=[]
+			audio.effect("horn")
+		"listen":audio.effect("horn_double" if g.page==1 else "horn_squeak")
+		"summary":
+			g.ending=""
+			g.push("SUMMARY")
+		"run":g.choose("01")
+		_:series_action(action)
+
+func series_action(_action:String)->void:
 	pass
 
 func refresh()->void:

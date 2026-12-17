@@ -37,6 +37,14 @@ func render()->void:
 	done()
 
 func other_screens()->void:
+	match flow.phase:
+		"MAP":route_map()
+		"ALBUM":album()
+		"GARAGE":garage()
+		"SUMMARY":finale()
+		_:competition()
+
+func competition()->void:
 	pass
 
 func street()->void:
@@ -215,3 +223,149 @@ func receipt_page()->void:
 	btn("watch",563,652,175,78,false,"Replay")
 	btn("beat",789,652,240,78,true)
 	if flow.mode!="series":btn("pin",1075,652,279,78,false,"Unpin" if flow.session.pinned.get(r.id,false) else "Pin funniest")
+
+func rank_line()->String:
+	var ss:=flow.session
+	var i:=ss.rank_index()
+	var limit:int=[15,45,90,150,180,180][i]
+	return "%s   %d/%d"%[English.RANK[i],ss.main_sum+ss.reply_sum,limit]
+
+func route_map()->void:
+	var archive:=flow.tab==1
+	var p:=flow.page
+	var ss:=flow.session
+	pages=1 if archive else 5
+	heading("Neighbors" if archive else Book.DISTRICTS[p])
+	var caption:="10 return deliveries" if archive else "%d / 5 districts    ·    %d / 50 orders"%[p+1,ss.main_count]
+	text_at(caption+"      ·      "+rank_line(),640,111,990,24)
+	btn("main" if archive else "neighbors",1130,64,226)
+	for row in 2:
+		var y:=244+row*193
+		var title:String=("Dispatcher’s picks" if row==0 else "Across town") if archive else Book.ROUTES[p*2+row]
+		text_at(title,640,y-91,944,26,false,true)
+		for j in 5:
+			var id:String="R%02d"%(1+5*row+j) if archive else "%02d"%(1+p*10+5*row+j)
+			var x:=178+231*j
+			var action:="choose_"+id
+			var item:LevelSpec=Book.LEVELS[id]
+			var selected:=id==ss.recommended or (archive and id in ss.replies and not id in ss.solved)
+			paper(x,y,215,140,"button_secondary",1,.83 if over==action or active==action else 1)
+			if selected:paper(x,y,217,144,"frame")
+			cargo_icon(item.cargo,x+39,y-20,72)
+			text_at(id,x-49,y-29,87,37,false,true)
+			stamps(ss.best.get(id,{}),x-44,y+8,26)
+			var name_text:=item.title
+			if archive and id in ss.replies and not id in ss.solved:
+				name_text="Dispatcher’s pick" if ss.replies[id]=="" else "New from "+ss.replies[id]
+			if archive and id in ss.solved:name_text="Solved  ·  "+id
+			text_at(name_text,x,y+44,192,21)
+			area(action,x,y,216,140)
+	if not archive:
+		btn("prev_page",64,151,78,76,false,"","arrow_left")
+		btn("next_page",1216,151,78,76,false,"","arrow_right")
+	btn("map_resume",171,580,268,78,true,"Resume  ·  "+ss.recommended)
+	btn("album",420,580,197)
+	btn("garage",640,580,211)
+	btn("challenge",896,580,259)
+	btn("summary" if ss.endings else "settings",1148,580,211)
+	text_at(English.NOTE,640,666,974,24)
+
+func album_entries()->Array:
+	var ss:=flow.session
+	if flow.tab==2:return Book.SPECIAL.keys()
+	return ss.best.keys() if flow.tab==0 else ss.funny.keys()
+
+func album()->void:
+	var ss:=flow.session
+	var keys:=album_entries()
+	var items:=6
+	pages=maxi(1,ceili(float(keys.size())/items))
+	heading("Album  ·  %d/20"%ss.specials.size())
+	for i in 3:
+		btn(["best","funny","special"][i],400+240*i,143,225,77,flow.tab==i)
+	if keys.is_empty():
+		pic("ui/album",640,314,103,103)
+		text_at("Every throw leaves a photo.",640,408,1015,35,false,true)
+		text_at("Try a delivery or look through Specials.",640,462,929,25)
+	for k in items:
+		var idx:=flow.page*items+k
+		if idx>=keys.size():break
+		var id:String=keys[idx]
+		var rare:=flow.tab==2
+		var r:Dictionary=ss.specials.get(id,{}) if rare else (ss.best[id] if flow.tab==0 else ss.funny[id])
+		var address:String=Book.SPECIAL[id][1] if rare else id
+		var lvl:LevelSpec=Book.LEVELS[address]
+		var x:=245+395*(k%3)
+		var y:=303+219*floori(k/3.0)
+		var key:="card_"+id
+		paper(x,y,378,205,"button_secondary",1,.82 if over==key else 1)
+		if r.is_empty():
+			cargo_icon(lvl.cargo,x,y-38,77)
+			text_at("#"+address+"   ·   "+id,x,y+24,340,23,false,true)
+			text_at(Book.SPECIAL[id][2],x,y+66,352,21)
+		else:
+			photo(r,x,y-25,351,133)
+			var caption:String=Book.SPECIAL[id][0]+"  ·  "+Book.CODES[id] if rare else "#"+id+"  ·  "+English.STAMPS[r.stars]
+			if ss.pinned.get(id,false) and flow.tab==1:caption+="  ·  Pinned"
+			text_at(caption,x,y+69,354,23,false,true)
+			area(key,x,y,378,205)
+	if pages>1:
+		btn("prev_page",101,666,90,76,false,"","arrow_left")
+		btn("next_page",1179,666,90,76,false,"","arrow_right")
+		text_at("%d / %d"%[flow.page+1,pages],225,666,124,24)
+	text_at(English.NOTE,640,668,650,23)
+
+func garage()->void:
+	var index:=flow.page
+	var ss:=flow.session
+	pages=14
+	heading("Garage",rank_line()+"     ·     %d / 14 rewards"%ss.unlocked.size())
+	paper(640,353,1065,383)
+	text_at(Book.REWARDS[index],640,213,796,40,false,true)
+	var options:=ss.equipped.duplicate()
+	if not index in options:options.append(index)
+	if index in [3,6,9]:
+		pic("ui/"+{3:"stamp_window",6:"stamp_note",9:"stamp_wings"}[index],637,345,167,167)
+	elif index>=10:
+		var r:Dictionary=ss.best.values().front() if not ss.best.is_empty() else {}
+		if not r.is_empty():photo(r,640,345,344,187)
+		else:cargo_icon(Book.LEVELS["01"].cargo,640,345,115)
+		paper(640,345,367,211,["frame_corners","frame_perforated","frame_double","frame_ribbon"][index-10])
+	else:
+		van(640,1.3,-1,false,options,true)
+		# Translate the entire articulated truck for the preview.
+		for i in next:
+			if sprites[i].position.y>432:sprites[i].position.y-=176
+	if index in ss.unlocked:
+		text_at("Equipped" if index in ss.equipped else "Available",640,497,740,26,false,true)
+	else:
+		var unlock:String="Complete "+Book.ROUTES[index] if index<10 else "Find %d special photos"%[(index-9)*5]
+		text_at(unlock,640,497,768,26)
+	btn("prev_page",163,343,86,80,false,"","arrow_left")
+	btn("next_page",1117,343,86,80,false,"","arrow_right")
+	btn("default",376,596,216)
+	if index in ss.unlocked:btn("equip",629,596,241,78,true)
+	elif index not in [1,5]:text_at("%d / 14"%(index+1),640,596,191,26)
+	if index in [1,5]:btn("listen",886,596,216)
+	else:btn("album",886,596,216)
+	text_at(English.NOTE,640,673,744,23)
+
+func finale()->void:
+	var ss:=flow.session
+	var keys:=ss.endings.keys()
+	pages=keys.size()
+	var key:String=keys[flow.page] if not ending_valid(keys) else flow.ending
+	var r:Dictionary=ss.endings[key]
+	heading(English.FINALE[key],"%d/50 deliveries    ·    %d/180 stamps    ·    %d/20 photos"%[ss.main_count,ss.main_sum+ss.reply_sum,ss.specials.size()])
+	photo(r,640,351,678,373)
+	paper(640,351,700,390,"frame_ribbon")
+	if pages>1:
+		btn("prev_page",177,355,90,79,false,"","arrow_left")
+		btn("next_page",1103,355,90,79,false,"","arrow_right")
+	btn("run",229,630,278,85,true)
+	btn("routes",509,630,220)
+	btn("challenge",773,630,266)
+	btn("album",1055,630,242)
+
+func ending_valid(keys:Array)->bool:
+	return flow.ending in keys
