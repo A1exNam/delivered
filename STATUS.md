@@ -1,37 +1,20 @@
-# Repository status
+# DELIVERED! • журнал восстановления
 
-## Completed work
+Godot 4.8.stable.official.6b1d9928d, шаблоны 4.8.stable, Chromium с WebGL 2.
+Состояние игрока только в памяти. Сторонних SDK и публикации на площадке нет.
+Каждый пункт ниже имеет независимую проверку и коммит. Текущую ревизию
+можно получить командой `git rev-parse HEAD`. Контрольные копии в локальном
+Git до согласования публикации исходников в открытом репозитории.
 
-Replaced the Git checkpoint rules in [AGENTS.md](AGENTS.md) with the seven rules of the Interruption and Recovery Policy.
+## Этапы
+1. Раздельные PNG, каталог, звук, настройки проекта, чистый импорт и пробный Web-экспорт.
+2. Каталог адресов, грузов, кодов, условия задач. Проверка связей.
+3. Общая физика и эталон 01. Проверить 199 точек, отскок и покой.
+4. Механизмы, разрушения и события. Калибровка всех адресов общим перебором.
+5. Мир, анимация, звук, первая попытка, результат и повтор.
+6. Карта, соседи, сессия, альбом, гараж, испытания, доступность.
+7. Регрессия, прохождение кампании, проверка ввода, браузера и замены PNG.
+8. Чистая сборка и отчёты. Непроверенные среды отметить отдельно.
 
-## Current implementation state
-
-The repository contains the agent instructions and this status file. Application development has not started.
-
-## Remaining tasks
-
-No documentation tasks remain. No application tasks have been specified.
-
-## Unfinished and untested work
-
-No work is in progress. There is no application code to test yet.
-
-## Known bugs
-
-None identified in the documentation.
-
-## Tests performed
-
-- Verified the seven rules, three planning steps, and five recovery steps in `AGENTS.md`.
-- Ran `git diff --cached --check` and confirmed the policy commit reached `origin/main`.
-
-## Latest commit hash
-
-`16e63dca545c8958028d012dd3b5e58a0e63a066` is the policy commit recorded by this update.
-Run `git rev-parse HEAD` for the current revision including the status update.
-
-## Exact next development steps
-
-1. Read [AGENTS.md](AGENTS.md) and run `git status --short --branch` to check for unfinished changes.
-2. Before a lengthy task, identify milestones, intermediate checkpoints, and components that can be committed independently.
-3. Implement and test the first component, update this file, then commit and push the completed work.
+## Проверенные изменения
+- План. Проверены версия движка и шаблонов, WebGL 2 в headless Chromium и чистая база 2fd201f. Реализация ещё не начата. Следующий шаг — подготовить графические ресурсы.
