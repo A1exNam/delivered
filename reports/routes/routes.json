@@ -1,0 +1,98 @@
+[
+  {
+    "device": "keyboard",
+    "attempts": [
+      {
+        "frame": "keyboard-01-0.png",
+        "accepted": true,
+        "next_seen_by_ms": null
+      },
+      {
+        "frame": "keyboard-02-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 427
+      },
+      {
+        "frame": "keyboard-03-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 476
+      },
+      {
+        "frame": "keyboard-04-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 513
+      },
+      {
+        "frame": "keyboard-05-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 471
+      }
+    ],
+    "errors": [],
+    "completed": 5
+  },
+  {
+    "device": "mouse",
+    "attempts": [
+      {
+        "frame": "mouse-01-0.png",
+        "accepted": true,
+        "next_seen_by_ms": null
+      },
+      {
+        "frame": "mouse-02-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 415
+      },
+      {
+        "frame": "mouse-03-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 354
+      },
+      {
+        "frame": "mouse-04-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 373
+      },
+      {
+        "frame": "mouse-05-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 466
+      }
+    ],
+    "errors": [],
+    "completed": 5
+  },
+  {
+    "device": "touch",
+    "attempts": [
+      {
+        "frame": "touch-01-0.png",
+        "accepted": true,
+        "next_seen_by_ms": null
+      },
+      {
+        "frame": "touch-02-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 601
+      },
+      {
+        "frame": "touch-03-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 451
+      },
+      {
+        "frame": "touch-04-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 428
+      },
+      {
+        "frame": "touch-05-0.png",
+        "accepted": true,
+        "next_seen_by_ms": 454
+      }
+    ],
+    "errors": [],
+    "completed": 5
+  }
+]
