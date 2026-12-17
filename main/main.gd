@@ -1,4 +1,241 @@
 extends Node
 
-func _ready() -> void:
-	$WorldRoot.paint(Book.LEVELS["01"],0,-1,[],{},1.0)
+@onready var world:WorldView=$WorldRoot
+var game:=GameFlow.new()
+var audio:=AudioDirector.new()
+var input:=InputRouter.new()
+var hud:=DeliveryHUD.new()
+var last_phase:=""
+var dirty:=true
+var focused:=true
+var portrait:=false
+var last_hover:=""
+var last_focus:=""
+var last_capture:=""
+var clock:=0.0
+var age:=0.0
+var old_tick:=0
+var active:=false
+
+func _ready()->void:
+	add_child(input)
+	audio.settings=game.session.settings
+	add_child(audio)
+	hud.router=input
+	hud.flow=game
+	$Interface.add_child(hud)
+	game.attempt_started.connect(audio.drive)
+	game.brake_applied.connect(audio.brake)
+	game.impact.connect(audio.contact)
+	game.result_committed.connect(audio.finish)
+	game.replay_opened.connect(audio.stop_effects)
+	get_window().focus_exited.connect(lose_focus)
+	get_window().focus_entered.connect(gain_focus)
+	get_window().size_changed.connect(resized)
+	active=true
+	resized()
+	refresh()
+
+func _notification(what:int)->void:
+	if not active:return
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:lose_focus()
+	if what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN]:gain_focus()
+	if what==NOTIFICATION_WM_MOUSE_EXIT and input.pointer==-2:input.reset(true)
+
+func lose_focus()->void:
+	if not active:return
+	focused=false
+	if game.phase in ["DRIVE","FLIGHT","SETTLE","REPLAY"]:game.pause()
+	input.reset(true)
+	audio.focus(false)
+	dirty=true
+
+func gain_focus()->void:
+	focused=true
+	input.reset(true)
+	resized()
+
+func resized()->void:
+	var size:=get_window().size
+	var vertical:=size.y>size.x and size.x>0
+	if vertical and not portrait:
+		if game.phase in ["DRIVE","FLIGHT","SETTLE","REPLAY"]:game.pause()
+		game.push("ROTATE")
+		input.reset(true)
+	elif not vertical and portrait:game.back()
+	portrait=vertical
+	dirty=true
+	audio.focus(focused and game.phase not in ["PAUSED","ROTATE"])
+
+func _physics_process(_dt:float)->void:
+	if not focused or portrait:return
+	var field:=input.field
+	var action:=input.pending
+	var shortcut:=input.shortcut
+	var typed:=input.key_buffer
+	input.field=false
+	input.pending=""
+	input.shortcut=""
+	input.key_buffer=""
+	if field or action!="" or shortcut!="" or typed!="":
+		audio.enable()
+		dirty=true
+	if shortcut!="":
+		if shortcut=="sound":toggle("sound")
+		elif game.phase=="PAUSED":dispatch("resume")
+		elif game.phase in ["READY","DRIVE","FLIGHT","SETTLE","RESULT","REPLAY"] and (game.phase!="REPLAY" or shortcut=="pause"):game.pause()
+		else:dispatch("back")
+	elif typed and game.phase=="CODE":type_code(typed)
+	elif action!="":
+		dispatch(action)
+	elif input.seek>=0 and game.phase=="REPLAY":
+		game.play_time=lerpf(-minf(.6,game.replay.start),game.replay.t,input.seek)
+		game.playing=false
+		input.seek=-1
+	elif game.hidden>0 and field:
+		game.hidden=(game.hidden+1)%3 if game.phase=="RECEIPT" else 0
+	else:
+		if game.phase=="DRIVE":audio.engine(game.tick)
+		if game.phase=="RESULT" and game.result.stars>0 and not input.key_mode:field=false
+		if game.phase=="REPLAY" and field:game.playing=not game.playing
+		game.advance(field)
+	if game.phase!=last_phase:
+		changed()
+
+func changed()->void:
+	input.reset()
+	dirty=true
+	age=0
+	if game.phase in ["MAP","ALBUM","SETTINGS","GARAGE","CHALLENGE","READY","SCORE","PASS","ORDER"]:audio.stop_effects()
+	audio.focus(focused and game.phase not in ["PAUSED","ROTATE"])
+	last_phase=game.phase
+	if game.phase in ["REPLAY","RESULT","READY","DRIVE","FLIGHT","SETTLE"]:
+		world.visible=true
+	else:world.visible=false
+	hud.render()
+
+func toggle(which:String)->void:
+	game.session.settings[which]=not game.session.settings[which]
+	if which=="help" and game.mode!="series":game.guide=int(game.session.settings.help)
+	audio.sync()
+
+func dispatch(action:String)->void:
+	var s:=game.session
+	var g:=game
+	if action!="seek":audio.effect("ui_back" if action=="back" else "ui_confirm")
+	if action.begins_with("choose_"):
+		g.choose(action.trim_prefix("choose_"))
+		return
+	if action.begins_with("toggle_") and action!="toggle_frame":
+		toggle(action.trim_prefix("toggle_"))
+		return
+	match action:
+		"pause":g.pause()
+		"back","resume","back_order","cancel":
+			if g.hidden:g.hidden=0
+			elif g.phase in ["PASS","SCORE"] or (g.phase=="SUMMARY" and g.stack.is_empty()):g.end_series()
+			elif g.phase in ["READY","DRIVE","FLIGHT","SETTLE","RESULT"]:g.pause()
+			else:g.back()
+		"order":g.push("ORDER")
+		"settings":g.push("SETTINGS")
+		"routes":g.push("MAP",g.level.district if g.level.order<=50 else 0,int(g.level.order>50))
+		"album":g.push("ALBUM")
+		"garage":g.push("GARAGE")
+		"challenge":
+			hud.duo=false
+			hud.selected_key=g.level.id
+			g.push("CHALLENGE")
+		"primary":g.primary()
+		"retry","restart":
+			var guide:=g.guide
+			g.prepare(g.level.id,action=="retry")
+			g.guide=guide
+		"hint","no_hint","perfect_hint":
+			g.guide=2 if action=="perfect_hint" else (0 if g.guide or action=="no_hint" else 1)
+			if g.phase=="PAUSED":g.back()
+		"proof":g.open_receipt(g.result)
+		"replay":g.watch(g.result)
+		"watch":g.watch(g.receipt)
+		"play":g.playing=not g.playing
+		"again":
+			g.play_time=-minf(.6,g.replay.start)
+			g.playing=true
+		"speed":g.play_rate=1.5-g.play_rate
+		"hide","clean":g.hidden=1
+		"pin":
+			var id:String=g.receipt.id
+			if not s.pinned.get(id,false):s.funny[id]=g.receipt
+			s.pinned[id]=not s.pinned.get(id,false)
+		"toggle_frame":g.after=not g.after
+		"beat":
+			hud.duo=false
+			hud.selected_key=g.clean_key if g.clean_key else (g.receipt.photos[0] if g.receipt.photos else g.receipt.id)
+			g.push("CHALLENGE")
+		"next_page","prev_page":
+			g.page=posmod(g.page+(1 if action=="next_page" else -1),hud.pages)
+		"stop","series_restart":
+			hud.confirm_action="new" if action=="series_restart" else "exit"
+			g.push("CONFIRM")
+		"confirm":
+			if hud.confirm_action=="new":g.challenge(g.series.key,g.series.duel,g.series.day,true)
+			else:g.end_series()
+		_:menu_action(action)
+
+func type_code(value:String)->void:
+	hud.message=""
+	for c in value.to_upper():
+		if c in [" ","-"]:continue
+		if not c in Book.ALPHABET or hud.code.length()>=4:
+			hud.message="Check the four characters"
+			return
+		hud.code+=c
+
+func menu_action(_action:String)->void:
+	pass
+
+func refresh()->void:
+	if last_phase!=game.phase:changed()
+	var g:=game
+	var alpha:=Engine.get_physics_interpolation_fraction()
+	if world.visible:
+		world.skins=g.session.equipped
+		world.decor=g.session.solved if g.mode!="series" else {}
+		world.reduced=g.session.settings.reduced
+		var n:=float(g.tick)
+		var time:=-1.0
+		var poses:=[]
+		var info:={}
+		var tail:=[]
+		if g.phase=="DRIVE":n+=alpha
+		elif g.phase=="REPLAY":
+			var r:=g.receipt
+			world.skins=r.skins
+			world.decor=r.decor
+			n=g.replay.start*60.0+minf(0,g.play_time)*60.0
+			time=g.play_time
+			if time>=0:
+				poses=GameFlow.poses_at(g.replay,time)
+				info=r if time>=r.time else {"facts":r.facts,"events":r.events}
+			world.paint(g.replay.spec,n,time,poses,info,g.play_time+g.replay.start)
+		elif g.sim!=null:
+			info=g.result if not g.result.is_empty() else {"events":g.sim.events,"facts":g.sim.facts}
+			time=g.sim.t
+			poses=g.sim.snapshot()[1]
+			if g.phase!="RESULT":tail=g.trace
+		if g.phase!="REPLAY":
+			var ghost:Array=g.previous if g.session.settings.ghost and g.phase!="RESULT" else []
+			world.paint(g.level,n,time,poses,info,clock,ghost,g.guide_ranges(),tail)
+	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase in ["DRIVE","REPLAY"] or (g.phase=="RESULT" and age<.19):
+		hud.clock=clock
+		hud.result_age=age
+		hud.render()
+		last_capture=input.capture
+		last_hover=input.hover
+		last_focus=input.focus_id()
+		dirty=false
+
+func _process(dt:float)->void:
+	if focused and not portrait:
+		clock+=dt
+		age+=dt
+	refresh()
