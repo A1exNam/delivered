@@ -10,22 +10,22 @@
       {
         "frame": "keyboard-02-0.png",
         "accepted": true,
-        "next_seen_by_ms": 427
+        "next_seen_by_ms": 544
       },
       {
         "frame": "keyboard-03-0.png",
         "accepted": true,
-        "next_seen_by_ms": 476
+        "next_seen_by_ms": 689
       },
       {
         "frame": "keyboard-04-0.png",
         "accepted": true,
-        "next_seen_by_ms": 513
+        "next_seen_by_ms": 800
       },
       {
         "frame": "keyboard-05-0.png",
         "accepted": true,
-        "next_seen_by_ms": 471
+        "next_seen_by_ms": 691
       }
     ],
     "errors": [],
@@ -42,22 +42,22 @@
       {
         "frame": "mouse-02-0.png",
         "accepted": true,
-        "next_seen_by_ms": 415
+        "next_seen_by_ms": 557
       },
       {
         "frame": "mouse-03-0.png",
         "accepted": true,
-        "next_seen_by_ms": 354
+        "next_seen_by_ms": 766
       },
       {
         "frame": "mouse-04-0.png",
         "accepted": true,
-        "next_seen_by_ms": 373
+        "next_seen_by_ms": 624
       },
       {
         "frame": "mouse-05-0.png",
         "accepted": true,
-        "next_seen_by_ms": 466
+        "next_seen_by_ms": 428
       }
     ],
     "errors": [],
@@ -74,22 +74,22 @@
       {
         "frame": "touch-02-0.png",
         "accepted": true,
-        "next_seen_by_ms": 601
+        "next_seen_by_ms": 560
       },
       {
         "frame": "touch-03-0.png",
         "accepted": true,
-        "next_seen_by_ms": 451
+        "next_seen_by_ms": 821
       },
       {
         "frame": "touch-04-0.png",
         "accepted": true,
-        "next_seen_by_ms": 428
+        "next_seen_by_ms": 730
       },
       {
         "frame": "touch-05-0.png",
         "accepted": true,
-        "next_seen_by_ms": 454
+        "next_seen_by_ms": 711
       }
     ],
     "errors": [],
