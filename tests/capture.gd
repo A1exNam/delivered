@@ -44,7 +44,7 @@ func next_case()->void:
 		"flight":
 			g.prepare("01")
 			command(150,33)
-		"receipt":g.open_receipt(g.result)
+		"receipt","card_F04","card_F05","card_F06","card_F15","card_F16":g.open_receipt(g.result)
 		"map":g.push("MAP")
 		"album":g.push("ALBUM",0,2)
 		"garage":g.push("GARAGE")

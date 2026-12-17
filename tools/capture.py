@@ -23,6 +23,7 @@ for k in range(2,21):
     id='F%02d'%k
     level=next(c['level'] for c in cases if c['reason']==id)
     seq.append(shot(id,level,id))
+    if k in (4,5,6,15,16):seq.append(['card_'+id])
 seq+=[shot('fridge','16','perfect'),['map'],['album'],['garage'],['challenge'],['code'],['duel']]
 (work/'tests/capture_list.gd').write_text('extends RefCounted\nconst CASES='+json.dumps(seq)+'\n')
 if len(sys.argv)>2 and sys.argv[2]=='--replace':
@@ -79,5 +80,6 @@ with sync_playwright() as pw:
     page.wait_for_timeout(600)
     b.close()
     assert not any('ERROR:' in m or 'DIFF ' in m for m in messages)
+    assert 'QA_FINISHED %d checks=true'%len(seq) in messages
 server.shutdown()
 print('Captured',len(seq),'in',dest)

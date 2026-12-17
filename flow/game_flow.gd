@@ -116,7 +116,8 @@ func commit()->void:
 	elif "F16" in result.photos:result.photo_time=result.facts.get("note3",result.time)
 	elif "F19" in result.photos:result.photo_time=maxf(0,result.facts.get("save",result.time)-.16)
 	elif "F11" in result.photos:result.photo_time=maxf(0,result.facts.dock-.22)
-	elif "F05" in result.photos or "F06" in result.photos:result.photo_time=minf(result.time,result.facts.cup100+.16)
+	elif "F05" in result.photos:result.photo_time=minf(result.time,result.facts.cup100+.42)
+	elif "F06" in result.photos:result.photo_time=result.time
 	elif "F08" in result.photos:result.photo_time=result.facts.crack
 	elif result.reason=="outside" and "ground" in result.facts:result.photo_time=result.facts.ground
 	result.impact_pose=poses_at(sim,result.photo_time)

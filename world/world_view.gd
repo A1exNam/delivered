@@ -55,7 +55,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			pic("fx/trail_dot",sample[0],sample[1],9,9,0,clampf(1-(tail.size()-k)*.08,.1,.76))
 		for k in range(poses.size()-1,-1,-1):
 			var p:Array=poses[k]
-			if p[13]:continue
+			if p[13] or p[0]=="cup":continue
 			if p[0]=="DU" and p[7]=="water" and not reduced:
 				var water_pose:Array=p.duplicate()
 				var seconds:float=elapsed-facts.get("water",elapsed)
@@ -70,6 +70,14 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			if p[0]=="TV" and p[14] and p[9]>0:
 				pic("cargo/tv/screen_on",p[1]-26,p[2]-6,39,28,0,.8)
 			if p[2]<0 and k==0:pic("ui/arrow_right",p[1],36,36,36,-90)
+		# A detached cup is in front of the tray, including at the saucer.
+		for p in poses:
+			if p[0]!="cup" or p[13]:continue
+			pic("ui/heart_plate",p[1],p[2],36,36,0,.91)
+			cargo_pose(p,clock,false)
+			if p[7]=="saucer":
+				pic("room/dish",p[1],p[2]+13,46,9)
+				pic("fx/glint",p[1]-16,p[2]-18,17,17)
 	for k in s.rooms.size():
 		var r:Array=s.rooms[k]
 		var y:float=r[1]+r[2]*.5
@@ -149,19 +157,27 @@ func room(k:int) -> void:
 		pic("room/rail",x,cy+35,254,9)
 	pic("room/window_top",x,top-5,267,13)
 	if venue=="tank":
-		pic("room/stand",x,538,180,51)
-		var xx:=gate+119
-		pic("room/fish_tank",xx,floor_y+28,158,87)
-		var fish_x:=xx+14*sin(time*1.7)
-		pic("room/fish",fish_x,floor_y+30,49,32)
+		pic("room/stand",gate+105,floor_y+72,209,35)
+		var xx:=gate+105
+		pic("room/fish_tank",xx,floor_y+30,204,82)
+		var fish_x:=xx+9+12*sin(time*1.7)
+		pic("room/fish",fish_x,floor_y+31,62,41)
 		if decor.get("R01",false):heart(xx+50,floor_y+27,21)
 		if state.get("stars",0)==3 and s.id=="50":heart(xx-42,floor_y+27,26)
-		if facts.has("tank") and elapsed>=facts.tank:pic("room/fish_cream",fish_x-4,floor_y+13,32,20)
-		if facts.has("tank"):people("neighbor",gate+215,cy-7,59,expr)
+		if facts.has("tank") and elapsed>=facts.tank:
+			var dt:float=elapsed-facts.tank
+			var progress:=1.0 if reduced else clampf(dt/.22,0,1)
+			pic("fx/cream",gate+63,floor_y-3,85,19)
+			pic("room/fish_cream",lerpf(gate+55,fish_x-6,progress),floor_y+10-25*sin(PI*progress),46,27)
+			if not reduced and dt<.38:
+				for j in 4:
+					pic("fx/drop",gate+54+(97+53*j)*dt,floor_y-(164+32*j)*dt+627*dt*dt,12,16,19*j,1-dt*2.6)
+			people("neighbor",gate+216,cy-7,59,expr)
 	else:
 		var human_size:=minf(72,h*.42)
 		if (s.cargo.id in ["CF","FR","PZ","TV","BA"] or k>0) and s.order!=50:human_size=minf(66,h*.34)
 		var face_y:=floor_y-human_size*.72
+		if k==0 and s.cargo.id=="CF":face_y=maxf(top+human_size*.55,floor_y-102)
 		var sway:=0.0 if reduced else 3*sin(time*4)
 		var gesture:float=clampf((elapsed-.55)*4,0,1)
 		if k==0 and s.id in ["28","46"] and "hiss" in facts:
@@ -229,8 +245,9 @@ func room(k:int) -> void:
 		if decor.get(s.reply,false) or decor.get(s.id,false):
 			pic("ui/stamp_1",gate+215,label_y,41,41)
 	else:
-		pic("room/address_plate",gate+34,top+22,58,31)
-		words(r[0],gate+34,top+21,57,20,true)
+		var sign_x:=gate+213 if venue=="tank" else gate+34
+		pic("room/address_plate",sign_x,top+22,62,35)
+		words(r[0],sign_x,top+21,57,23,true)
 
 func set_dressing(x:float,y:float,floor_y:float)->void:
 	var link:String=s.reply if s.order<=50 else s.id
