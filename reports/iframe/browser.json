@@ -1,0 +1,161 @@
+{
+  "chromium": "156.0.8078.79",
+  "loaded_dpr1": 6.739,
+  "before": [
+    [],
+    [],
+    "",
+    []
+  ],
+  "before_peak_1": 0,
+  "drive_1": [
+    53,
+    46.4,
+    76.8
+  ],
+  "landing_1": [
+    75,
+    53.6,
+    82.1
+  ],
+  "after_peak_1": 0.34504082798957825,
+  "audio_1": [
+    [
+      "running",
+      44100
+    ]
+  ],
+  "album": [
+    71,
+    32.7,
+    62.7
+  ],
+  "after": [
+    [],
+    [],
+    "",
+    []
+  ],
+  "transfer": [
+    [
+      "index.js",
+      283107
+    ],
+    [
+      "index.wasm",
+      32012715
+    ],
+    [
+      "index.pck",
+      2192368
+    ]
+  ],
+  "cdp_bytes": {
+    "index.html": 2772,
+    "index.js": 283003,
+    "index.pck": 2192274,
+    "index.wasm": 32012614
+  },
+  "scroll": [
+    0,
+    0
+  ],
+  "loaded_dpr2": 3.045,
+  "before_peak_2": 0,
+  "drive_2": [
+    54,
+    49.85,
+    67.2
+  ],
+  "landing_2": [
+    58,
+    68.0,
+    106.4
+  ],
+  "after_peak_2": 0.3073672950267792,
+  "audio_2": [
+    [
+      "running",
+      44100
+    ]
+  ],
+  "errors": [],
+  "external": [],
+  "requests": [
+    [
+      "",
+      200,
+      "text/html"
+    ],
+    [
+      "index.html",
+      200,
+      "text/html"
+    ],
+    [
+      "index.js",
+      200,
+      "text/javascript"
+    ],
+    [
+      "index.pck",
+      200,
+      "application/octet-stream"
+    ],
+    [
+      "index.wasm",
+      200,
+      "application/wasm"
+    ],
+    [
+      "",
+      200,
+      "text/html"
+    ],
+    [
+      "index.html",
+      200,
+      "text/html"
+    ],
+    [
+      "index.js",
+      200,
+      "text/javascript"
+    ],
+    [
+      "index.wasm",
+      200,
+      "application/wasm"
+    ],
+    [
+      "index.pck",
+      200,
+      "application/octet-stream"
+    ],
+    [
+      "",
+      200,
+      "text/html"
+    ],
+    [
+      "index.html",
+      200,
+      "text/html"
+    ],
+    [
+      "index.js",
+      200,
+      "text/javascript"
+    ],
+    [
+      "index.wasm",
+      200,
+      "application/wasm"
+    ],
+    [
+      "index.pck",
+      200,
+      "application/octet-stream"
+    ]
+  ]
+}

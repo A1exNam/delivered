@@ -46,10 +46,33 @@ with sync_playwright() as pw:
         page.on('response',lambda r:records.append((r.url.split('/')[-1],r.status,r.headers.get('content-type'))))
         if dpr==2:
             page.add_init_script('''for(const k of ['indexedDB','localStorage','sessionStorage']) Object.defineProperty(window,k,{get:()=>{throw new Error('Storage disabled')}})''')
-        page.add_init_script('''window.bench=[];window.audioStates=[];
+        page.add_init_script('''window.bench=[];window.audioStates=[];window.taps=[];window.peak=0;
+        const connect=AudioNode.prototype.connect;
+        AudioNode.prototype.connect=function(destination,...args){
+            const r=connect.call(this,destination,...args);
+            if(destination instanceof AudioDestinationNode) {
+                const meter=this.context.createAnalyser();
+                meter.fftSize=2048;
+                connect.call(this,meter);
+                window.taps.push([meter,new Float32Array(meter.fftSize)]);
+            }
+            return r;
+        };
+        function meterRead(){
+            for(const [meter,data] of window.taps){
+                meter.getFloatTimeDomainData(data);
+                for(const v of data)peak=Math.max(peak,Math.abs(v));
+            }
+            requestAnimationFrame(meterRead);
+        }requestAnimationFrame(meterRead);
+
         const Audio=window.AudioContext; window.AudioContext=class extends Audio{constructor(opts){super(opts);window.audioStates.push(this)}};
         let prev=performance.now(); function collect(){const t=performance.now();bench.push(t-prev);prev=t;requestAnimationFrame(collect)}requestAnimationFrame(collect)''')
         cdp=page.context.new_cdp_session(page)
+        transferred={}
+        names={}
+        cdp.on("Network.responseReceived", lambda e:names.update({e["requestId"]:e["response"]["url"]}))
+        cdp.on("Network.loadingFinished",lambda e:transferred.update({e["requestId"]:e["encodedDataLength"]}))
         cdp.send('Network.enable')
         cdp.send('Network.setCacheDisabled',{'cacheDisabled':True})
         if dpr==1:
@@ -67,6 +90,7 @@ with sync_playwright() as pw:
             snap('ready_%d_%d'%(w,dpr))
         page.set_viewport_size({'width':800,'height':450})
         page.wait_for_timeout(800)
+        results["before_peak_%d"%dpr]=frame.evaluate("peak")
         tap(100,58)
         snap('routes_%d'%dpr)
         tap(179,239)
@@ -77,6 +101,7 @@ with sync_playwright() as pw:
         tap(555,315,3750)
         frames('landing_%d'%dpr)
         snap('result_%d'%dpr)
+        results["after_peak_%d"%dpr]=frame.evaluate("peak")
         results['audio_%d'%dpr]=frame.evaluate('audioStates.map(x=>[x.state,x.sampleRate])')
         if dpr==1:
             tap(415,336)
@@ -90,6 +115,7 @@ with sync_playwright() as pw:
             frames('album')
             results['after']=storage()
             results['transfer']=frame.evaluate('performance.getEntriesByType("resource").map(e=>[e.name.split("/").pop(),e.transferSize])')
+            results["cdp_bytes"]={name.split("/")[-1]:transferred.get(key,0) for key,name in names.items() if "/games/delivered/" in name}
             tap(74,70)
             tap(172,580)
             tap(558,270)
@@ -103,11 +129,33 @@ with sync_playwright() as pw:
             page.wait_for_timeout(1200)
             tap(100,58)
             snap('reset')
+            tap(179,239)
+            page.set_viewport_size({'width':1000,'height':450})
+            page.wait_for_timeout(650)
+            page.touchscreen.tap(22,200)
+            snap('letterbox')
+            page.set_viewport_size({'width':800,'height':450})
+            page.wait_for_timeout(800)
+            frame.locator('#canvas').focus()
+            page.keyboard.down('Space')
+            page.wait_for_timeout(700)
+            snap('held')
+            page.evaluate("document.body.tabIndex=0; document.body.focus()")
+            page.keyboard.up('Space')
+            page.wait_for_timeout(750)
+            snap('blurred')
+            # Keep keyboard focus outside the iframe for 30 real seconds.
+            page.wait_for_timeout(30000)
+            frame.locator('#canvas').focus()
+            snap('refocused')
+            results['scroll']=frame.evaluate('[scrollX,scrollY]')
+            tap(448,193)
+            snap('resume')
         page.close()
     b.close()
 server.shutdown()
 results.update(errors=errors,external=external,requests=records)
 (dest/'browser.json').write_text(json.dumps(results,indent=2)+'\n')
 print(json.dumps(results,ensure_ascii=False),flush=True)
-assert results['before']==results['after'] and not external and not errors
+assert results['before']==results['after'] and not external and not errors and all(s==200 for n,s,t in records)
 assert any(n.endswith('.wasm') and t=='application/wasm' for n,s,t in records)
