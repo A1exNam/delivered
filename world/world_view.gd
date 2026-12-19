@@ -45,7 +45,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			for x in [start,finish]:pic("world/lane_mark",x,626,5,26,0,1.0)
 	var center:=Ballistics.van(tick)
 	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
-	van(center,time,elapsed if not facts.has("no_brake") else -1,elapsed<0 and tick>0,skins,reduced)
+	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,skins,reduced)
 	if elapsed<0 or poses.is_empty():
 		var c:=s.cargo
 		cargo_pose([c.id,center+55,450-c.h*.5,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],clock)
@@ -134,7 +134,6 @@ func room(k:int) -> void:
 	var cy:float=r[1]
 	var h:float=r[2]
 	var top:=cy-h*.5
-	var bottom:=top+h
 	var floor_y:float=r[4]
 	var venue:String=r[3]
 	var open_room:bool=(s.open and k==0) or venue in ["plate2","plate3","balcony","umbrella","canopy","bench"]

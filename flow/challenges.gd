@@ -22,11 +22,11 @@ static func decode(raw:String)->String:
 	return Book.CODES.find_key(code) if code in Book.CODES.values() else ""
 
 static func utc()->int:
-	var day:=floori(Time.get_unix_time_from_system()/86400.0)
-	return day if day>=18000 and day<60000 else -1
+	var utc_day:=floori(Time.get_unix_time_from_system()/86400.0)
+	return utc_day if utc_day>=18000 and utc_day<60000 else -1
 
-static func daily(day:int)->String:
-	return Book.DAILY[posmod(day,30)] if day>=0 else "03"
+static func daily(utc_day:int)->String:
+	return Book.DAILY[posmod(utc_day,30)] if utc_day>=0 else "03"
 
 func address()->String:
 	return Book.SPECIAL[key][1] if key in Book.SPECIAL else key

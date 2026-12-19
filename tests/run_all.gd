@@ -1,15 +1,36 @@
 extends SceneTree
 
+func run_checked(label:String, args:Array, marker:String="")->bool:
+	# --debug exposes GDScript warnings in headless mode. Keep the debugger non-interactive.
+	var base:=["--headless","--debug","--skip-breakpoints","--ignore-error-breaks",
+		"--path",ProjectSettings.globalize_path("res://")]
+	var output:=[]
+	var exit_code:=OS.execute(OS.get_executable_path(),base+args,output,true)
+	var report:="\n".join(output).strip_edges()
+	var failure:=""
+	if exit_code!=0:failure="exit code "+str(exit_code)
+	elif "ERROR:" in report or "WARNING:" in report:failure="Godot reported errors or warnings"
+	elif marker!="" and marker not in report:failure="missing "+marker
+	if failure!="":
+		print(report)
+		push_error("Failed %s (%s)"%[label,failure])
+		return false
+	print(report.right(900))
+	return true
+
 func _init()->void:
+	# Check this script too, even if the caller launched it without --debug.
+	if not run_checked("test runner",["--check-only","--script",get_script().resource_path]):
+		quit(1)
+		return
+	if not run_checked("startup",["--quit-after","3"]):
+		quit(1)
+		return
+	print("PASS startup")
 	var cases:={"catalog":"PASS catalog","reference":"Reference:","physics":"Physics checks=","campaign_run":"Campaign checks=","paint":"Painted orders","screens":"Rendered screens=","input_cases":"Input checks="}
 	var ok:=0
 	for script in cases:
-		var log:=[]
-		var exit:=OS.execute(OS.get_executable_path(),["--headless","--path",ProjectSettings.globalize_path("res://"),"--script","res://tests/%s.gd"%script],log,true)
-		var report:="\n".join(log)
-		print(report.strip_edges().right(900))
-		if exit!=0 or not cases[script] in report or "ERROR:" in report or "WARNING:" in report:
-			push_error("Failed "+script+" child exit="+str(exit))
+		if not run_checked(script,["--script","res://tests/%s.gd"%script],cases[script]):
 			quit(1)
 			return
 		ok+=1

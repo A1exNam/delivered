@@ -190,4 +190,4 @@ func van(center:float, clock:float, braking:float, moving:bool, cosmetics:Array,
 	pic("van/ramp_support",0+center,468,113,38)
 	pic("van/ramp",center-22,467,160,40)
 	for i in [-1,1]:
-		pic("van/wheel",center+74*i,589-(8*dip if i==-1 else 0),46,46,rad_to_deg((center-150)/23))
+		pic("van/wheel",center+74*i,589-(8*dip if i==-1 else 0.0),46,46,rad_to_deg((center-150)/23))

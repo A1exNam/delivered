@@ -21,3 +21,10 @@
    - Clearly identify unfinished and untested work.
 
 7. Never claim that unfinished functionality is complete or tested.
+
+## GDScript warnings
+
+- Keep ternary branches type-compatible. Use float literals such as `0.0` and `1.0` for float results. Remove unused locals and keep local and parameter names distinct from class fields and built-in functions.
+- Fix `INCOMPATIBLE_TERNARY`, `UNUSED_VARIABLE`, `SHADOWED_VARIABLE` and `SHADOWED_GLOBAL_IDENTIFIER` at their source. Keep diagnostics enabled and avoid `@warning_ignore` for these warnings.
+- After editing GDScript, run `godot --headless --path . --import` and `godot --headless --path . --script res://tests/run_all.gd` with Godot 4.8 stable. Check for both `PASS startup` and `PASS 7 suites`. The test runner enables the debugger to catch warnings that a plain headless launch can miss.
+- When delivering source as a ZIP, use the latest supplied archive and repeat the [checks](README.md#предупреждения-gdscript) on a fresh extraction of the finished ZIP.

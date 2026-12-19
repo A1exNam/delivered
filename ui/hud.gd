@@ -220,7 +220,7 @@ func receipt_page()->void:
 	paper(391,340,654,372,trim)
 	text_at(English.STAMPS[r.stars],957,191,440,40,false,true)
 	for j in 3:
-		pic("ui/stamp_"+str(j+1),781,250+j*48,42,42,0,1 if j<r.stars else .19)
+		pic("ui/stamp_"+str(j+1),781,250+j*48,42,42,0,1.0 if j<r.stars else .19)
 		text_at([English.DELIVERED,English.INTACT,English.SPOT_ON][j],986,250+j*48,338,27,false,false,true)
 	text_at(Book.SPECIAL[id][0] if id in Book.SPECIAL else English.fact(r),972,407,431,26,false,true)
 	text_at(English.CAN_YOU_GET_THIS_PHOTO if id in Book.SPECIAL else English.BEAT_MY_DELIVERY,970,464,465,24)
@@ -258,7 +258,7 @@ func route_map()->void:
 			var action:="choose_"+id
 			var item:LevelSpec=Book.LEVELS[id]
 			var selected:=id==ss.recommended or (archive and id in ss.replies and not id in ss.solved)
-			paper(x,y,215,140,"button_secondary",1,.83 if over==action or active==action else 1)
+			paper(x,y,215,140,"button_secondary",1,.83 if over==action or active==action else 1.0)
 			if selected:paper(x,y,217,144,"frame")
 			cargo_icon(item.cargo,x+39,y-20,72)
 			text_at(id,x-49,y-29,87,37,false,true)
@@ -310,7 +310,7 @@ func album()->void:
 		var y:=299+210*floori(float(k)/cols)
 		var w:=521 if small else 378
 		var key:="card_"+id
-		paper(x,y,w,200,"button_secondary",1,.82 if over==key else 1)
+		paper(x,y,w,200,"button_secondary",1,.82 if over==key else 1.0)
 		if r.is_empty():
 			cargo_icon(lvl.cargo,x,y-38,77)
 			text_at("#"+address+"   ·   "+id,x,y+24,340,23,false,true)
@@ -440,7 +440,7 @@ func pick_challenge()->void:
 		var x:=340+600*(k%2)
 		var y:=206+110*floori(k/2.0)
 		var action:="pick_"+id
-		paper(x,y,577,96,"button_secondary",1,.84 if action==over else 1)
+		paper(x,y,577,96,"button_secondary",1,.84 if action==over else 1.0)
 		cargo_icon(lvl.cargo,x-221,y,69)
 		text_at(id+"    "+name_text,x+38,y,438,26,false,true)
 		area(action,x,y,577,96)
