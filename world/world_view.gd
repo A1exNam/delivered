@@ -4,7 +4,10 @@ extends ArtLayer
 const THEMES=["suburbs","downtown","hills","construction","chaos"]
 const PEOPLE=["bride","barista","chef","mover","waiter","guest","conductor","worker","passenger","bride"]
 const ADDRESS_FONT:=33
-const ROOF_CLEARANCE:=80.0
+const WINDOW_LEFT:=-62.0
+const WINDOW_WIDTH:=334.0
+const WINDOW_CENTER:=WINDOW_LEFT+WINDOW_WIDTH*.5
+const ROOF_CLEARANCE:=34.0
 var reduced:=false
 var skins:=[]
 var decor:={}
@@ -32,8 +35,8 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	time=clock
 	backdrop()
 	building()
-	for f in s.fixtures:fixture(f)
 	for index in s.rooms.size():room(index)
+	for f in s.fixtures:fixture(f)
 	for k in s.rooms.size():address(k)
 	if not ghost.is_empty() and elapsed<.45:
 		var opacity:=clampf(1-elapsed/.45,0,1)*.43
@@ -86,7 +89,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	for k in s.rooms.size():
 		var r:Array=s.rooms[k]
 		var y:float=r[1]+r[2]*.5
-		pic("room/sill",gate+127,y+6,272,18)
+		pic("room/sill",gate+WINDOW_CENTER,y+5,WINDOW_WIDTH+24,16)
 		if k==0 and not s.shutter.is_empty():
 			var edges:=s.edges(physical)
 			var top:float=r[1]-r[2]*.5
@@ -116,13 +119,35 @@ func building()->void:
 	var top:float=s.rooms.map(func(r):return r[1]-r[2]*.5).min()
 	var eaves:=top-ROOF_CLEARANCE
 	var roof:=eaves-8
+	var left:=gate+sign_offset(s)-120
+	var right:=gate+WINDOW_LEFT+WINDOW_WIDTH+28
+	var middle:=(left+right)*.5
 	if s.bus.is_empty():
-		pic(path+"facade",gate+128,(roof+600)*.5,340,600-roof)
+		pic(path+"facade",middle,(roof+600)*.5,right-left,600-roof)
 		var height:=minf(62,eaves-4)
-		pic(path+"roof",gate+128,eaves-height*.5,367,height)
+		pic(path+"roof",middle,eaves-height*.5,right-left+32,height)
 	else:
-		pic("mech/bus_body",gate+113,(roof+580)*.5,306,580-roof)
-		for a in [25,200]:pic("mech/bus_wheel",gate+a,579,67,67,rad_to_deg(gate/34))
+		pic("mech/bus_body",middle,(roof+580)*.5,right-left,580-roof)
+		for x in [left+75,right-75]:pic("mech/bus_wheel",x,579,67,67,rad_to_deg(gate/34))
+
+# Keep the numbers on a single pier. Leave space for trays and moving lifts.
+static func sign_offset(spec:LevelSpec)->float:
+	if spec.id=="05":return -228
+	for f in spec.fixtures:
+		if f[0]=="lift":return -254
+	return -142
+
+static func residents(spec:LevelSpec,k:int)->Array:
+	if k==0:
+		if spec.cargo.id=="CA":return ["bride","groom"]
+		if spec.order in [41,43,44,45]:return ["passenger","worker"]
+		return [PEOPLE[spec.route] if spec.order<=50 else "neighbor"]
+	match spec.id:
+		"02":return ["guest","waiter"]
+		"05":return ["guest" if k==1 else "chef"]
+		"50":return ["barista" if k==1 else "neighbor"]
+		"R01":return ["guest"]
+	return ["neighbor"]
 
 func people(who:String,x:float,y:float,extent:float,expression:String)->void:
 	var file:="people/"+who+"/"
@@ -141,24 +166,27 @@ func room(k:int) -> void:
 	var floor_y:float=r[4]
 	var venue:String=r[3]
 	var open_room:bool=(s.open and k==0) or venue in ["plate2","plate3","balcony","umbrella","canopy","bench"]
-	var x:=gate+127
+	var x:=gate+WINDOW_CENTER
+	var cast:=residents(s,k)
 	var aim:float=s.target(physical) if k==0 else gate+(r[5]+r[6])*.5
 	if venue=="plate2":aim=gate-37
 	if venue=="plate3":aim=gate-94
 	var response:=state.get("stars",0) as int
 	var expr:="calm"
 	if elapsed>.45:expr="surprise"
-	if elapsed<0 and not reduced and fmod(time+float(s.order)*.21,6.0)>.0 and fmod(time+float(s.order)*.21,6.0)<.42:expr="joy"
+	if elapsed<0 and not reduced and fmod(time+float(s.order)*.21+k*2.1,6.0)<.42:expr="joy"
 	if not state.get("hash","").is_empty():expr="joy" if (k==0 and response>0) or (k!=0 and state.room==k) else "surprise"
-	pic("room/interior",x,cy,254,h)
+	# The curtain returns to the physical entrance at gate. The new outer
+	# frame is decorative and never changes the sill height or the catch zone.
+	pic("room/interior",x,cy,WINDOW_WIDTH,h)
+	for side in [-1,1]:
+		pic("room/jamb_left" if side<0 else "room/jamb_right",x+side*(WINDOW_WIDTH*.5+4),cy,10,h)
 	if not open_room:
-		for i in [0,1]:
-			var sign_x:=1 if i==0 else -1
-			pic("room/curtain_"+("left" if i==0 else "right"),x-sign_x*100,cy,55,h)
-			pic("room/shutter_"+("left" if i==0 else "right"),x-sign_x*147,cy,34,h-4)
+		pic("room/curtain_left",gate+WINDOW_LEFT*.5,cy,-WINDOW_LEFT,h)
+		pic("room/curtain_right",x+WINDOW_WIDTH*.5-31,cy,62,h)
 	else:
-		pic("room/rail",x,cy+35,254,9)
-	pic("room/window_top",x,top-5,267,13)
+		pic("room/rail",x,cy+35,WINDOW_WIDTH,9)
+	pic("room/window_top",x,top-5,WINDOW_WIDTH+18,13)
 	if venue=="tank":
 		pic("room/stand",gate+105,floor_y+72,209,35)
 		var xx:=gate+105
@@ -175,7 +203,7 @@ func room(k:int) -> void:
 			if not reduced and dt<.38:
 				for j in 4:
 					pic("fx/drop",gate+54+(97+53*j)*dt,floor_y-(164+32*j)*dt+627*dt*dt,12,16,19*j,1-dt*2.6)
-			people("neighbor",gate+216,cy+4,59,expr)
+		people(cast[0],gate+222,cy+4,59,expr)
 	else:
 		var human_size:=minf(72,h*.42)
 		if (s.cargo.id in ["CF","FR","PZ","TV","BA"] or k>0) and s.order!=50:human_size=minf(66,h*.34)
@@ -189,12 +217,11 @@ func room(k:int) -> void:
 			face_y+=sway*gesture
 		if k==0 and s.id in ["07","49"] and "cup100" in facts:
 			face_y-=9*gesture
-		if k==0 and s.cargo.id=="CA" or (s.id=="02" and k==1):
-			people("groom",gate+212,face_y-3,human_size,expr)
-			people("bride",gate+158,face_y+5,human_size,expr)
+		if cast.size()==2 and s.cargo.id=="CA":
+			people(cast[1],gate+222,face_y-3,human_size,expr)
+			people(cast[0],gate+159,face_y+5,human_size,expr)
 		else:
-			var who:String=PEOPLE[s.route] if k==0 and s.order<=50 else "neighbor"
-			people(who,gate+209,face_y,human_size,expr)
+			people(cast[0],gate+216,face_y,human_size,expr)
 			if k==0 and s.order==35 and facts.has("note3"):
 				people("bride",gate+51,face_y+sway,50,"joy")
 			if k==0 and s.order==30 and facts.has("pad"):
@@ -202,8 +229,7 @@ func room(k:int) -> void:
 				words("10",gate+167,face_y-36,53,22,true)
 			if k==0 and s.order in [7,49] and facts.has("save"):
 				pic("people/arm_catch",gate+188,face_y+25,41,46,-7)
-			if k==0 and s.order in [41,43,44,45]:
-				people("passenger",gate+53,face_y+6+sway,52,expr)
+			if cast.size()==2:people(cast[1],gate+53,face_y+6+sway,52,expr)
 		if k==0 and s.cargo.id=="AQ":
 			pic("room/bowl",gate+181,floor_y-22,74,45)
 			var fish_x:=gate+181
@@ -240,36 +266,26 @@ func room(k:int) -> void:
 		if (k>0 or s.rooms.size()==1 or s.order>50):
 			set_dressing(gate+74,top+46,base_y)
 
-# The destination can be downstairs. Only the highest opening has a free
-# band above it, so lower signs sit just inside the window.
 func address(k:int)->void:
 	var r:Array=s.rooms[k]
-	var top:float=r[1]-r[2]*.5
-	var highest:=true
-	for other in s.rooms:
-		if other[1]-other[2]*.5<top:highest=false
-	var y:=top-45 if highest else top+34
-	var x:=gate+66
-	# Falling cargo enters from the left. Reserve the far corner above
-	# the guests, or the middle of the lintel on a three-storey facade.
-	if not highest and k>0:
-		x=gate+126 if s.rooms.size()==3 else gate+184
-		if s.rooms.size()==2:y=top+28
+	var y:float=r[1]
+	var number_x:=gate+sign_offset(s)
 	var target:=k==0
 	if photo_goal in ["F01","F02","F12","F14"]:target=k==1
 	if photo_goal in ["F04","F07"]:target=true
+	var x:=number_x-(20 if target else 0)
 	var width:=124 if target else 84
 	if photo_crop.has_area() and not photo_crop.encloses(Rect2(x-width*.5-4,y-28,width+8,56)):return
-	pic("room/address_plate",x,y,width+8,56,0,1,7.5)
-	pic("room/address_plate",x,y,width,48)
+	pic("room/address_plate",x,y,width+8,60,0,1,7.5 if target else 1.0)
+	pic("room/address_plate",x,y,width,52,0,1,1.0 if target else 7.5)
 	if target:
 		if photo_goal.is_empty():heart(x-33,y,35)
 		else:
 			pic("ui/heart_plate",x-33,y,37,37)
 			pic("ui/proof",x-33,y,32,32)
 		if decor.get(s.reply,false) or decor.get(s.id,false):
-			pic("ui/stamp_1",x+(90 if x<gate+125 else -90),y,41,41)
-	words(r[0],x+(19 if target else 0),y-1,69,ADDRESS_FONT,true)
+			pic("ui/stamp_1",x,y+51,34,34)
+	words(r[0],number_x,y-1,69,ADDRESS_FONT,target)
 
 func set_dressing(x:float,y:float,floor_y:float)->void:
 	var link:String=s.reply if s.order<=50 else s.id

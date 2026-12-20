@@ -141,10 +141,12 @@ func photo(r:Dictionary,x:float,y:float,w:float,h:float,poses:=[],moment:=-1.0)-
 	var clock:float=r.time
 	var tick:float=r.n if r.n>=0 else 198
 	var gate:=spec.gate_x(tick/60.0+t)
-	var box:=Rect2(gate-24,spec.y-spec.h*.5-76,289,spec.h+101)
+	var left:=gate+WorldView.sign_offset(spec)-92
+	var width:=gate+WorldView.WINDOW_LEFT+WorldView.WINDOW_WIDTH+16-left
+	var box:=Rect2(left,spec.y-spec.h*.5-17,width,spec.h+36)
 	if h<220 and r.room>0 and not "F04" in r.photos:
 		var low:Array=spec.rooms[r.room]
-		box=Rect2(gate-24,low[1]-low[2]*.5-15,289,low[2]+30)
+		box=Rect2(left,low[1]-low[2]*.5-15,width,low[2]+30)
 	for p in parts:
 		if p[13] or (h<=220 and p!=parts[0] and not "F04" in r.photos):continue
 		box=box.merge(Rect2(p[1]-p[3]*.5,p[2]-p[4]*.5,p[3],p[4]))
