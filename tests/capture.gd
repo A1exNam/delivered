@@ -50,9 +50,9 @@ func next_case()->void:
 		"trick_fish":
 			command(item[2])
 			if g.result.hash!=item[3] or not g.goal_met():ok=false
-		"trick_lift":
+		"trick_wedding":
 			g.primary()
-			if g.trick!="F11" or g.level.id!="20":ok=false
+			if g.trick!="F02" or g.level.id!="02":ok=false
 		"map":g.push("MAP")
 		"album":g.push("ALBUM",0,2)
 		"garage":g.push("GARAGE")
@@ -66,7 +66,7 @@ func next_case()->void:
 					command(n)
 				g.primary()
 		_:
-			g.choose(item[1])
+			g.prepare(item[1])
 			command(item[2])
 			if item.size()>3 and g.result.hash!=item[3]:
 				ok=false

@@ -78,15 +78,15 @@ func next_trick()->String:
 	if mode=="series":return ""
 	var first:=""
 	for key in TRICK_ORDER:
-		if session.specials.has(key):continue
+		if session.specials.has(key) or not session.can_play(key):continue
 		if trick.is_empty() and Book.SPECIAL[key][1]==level.id:return key
 		if first.is_empty():first=key
 	return first
 
-func start_trick()->void:
-	var key:=next_trick()
-	if key.is_empty():return
-	if trick.is_empty():return_order=next_order()
+func start_trick(key:="")->void:
+	if key.is_empty():key=next_trick()
+	if mode=="series" or key not in Book.SPECIAL or not session.can_play(key):return
+	if trick.is_empty():return_order=session.recommended
 	prepare(Book.SPECIAL[key][1],false,key)
 
 func retry(immediate:=true)->void:
@@ -159,6 +159,7 @@ func commit()->void:
 		if series.finished and series.day>=0:session.record_daily(series.day,series.best(0),series.key)
 	else:
 		session.apply(result,attempt_id,trace)
+		if trick!="":return_order=session.recommended
 		if result.has("route_done"):route_finished.emit(level.route)
 	phase="RESULT"
 	result_committed.emit(result)
@@ -232,11 +233,13 @@ func restore(saved:Dictionary)->void:
 	if phase in ["MAP","PAUSED"] and stack.is_empty():phase="READY"
 
 func choose(id:String)->void:
+	if id not in Book.LEVELS or not session.can_play(id):return
 	last_story=bookmark() if id.begins_with("R") else {}
 	mode="campaign"
 	prepare(id)
 
 func challenge(key:String,pair:bool,day:=-1,rematch:=false)->void:
+	if not session.can_play(key):return
 	if not rematch and mode!="series":backup=bookmark()
 	var lead:=1-series.first if pair and rematch else 0
 	series.reset(key,pair,day,lead)

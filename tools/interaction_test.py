@@ -61,11 +61,11 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             def snap(name):
                 page.screenshot(path=str(out/(name+".png")))
                 print(name,page.evaluate("delays"),flush=True)
-            click(472,264,2480)
+            click(472,264,410)
             click(621,316,3000)
             snap("initial")
             for attempt in range(4):
-                click(375,630,2470)
+                click(156,630,2470 if attempt==3 else 410)
                 click(652,333,3000)
                 snap("retry%d"%attempt)
             click(156,634,1050)
@@ -93,6 +93,11 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             wait(550)
             snap("paste")
             page.keyboard.press("Enter")
+            wait(550)
+            snap("locked")
+            click(543,637)
+            page.keyboard.type("2m5x",delay=120)
+            page.keyboard.press("Enter")
             wait(900)
             snap("challenge")
             browser.close()
@@ -101,4 +106,4 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
 (out/"interaction.json").write_text(json.dumps(dict(restart_ms_and_pixel=delays,errors=errors),indent=2)+"\n")
 assert not errors,errors
 assert len(delays)==5,delays
-print("Inspect invalid, paste, challenge and result images.")
+print("Inspect invalid, paste, locked, challenge and result images.")

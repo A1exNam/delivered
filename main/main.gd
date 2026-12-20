@@ -125,9 +125,7 @@ func dispatch(action:String)->void:
 	var g:=game
 	if action!="seek":audio.effect("ui_back" if action=="back" else "ui_confirm")
 	if action.begins_with("try_"):
-		hud.selected_key=action.trim_prefix("try_")
-		hud.duo=false
-		game.push("CHALLENGE")
+		g.start_trick(action.trim_prefix("try_"))
 		return
 	if action.begins_with("choose_"):
 		g.choose(action.trim_prefix("choose_"))
@@ -153,7 +151,6 @@ func dispatch(action:String)->void:
 			g.push("CHALLENGE")
 		"primary":g.primary()
 		"retry","restart":g.retry(action=="retry")
-		"trick":g.start_trick()
 		"deliveries":g.choose(g.return_order)
 		"hint","no_hint","perfect_hint":
 			g.guide=2 if action=="perfect_hint" else (0 if g.guide or action=="no_hint" else 1)
@@ -258,8 +255,11 @@ func series_action(action:String)->void:
 		"launch":
 			if g.phase=="CODE":
 				var key:=Challenges.decode(hud.code)
-				if key.is_empty() or hud.message!="":
+				if key.is_empty():
 					hud.message=English.INVALID_CODE
+					return
+				if not g.session.can_play(key):
+					hud.message=English.LOCKED_CODE
 					return
 				hud.selected_key=key
 			g.challenge(hud.selected_key,hud.duo)

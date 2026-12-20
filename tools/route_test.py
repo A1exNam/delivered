@@ -51,7 +51,8 @@ def route(browser, device, destination):
             page.wait_for_timeout(3590)
             name = "%s-%02d-%d.png"%(device,address,trial)
             shot = page.screenshot(path=str(destination/name))
-            accepted = sample(shot,(206,607,249,655))>135 and sample(shot,(298,603,449,669))>211
+            # Only Next level has the white cargo tile. Retry is solid here.
+            accepted = sample(shot,(297,608,350,653))>130 and sample(shot,(406,603,573,669))>205
             entry = dict(frame=name, accepted=accepted, next_seen_by_ms=bound)
             records.append(entry)
             print(json.dumps(entry), flush=True)
@@ -82,4 +83,4 @@ if __name__=="__main__":
         finally:
             server.shutdown()
     assert all(not r["errors"] and r["completed"]==5 for r in reports)
-    print("All three routes reached 5/5. Review the final screenshots to confirm.")
+    print("All three input methods reached Next level #06. Check the final screenshots.")

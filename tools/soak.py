@@ -37,17 +37,16 @@ with sync_playwright() as p:
     loops=0
     while time.monotonic()-start<1200:
         click(115,66)
-        for level in [7,35,38,42,49,50]:
-            for i in range((level-1)//10):click(1215,149,550)
-            click(178+(level-1)%5*231,244+((level-1)%10//5)*193)
-            click(625,278,2490)
+        for delay in [2480,1600,3100,2100,2570,350]:
+            click(173,582)
+            click(625,278,delay)
             click(625,278,6300)
-            click(495,337)
+            click(491,632)
             click(358,650)
             key()
             key()
-            click(561,632)
-            for i in range((level-1)//10):click(63,151,550)
+            click(1199,57)
+            click(447,401)
         click(427,576,1400)
         key()
         click(893,578)

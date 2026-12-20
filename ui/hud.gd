@@ -114,122 +114,67 @@ func drive_prompt()->void:
 	if series:
 		for i in 3:pic("ui/dot",49+37*i,51,21,21,0,1.0 if i<=flow.series.shots[flow.series.player].size() else .21)
 
-func brake_advice(perfect:=false)->String:
+func brake_advice()->String:
 	var n:int=flow.result.n
 	if n<0:return English.BRAKE_AGAIN
-	var band:=flow.closest_band(Ballistics.wheel(n),perfect)
-	if perfect:return English.LATER if n<band[0] else English.EARLIER
+	var band:=flow.closest_band(Ballistics.wheel(n))
 	if n<band[0]:return English.SLIGHTLY_LATER if band[0]-n<=7 else English.LATER
 	return English.SLIGHTLY_EARLIER if n-band[1]<=7 else English.EARLIER
 
-func result_header()->String:
-	var r:=flow.result
-	var s:=flow.level
-	var user:=flow.session
-	if flow.mode=="series":
-		var won:bool=flow.series.key in r.photos
-		return (English.MATCH_NOTE if won else "")+English.TRY_COUNT%flow.series.shots[flow.series.player].size()
-	if flow.trick!="":
-		var header:=English.TRICK_PROGRESS%user.specials.size()
-		if r.get("reward",false):
-			header+="   ·   "+(English.REWARD%Book.REWARDS[s.route] if r.get("route_done",false) else English.FRAME_UNLOCKED)
-		return header
-	if r.get("route_done",false):return English.ROUTE_REWARD%[Book.ROUTES[s.route],Book.REWARDS[s.route]]
-	if r.get("new_photo",false):return English.NEW_PHOTO%[Book.SPECIAL[r.photos[0]][0],user.specials.size()]
-	if not r.stars:return brake_advice()
-	if s.order<=50:return English.ROUTE_PROGRESS%[Book.ROUTES[s.route],user.route_progress(s.route)]
-	return English.COPY.solved
-
 func result_strip()->void:
 	var r:=flow.result
-	var comment:=English.comment(r)
-	paper(348,61,634,68,"button_primary")
-	text_at(result_header(),348,61,590,26,true,true)
-	paper(348,246,634,288,"panel")
-	if flow.trick!="":
-		trick_result()
-	else:
-		delivery_result()
-	text_at("“"+comment[0]+"”",348,273,582,26,false,false,true)
-	text_at(English.rating(r,comment[1]),193,337,272,24,false,false,true)
-	btn("proof",495,337,289,76,false,English.COPY.proof,"proof",25)
+	var won:=flow.goal_met()
+	var series:=flow.mode=="series"
+	var title:=English.DELIVERED if won else English.MISSED
+	var note:=""
+	if series:
+		note=English.TRY_COUNT%flow.series.shots[flow.series.player].size()
+		if flow.series.key in r.photos:title=English.GOT_IT
+	elif flow.trick!="":
+		title=English.GOT_IT if won else English.TRY_AGAIN
+		note=Book.SPECIAL[flow.trick][0] if won else brake_advice()
+	elif not won:note=brake_advice()
+	elif r.stars==1 or flow.level.cargo.id=="CF":note=English.fact(r)
+	elif r.get("route_done",false):note=English.REWARD%Book.REWARDS[flow.level.route]
+	var review:=English.comment(r)
+	paper(313,149,566,238)
+	text_at(title,313 if note=="" else 191,87,505 if note=="" else 268,48,false,true,note!="")
+	if note!="":text_at(note,453,87,235,25,false,true)
+	text_at("“"+review[0]+"”",313,152,508,28)
+	rating_line(r,review[1],313,218,1.0 if flow.session.settings.reduced else 1+.10*clampf(1-result_age/.15,0,1))
 	result_actions()
 
-func delivery_result()->void:
-	var r:=flow.result
-	var user:=flow.session
-	text_at(English.STAMPS[r.stars],201,149,290,41,false,true,true)
-	text_at(English.fact(r),496,149,289,26,false,true)
-	var pop:=1.0 if user.settings.reduced else 1.0+.12*clampf(1-result_age/.12,0,1)
-	for j in 3:
-		var x:=float([81,298,472][j])
-		stamp(r,j,x,211,47*pop)
-		text_at(English.STAMP_LABELS[j],x+106,211,143,24,false,r.stars>j,true)
-
-func trick_result()->void:
-	var won:=flow.goal_met()
-	var name_text:String=Book.SPECIAL[flow.trick][0] if won else brake_advice()
-	text_at(English.GOT_IT if won else English.TRY_AGAIN,178,149,246,39,false,true,true)
-	text_at(name_text,474,149,328,26,false,true)
-	var next_goal:=flow.next_trick()
-	var goal:String=English.TRICK_GOALS[flow.trick]
-	if won and next_goal!="":goal=English.UP_NEXT%English.TRICK_GOALS[next_goal]
-	pic("ui/proof",79,211,47,47)
-	text_at(goal,373,211,526,25,false,true,true)
+func rating_line(r:Dictionary,score:int,x:int,y:int,pop:=1.0)->void:
+	text_at(English.rating(r),x-70,y,241,27,false,true)
+	paper(x+127,y,125*pop,65*pop,"button_primary")
+	text_at("%d/5"%score,x+127,y,114,roundi(42*pop),true,true)
 
 func result_actions()->void:
 	var r:=flow.result
-	var s:=flow.level
-	var user:=flow.session
+	var won:=flow.goal_met()
 	if flow.mode=="series":
 		var pass_turn:bool=flow.series.shots[flow.series.player].size()==3
 		var turn:String=English.COPY.results if flow.series.finished else (English.PASS if pass_turn else English.COPY.turn)
-		btn("primary",154,632,246,88,true,turn.to_upper(),"",33)
-		btn("stop",412,632,228,86)
+		btn("primary",201,632,342,88,true,turn,"",33)
+		btn("stop",494,632,214,86)
 		return
-	var won:=flow.goal_met()
-	var primary:String=English.COPY.next if won else English.COPY.retry
-	if r.ending!="":primary=English.COPY.summary
-	elif won and flow.trick!="":primary=English.TRICK_NEXT if flow.next_trick()!="" else English.COPY.back
-	elif won and s.order>50:primary=English.COPY.back
-	var preview:=primary==English.COPY.next
-	if preview:
-		button_base("primary",154,632,246,88,true)
+	var bonus:=flow.trick!=""
+	var back_to_level:bool=bonus and won and r.ending=="" and flow.next_trick().is_empty()
+	if won and not bonus and r.ending=="" and flow.level.order<=50:
+		button_base("primary",201,632,342,88,true)
 		var next_level:LevelSpec=Book.LEVELS[flow.next_order()]
-		text_at(primary.to_upper()+" #"+next_level.id,115,615,156,28,true,true)
-		text_at(next_level.title,115,651,156,20,true)
-		paper(228,632,65,66)
-		cargo_icon(next_level.cargo,228,632,46)
-	else:btn("primary",154,632,246,88,true,primary.to_upper(),"",33)
-	if flow.trick!="":
-		btn("deliveries",428,632,267,84,false,English.BACK_TO_ORDER%flow.return_order)
-		if not won and user.misses.get(flow.trick,0)>=2:
-			btn("hint",698,632,237,84,false,English.COPY.no_hint if flow.guide else English.COPY.hint)
-		return
-	if r.stars==3:btn("retry",384,632,179,85)
-	elif r.stars>0:
-		button_base("retry",384,632,179,85)
-		text_at(English.COPY.retry,384,614,161,26,false,true)
-		text_at(brake_advice(true),384,649,161,21)
-	elif user.misses.get(s.id,0)>=2:
-		btn("hint",382,632,177,84,false,English.COPY.no_hint if flow.guide else English.COPY.hint,"",23)
-	btn("routes",565,632,152,84)
-	var neighbor:String=r.reply
-	if neighbor=="" and r.get("route_done",false):neighbor="R%02d"%(s.route+1)
-	var key:=flow.next_trick() if preview else ""
-	if neighbor and not user.solved.has(neighbor):
-		var job:LevelSpec=Book.LEVELS[neighbor]
-		side_offer("choose_"+neighbor,English.VISIT_NEIGHBOR+"   ·   "+job.goal,job.letter)
-		cargo_icon(job.cargo,739,632,58)
-	elif key!="":
-		side_offer("trick",English.TRY_TRICK,English.TRICK_GOALS[key])
-		pic("ui/proof",739,632,53,53)
-
-func side_offer(action:String,title:String,description:String)->void:
-	button_base(action,969,632,552,88)
-	text_at(title,990,615,422,24,false,true,true)
-	text_at(description,990,649,422,22,false,false,true)
-	pic("ui/arrow_right",1210,632,32,32)
+		text_at(English.COPY.next+" #"+next_level.id,162,632,230,31,true,true)
+		paper(324,632,65,66)
+		cargo_icon(next_level.cargo,324,632,48)
+	else:
+		var primary:String=English.COPY.retry
+		if r.ending!="":primary=English.COPY.summary
+		elif back_to_level:primary=English.BACK_TO_ORDER%flow.return_order
+		elif won:primary=English.TRICK_NEXT if bonus else English.COPY.back
+		btn("primary",201,632,342,88,true,primary,"",33)
+	if bonus and not back_to_level:
+		btn("deliveries",516,632,254,86,false,English.BACK_TO_ORDER%flow.return_order)
+	else:btn("proof",491,632,210,86)
 
 func pause_menu()->void:
 	var description:="#"+flow.level.id+"   ·   "+flow.level.title+"   /   "+flow.level.cargo.title
@@ -312,8 +257,8 @@ func receipt_page()->void:
 		text_at(English.STAMP_LABELS[j],1008,y,425,26,false,true,true)
 		text_at(goals[j],1008,y+34,425,23,false,false,true)
 	var witness:=English.comment(r)
-	text_at("“"+witness[0]+"”",970,514,493,24,false,true)
-	text_at(English.rating(r,witness[1]),970,554,486,23)
+	text_at("“"+witness[0]+"”",970,490,493,24,false,true)
+	rating_line(r,witness[1],970,546)
 	btn("watch",358,650,340,80,true,English.COPY.replay,"replay")
 	btn("options",970,650,340,80)
 
@@ -351,10 +296,9 @@ func route_map()->void:
 	var p:=flow.page
 	var ss:=flow.session
 	pages=1 if archive else 5
-	heading(English.COPY.neighbors if archive else Book.DISTRICTS[p])
-	var caption:=English.RETURN_DELIVERIES if archive else English.MAP_PROGRESS%[p+1,ss.main_count]
-	text_at(caption+"      ·      "+rank_line(),575,111,662,24)
-	btn("main" if archive else "neighbors",1130,64,226)
+	heading(English.COPY.neighbors if archive else English.COPY.routes)
+	text_at(English.RETURN_DELIVERIES if archive else English.MAP_PROGRESS,640,111,590,24)
+	if archive or ss.replies:btn("main" if archive else "neighbors",1130,64,226)
 	for row in 2:
 		var y:=244+row*193
 		var title:String=(English.RETURN_FIRST if row==0 else English.RETURN_SECOND) if archive else Book.ROUTES[p*2+row]
@@ -362,6 +306,11 @@ func route_map()->void:
 		for j in 5:
 			var id:String="R%02d"%(1+5*row+j) if archive else "%02d"%(1+p*10+5*row+j)
 			var x:=178+231*j
+			if not ss.can_play(id):
+				paper(x,y,215,140,"receipt",1,.81)
+				text_at(id,x,y-21,180,35,false,true)
+				text_at(English.LOCKED if archive else English.FINISH_LEVEL%(int(id)-1),x,y+26,189,22)
+				continue
 			var action:="choose_"+id
 			var item:LevelSpec=Book.LEVELS[id]
 			var selected:=id==ss.recommended or (archive and id in ss.replies and not id in ss.solved)
@@ -377,8 +326,8 @@ func route_map()->void:
 			text_at(name_text,x,y+44,192,21)
 			area(action,x,y,216,140)
 	if not archive:
-		btn("prev_page",187,108,78,76,false,"","arrow_left")
-		btn("next_page",953,108,78,76,false,"","arrow_right")
+		if p>0:btn("prev_page",187,108,78,76,false,"","arrow_left")
+		if p<pages-1:btn("next_page",953,108,78,76,false,"","arrow_right")
 	btn("map_resume",171,580,268,78,true,English.RESUME+ss.recommended)
 	btn("album",420,580,197)
 	btn("garage",640,580,211)
@@ -388,7 +337,7 @@ func route_map()->void:
 
 func album_entries()->Array:
 	var ss:=flow.session
-	if flow.tab==2:return Book.SPECIAL.keys()
+	if flow.tab==2:return Book.SPECIAL.keys().filter(ss.can_play)
 	return ss.best.keys() if flow.tab==0 else ss.funny.keys()
 
 func album()->void:
@@ -421,7 +370,7 @@ func album()->void:
 		if r.is_empty():
 			cargo_icon(lvl.cargo,x,y-38,77)
 			text_at("#"+address+"   ·   "+Book.SPECIAL[id][0],x,y+24,340,23,false,true)
-			text_at(Book.SPECIAL[id][2],x,y+66,w-18,23)
+			text_at(English.TRICK_GOALS[id],x,y+66,w-18,23)
 			area("try_"+id,x,y,w,200)
 		else:
 			photo(r,x,y-25,w-27,137)
@@ -433,7 +382,7 @@ func album()->void:
 		btn("prev_page",101,666,90,76,false,"","arrow_left")
 		btn("next_page",1179,666,90,76,false,"","arrow_right")
 		text_at("%d / %d"%[flow.page+1,pages],225,666,124,24)
-	text_at(English.NOTE,640,668,650,23)
+	text_at(English.BONUS_HELP if flow.tab==2 else English.NOTE,640,668,650,23)
 
 func garage()->void:
 	var index:=flow.page
@@ -519,7 +468,9 @@ func challenge_menu()->void:
 		var next_lvl:LevelSpec=Book.LEVELS[Book.SPECIAL[tomorrow][1] if tomorrow in Book.SPECIAL else tomorrow]
 		text_at(English.TOMORROW,970,438,190,24)
 		cargo_icon(next_lvl.cargo,1107,438,46)
-	btn("daily",1006,505,368,76,false,English.PLAY_DAILY if day>=0 else English.FALLBACK_PLAY)
+	if flow.session.can_play(daily):
+		btn("daily",1006,505,368,76,false,English.PLAY_DAILY if day>=0 else English.FALLBACK_PLAY)
+	else:text_at(English.LOCKED+"   ·   #"+daily_id,1006,505,394,25,false,true)
 	btn("launch",640,633,486,91,true,English.START_DUEL if duo else English.START_SERIES)
 
 func keypad()->void:
@@ -537,10 +488,12 @@ func keypad()->void:
 
 func pick_challenge()->void:
 	heading(English.CHOOSE_A_CHALLENGE,English.CHOOSE_ANY)
-	pages=10
+	var unlocked:=Book.CODES.keys().filter(flow.session.can_play)
+	pages=ceili(float(unlocked.size())/8)
 	for k in 8:
 		var index:=flow.page*8+k
-		var id:String=Book.CODES.keys()[index]
+		if index>=unlocked.size():break
+		var id:String=unlocked[index]
 		var rare:=id in Book.SPECIAL
 		var lvl:LevelSpec=Book.LEVELS[Book.SPECIAL[id][1] if rare else id]
 		var name_text:String=Book.SPECIAL[id][0] if rare else lvl.title
@@ -551,7 +504,7 @@ func pick_challenge()->void:
 		cargo_icon(lvl.cargo,x-221,y,69)
 		text_at(id+"    "+name_text,x+38,y,438,26,false,true)
 		area(action,x,y,577,96)
-	pager(flow.page,10,644)
+	pager(flow.page,pages,644)
 
 func handoff()->void:
 	paper(640,360,1380,820,"panel")

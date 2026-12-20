@@ -24,6 +24,40 @@ func shoot(tick:int)->Dictionary:
 	require(f.phase=="RESULT" and f.result.n==tick,"Completion "+f.level.id)
 	return f.result
 
+func unlock_through(last:int)->void:
+	for i in range(1,last+1):
+		var id:="%02d"%i
+		f.choose(id)
+		require(f.level.id==id and f.session.recommended==id,"Current level "+id)
+		var tick:=-1
+		for band in Hints.WINDOWS[id][0]:
+			for n in range(band[0],band[1]+1):
+				if ShotSim.simulate(id,n).photos.is_empty():
+					tick=n
+					break
+			if tick>=0:break
+		var r:=shoot(tick)
+		require(r.stars>0 and f.session.specials.is_empty(),"Ordinary delivery "+id)
+
+func check_locks()->void:
+	f=GameFlow.new()
+	for key in Book.CODES:
+		require(f.session.can_play(key)==(key in ["01","F01"]),"Initial access "+key)
+	f.choose("50")
+	f.choose("R01")
+	f.start_trick("F11")
+	f.challenge("F11",true)
+	f.challenge("05",false,19)
+	require(f.level.id=="01" and f.mode=="campaign" and f.trick=="","No jump via menus or codes")
+	shoot(100)
+	require(f.session.can_play("R01") and not f.session.can_play("02"),"Fish unlocks only neighbor")
+	f.primary()
+	shoot(120)
+	require(f.session.can_play("02") and f.session.can_play("F02") and not f.session.can_play("03"),"One stamp unlocks one level")
+	f.choose("01")
+	shoot(150)
+	require(f.session.recommended=="02" and not f.session.can_play("03"),"Replay preserves progression")
+
 func check_tricks()->void:
 	f=GameFlow.new()
 	shoot(150)
@@ -38,14 +72,20 @@ func check_tricks()->void:
 	require(f.session.misses.F01==2 and f.session.misses["01"]==0,"Separate counters")
 	f.guide=1
 	require(f.guide_ranges()==[[88,113]],"Trick hint uses fish window")
+	shoot(100)
+	require(f.next_trick()=="F02","Skip locked bonus photos")
+	f=GameFlow.new()
+	unlock_through(50)
+	f.choose("01")
+	f.start_trick()
 	for key in GameFlow.TRICK_ORDER:
 		var z:Dictionary=cases[key]
-		require(f.trick==key and f.level.id==z.level and f.return_order=="02","Trick order "+key)
+		require(f.trick==key and f.level.id==z.level and f.return_order=="01","Trick order "+key)
 		require(f.closest_band(Ballistics.wheel(z.tick)).size()==2,"Known timing "+key)
 		var r:=shoot(z.tick)
 		require(r.hash==z.hash and f.goal_met() and f.session.specials.has(key),"Actual photo "+key)
 		if key=="F01":
-			require(r.stars==0 and f.session.best["01"].stars==3 and f.session.main_count==1,"Fish counts only as a photo")
+			require(r.stars==0 and f.session.best["01"].stars>0 and f.session.main_count==50,"Fish counts only as a photo")
 			f.watch(r)
 			f.back()
 			require(f.trick==key and f.session.specials.size()==1,"Replay does not earn another photo")
@@ -54,11 +94,12 @@ func check_tricks()->void:
 			require(f.phase=="SUMMARY","Show earned ending")
 			f.back()
 		f.primary()
-	require(f.phase=="READY" and f.trick=="" and f.level.id=="02","Return after album")
+	require(f.phase=="READY" and f.trick=="" and f.level.id=="01","Return after album")
 	require(f.session.specials.size()==20 and f.session.unlocked.has(13),"All photo rewards")
 	f.choose("01")
 	require(f.guide==0 and f.next_trick().is_empty(),"No hint leak or repeated photos")
 	f=GameFlow.new()
+	unlock_through(3)
 	f.choose("03")
 	require(f.next_trick()=="F03","Prefer trick on current street")
 	f.start_trick()
@@ -74,11 +115,8 @@ func _init()->void:
 		if z.middle and z.reason.begins_with("F") or z.middle and z.reason.begins_with("R"):
 			cases[z.reason]=z
 	require(cases.size()==30,"Missing events")
+	check_locks()
 	check_tricks()
-	f=GameFlow.new()
-	f.choose("50")
-	shoot(174)
-	require(f.session.main_count==1 and f.session.endings.is_empty() and f.next_order()=="01","50 first")
 	f=GameFlow.new()
 	for id in Book.LEVELS:
 		var pair:Array=Hints.WINDOWS[id][1][0]
@@ -105,7 +143,7 @@ func _init()->void:
 	f=GameFlow.new()
 	for key in cases:
 		if not key.begins_with("R"):continue
-		f.choose(cases[key].level)
+		f.prepare(cases[key].level)
 		shoot(cases[key].tick)
 		f.choose(key)
 		var window:Array=Hints.WINDOWS[key][1][0]

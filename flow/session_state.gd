@@ -21,6 +21,12 @@ var reply_sum:=0
 var endings:={}
 var recommended:="01"
 
+func can_play(key:String)->bool:
+	var id:String=Book.SPECIAL[key][1] if key in Book.SPECIAL else key
+	if id not in Book.LEVELS:return false
+	if id.begins_with("R"):return id in replies
+	return id==recommended or best.get(id,{}).get("stars",0)>0
+
 static func compare(a:Dictionary,b:Dictionary,code:="") -> int:
 	if a.is_empty():return -1
 	if b.is_empty():return 1

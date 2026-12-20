@@ -104,10 +104,11 @@ with sync_playwright() as pw:
         results["after_peak_%d"%dpr]=frame.evaluate("peak")
         results['audio_%d'%dpr]=frame.evaluate('audioStates.map(x=>[x.state,x.sampleRate])')
         if dpr==1:
-            tap(415,336)
+            tap(491,632)
             snap('receipt')
             tap(79,67)
-            tap(553,629)
+            tap(1199,57)
+            tap(447,401)
             tap(431,583)
             snap('album')
             frame.evaluate('bench.length=0')

@@ -10,7 +10,7 @@ func _init()->void:
 func render()->void:
 	app.hud.render()
 	screen_count+=1
-	if app.game.phase in ["READY","DRIVE","RESULT","RECEIPT","PHOTO_OPTIONS","ORDER"]:
+	if app.game.phase in ["READY","DRIVE","RESULT","RECEIPT","PHOTO_OPTIONS","ORDER","ALBUM","MAP"]:
 		for i in app.hud.written:
 			var label:Label=app.hud.labels[i]
 			var size:=label.get_theme_font_size("font_size")
@@ -25,6 +25,14 @@ func render()->void:
 			push_error("Bad target "+e[0]+" "+app.game.phase)
 			issue+=1
 		ids[e[0]]=true
+		if e[0].begins_with("choose_") or e[0].begins_with("try_") or e[0].begins_with("pick_"):
+			if not app.game.session.can_play(e[0].get_slice("_",1)):
+				push_error("Locked target "+e[0])
+				issue+=1
+	if app.game.phase=="RESULT" and app.game.mode=="campaign" and app.game.trick=="":
+		if ids.size()!=3 or not ids.has_all(["pause","primary","proof"]):
+			push_error("Unexpected result buttons "+str(ids))
+			issue+=1
 	if app.input.items.is_empty() and not app.game.hidden:
 		issue+=1
 		push_error("Empty screen "+app.game.phase)
@@ -57,8 +65,10 @@ func test()->void:
 		g.open_receipt(g.result)
 		render()
 		g.back()
+	g.session=SessionState.new()
 	for id in Book.LEVELS:
 		g.choose(id)
+		if g.level.id!=id:issue+=1
 		render()
 		g.push("ORDER")
 		render()
@@ -76,7 +86,7 @@ func test()->void:
 	g.prepare("01")
 	g.session=SessionState.new()
 	for id in Book.LEVELS:
-		var r:=ShotSim.simulate(id,150)
+		var r:=ShotSim.simulate(id,Hints.WINDOWS[id][1][0][0])
 		r.skins=[]
 		r.decor={}
 		r.number=1
@@ -90,6 +100,7 @@ func test()->void:
 	render()
 	g.back()
 	g.push("ALBUM")
+	g.session.specials.clear()
 	for tab in 3:
 		g.tab=tab
 		g.page=0
