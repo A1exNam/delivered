@@ -136,7 +136,7 @@ func photo(r:Dictionary,x:float,y:float,w:float,h:float,poses:=[],moment:=-1.0)-
 	var tick:float=r.n if r.n>=0 else 198
 	scene.paint(spec,tick,t,parts,r,clock)
 	var gate:=spec.gate_x(tick/60.0+t)
-	var box:=Rect2(gate-24,spec.y-spec.h*.5-40,289,spec.h+65)
+	var box:=Rect2(gate-24,spec.y-spec.h*.5-76,289,spec.h+101)
 	if h<220 and r.room>0 and not "F04" in r.photos:
 		var low:Array=spec.rooms[r.room]
 		box=Rect2(gate-24,low[1]-low[2]*.5-15,289,low[2]+30)

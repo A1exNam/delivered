@@ -159,7 +159,7 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true) -> void:
 			part("pool/valve",0,3,33,33)
 			for j in range(4-stage):pic("ui/dot",-15+10*j,22,6,6)
 			if damage:part("pool/puncture",w*.33,8,31,28)
-	if show_core:heart(mark.x,mark.y,26)
+	if show_core:heart(mark.x,mark.y,32)
 	group=save
 
 func cargo_icon(c:CargoSpec,x:float,y:float,extent:float)->void:

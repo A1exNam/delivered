@@ -61,10 +61,13 @@ func street()->void:
 		btn("routes" if not series else "stop",115,65,177,78,false,English.COPY.routes if not series else English.COPY.stop,"routes" if not series else "")
 		btn("order",357,65,273,78,false,"#%s   %s"%[s.id,s.title],"",24)
 		var prompt:=English.TAP_TO_DRIVE if router.touch else English.CLICK_OR_SPACE_TO_DRIVE
-		paper(230,260,402,76,"button_primary")
-		text_at(prompt,230,260,366,29,true,true)
+		paper(230,265,402,76,"button_primary")
+		text_at(prompt,230,265,366,29,true,true)
 		if s.id=="01" and flow.attempt_id==0 and not series:
-			text_at(English.TITLE,125,194,195,30,false,true).rotation=-.048
+			text_at(English.TITLE,125,141,195,30,false,true).rotation=-.048
+		if not series or flow.series.key not in Book.SPECIAL:
+			heart(51,192,43)
+			text_at(English.HEART_GOAL%s.goal,366,192,560,29,false,true,true)
 		if series:
 			paper(547,397,478,170)
 			var key:=flow.series.key
@@ -180,7 +183,7 @@ func order_sheet()->void:
 	paper(640,354,1050,361)
 	cargo_icon(s.cargo,306,337,217)
 	text_at(s.cargo.title+"   →   "+s.goal,792,255,620,40,false,true)
-	text_at(English.FIRST_STAMP+s.goal,804,334,630,28)
+	text_at("1    "+English.HEART_GOAL%s.goal,804,334,630,28)
 	text_at(English.SECOND_STAMP,804,395,630,28)
 	text_at("3    "+English.TASKS[s.cargo.id],804,451,630,26)
 	btn("back_order",640,622,292,83,true,English.COPY.back)

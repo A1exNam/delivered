@@ -3,6 +3,8 @@ extends ArtLayer
 
 const THEMES=["suburbs","downtown","hills","construction","chaos"]
 const PEOPLE=["bride","barista","chef","mover","waiter","guest","conductor","worker","passenger","bride"]
+const ADDRESS_FONT:=33
+const ROOF_CLEARANCE:=80.0
 var reduced:=false
 var skins:=[]
 var decor:={}
@@ -90,6 +92,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		if poses.size()>0 and poses[0][6]==k and poses[0][1]-poses[0][3]*.5>=gate:
 			pic("room/jamb_left",gate-4,r[1],10,r[2])
 	finish_effects()
+	for k in s.rooms.size():address(k)
 	end()
 
 func backdrop()->void:
@@ -109,13 +112,12 @@ func backdrop()->void:
 func building()->void:
 	var path:String="districts/"+THEMES[s.district]+"/"
 	var top:float=s.rooms.map(func(r):return r[1]-r[2]*.5).min()
-	var roof:=maxf(41,top-66)
+	var eaves:=top-ROOF_CLEARANCE
+	var roof:=eaves-8
 	if s.bus.is_empty():
 		pic(path+"facade",gate+128,(roof+600)*.5,340,600-roof)
-		pic(path+"roof",gate+128,roof-8,367,62)
-		if s.district==0:
-			for j in range(8):
-				pic("ui/core_heart",gate+30+27*j,roof+40+7*sin(j*.95),14,14,j*7-20,.33)
+		var height:=minf(62,eaves-4)
+		pic(path+"roof",gate+128,eaves-height*.5,367,height)
 	else:
 		pic("mech/bus_body",gate+113,(roof+580)*.5,306,580-roof)
 		for a in [25,200]:pic("mech/bus_wheel",gate+a,579,67,67,rad_to_deg(gate/34))
@@ -161,8 +163,8 @@ func room(k:int) -> void:
 		pic("room/fish_tank",xx,floor_y+30,204,82)
 		var fish_x:=xx+9+12*sin(time*1.7)
 		pic("room/fish",fish_x,floor_y+31,62,41)
-		if decor.get("R01",false):heart(xx+50,floor_y+27,21)
-		if state.get("stars",0)==3 and s.id=="50":heart(xx-42,floor_y+27,26)
+		if decor.get("R01",false):pic("fx/glint",xx+50,floor_y+27,21,21)
+		if state.get("stars",0)==3 and s.id=="50":pic("fx/glint",xx-42,floor_y+27,26,26)
 		if facts.has("tank") and elapsed>=facts.tank:
 			var dt:float=elapsed-facts.tank
 			var progress:=1.0 if reduced else clampf(dt/.22,0,1)
@@ -235,18 +237,25 @@ func room(k:int) -> void:
 			pic("people/groom/joy",x+15,cy,37,37)
 		if (k>0 or s.rooms.size()==1 or s.order>50):
 			set_dressing(gate+74,top+46,base_y)
+
+# The destination can be downstairs. Only the highest opening has a free
+# band above it, so lower signs sit just inside the window.
+func address(k:int)->void:
+	var r:Array=s.rooms[k]
+	var top:float=r[1]-r[2]*.5
+	var highest:=true
+	for other in s.rooms:
+		if other[1]-other[2]*.5<top:highest=false
+	var y:=top-45 if highest else top+34
+	var x:=gate+66
+	var width:=124 if k==0 else 84
+	pic("room/address_plate",x,y,width+8,56,0,1,7.5)
+	pic("room/address_plate",x,y,width,48)
 	if k==0:
-		var label_x:=gate+61
-		var label_y:=maxf(36,top-30)
-		pic("room/address_plate",label_x,label_y,123,49)
-		heart(label_x-32,label_y,34)
-		words(s.goal,label_x+19,label_y-1,66,33,true)
+		heart(x-33,y,35)
 		if decor.get(s.reply,false) or decor.get(s.id,false):
-			pic("ui/stamp_1",gate+215,label_y,41,41)
-	else:
-		var sign_x:=gate+213 if venue=="tank" else gate+34
-		pic("room/address_plate",sign_x,top+22,62,35)
-		words(r[0],sign_x,top+21,57,23,true)
+			pic("ui/stamp_1",gate+156,y,41,41)
+	words(r[0],x+(19 if k==0 else 0),y-1,69,ADDRESS_FONT,true)
 
 func set_dressing(x:float,y:float,floor_y:float)->void:
 	var link:String=s.reply if s.order<=50 else s.id
@@ -258,13 +267,13 @@ func set_dressing(x:float,y:float,floor_y:float)->void:
 				pic("room/fish",x,floor_y-22,34,22)
 			"R02":
 				pic("cargo/coffee/cup",x,floor_y-23,36,45)
-				heart(x,floor_y-24,16)
+				pic("fx/glint",x,floor_y-24,16,16)
 			"R03":
 				pic("cargo/tv/body",x,y,89,55)
 				pic("world/cloud_b",x-4,y-8,43,19)
 			"R04":
 				pic("room/bench",x,y,72,48)
-				heart(x,y,28)
+				pic("fx/glint",x,y,28,28)
 			"R05":
 				pic("room/umbrella",x,y+8,108,62)
 				pic("people/guest/joy",x,y+39,43,43)
