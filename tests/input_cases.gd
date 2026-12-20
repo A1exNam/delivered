@@ -40,6 +40,11 @@ func frame(count:=1)->void:
 		app._physics_process(1.0/60)
 	app.refresh()
 
+func tap(x:float,y:float)->void:
+	touch(x,y,0,true)
+	touch(x,y,0,false)
+	frame()
+
 func _init()->void:
 	call_deferred("test")
 
@@ -91,12 +96,29 @@ func test()->void:
 	touch(413,338,0,false)
 	frame()
 	expect(g.phase=="RECEIPT","touch receipt")
+	expect(g.photo_key()=="01" and g.receipt.photo_time<g.receipt.time,"real contact frame")
+	tap(507,550)
+	expect(g.after,"final position")
+	for choice in [1,2]:
+		tap(970,650)
+		expect(g.phase=="PHOTO_OPTIONS","photo tools")
+		tap(466 if choice==1 else 213,355)
+		expect(g.phase=="RECEIPT" and g.hidden==choice and g.after,"full screen preserves frame")
+		tap(220,255)
+		expect(not g.hidden and g.after,"one tap restores photo controls")
+	tap(970,650)
+	tap(340,542)
+	expect(g.session.pinned["01"] and g.session.funny["01"].hash==current,"pin this photo")
+	tap(940,542)
+	expect(g.phase=="CHALLENGE" and app.hud.selected_key=="01","challenge uses this address")
+	for i in 2:tap(74,69)
+	expect(g.phase=="RECEIPT" and g.after and g.receipt.hash==current,"return to selected photo")
 	app.dispatch("watch")
 	frame()
 	expect(g.phase=="REPLAY","playback")
 	app.dispatch("back")
 	frame()
-	expect(g.phase=="RECEIPT" and g.replay.result.hash==current,"receipt restored")
+	expect(g.phase=="RECEIPT" and g.replay.result.hash==current and g.after,"receipt restored")
 	app.dispatch("back")
 	frame()
 	key(KEY_SPACE,true)

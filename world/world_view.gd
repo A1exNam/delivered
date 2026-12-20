@@ -17,6 +17,7 @@ var s:LevelSpec
 var gate:=0.0
 var run_tick:=0.0
 var elapsed:=-1.0
+var photo_crop:=Rect2()
 
 func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,ghost:=[],guide:=[],tail:=[]) -> void:
 	begin()
@@ -249,6 +250,7 @@ func address(k:int)->void:
 	var y:=top-45 if highest else top+34
 	var x:=gate+66
 	var width:=124 if k==0 else 84
+	if photo_crop.has_area() and not photo_crop.encloses(Rect2(x-width*.5-4,y-28,width+8,56)):return
 	pic("room/address_plate",x,y,width+8,56,0,1,7.5)
 	pic("room/address_plate",x,y,width,48)
 	if k==0:

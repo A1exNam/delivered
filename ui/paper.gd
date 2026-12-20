@@ -95,12 +95,14 @@ func pager(page:int,total:int,y:=568.0)->void:
 		text_at("%d / %d"%[page+1,total],640,y,157,27,false,true)
 		btn("next_page",778,y,85,76,false,"","arrow_right")
 
+func stamp(r:Dictionary,j:int,x:float,y:float,size:float)->void:
+	var art:="stamp_"+str(j+1)
+	for index in r.get("skins",[]):
+		if index in [3,6,9] and j==2:art={3:"stamp_window",6:"stamp_note",9:"stamp_wings"}[index]
+	pic("ui/"+art,x,y,size,size,0,1.0 if r.get("stars",0)>j else .19)
+
 func stamps(r:Dictionary,x:float,y:float,size:float)->void:
-	for j in 3:
-		var art:="stamp_"+str(j+1)
-		for index in r.get("skins",[]):
-			if index in [3,6,9] and j==2:art={3:"stamp_window",6:"stamp_note",9:"stamp_wings"}[index]
-		pic("ui/"+art,x+(j-1)*size*1.08,y,size,size,0,1.0 if r.get("stars",0)>j else .16)
+	for j in 3:stamp(r,j,x+(j-1)*size*1.08,y,size)
 
 # Isolated clipped view. No GPU readback or persistent screenshot cache.
 func photo(r:Dictionary,x:float,y:float,w:float,h:float,poses:=[],moment:=-1.0)->void:
@@ -134,7 +136,6 @@ func photo(r:Dictionary,x:float,y:float,w:float,h:float,poses:=[],moment:=-1.0)-
 	scene.reduced=true
 	var clock:float=r.time
 	var tick:float=r.n if r.n>=0 else 198
-	scene.paint(spec,tick,t,parts,r,clock)
 	var gate:=spec.gate_x(tick/60.0+t)
 	var box:=Rect2(gate-24,spec.y-spec.h*.5-76,289,spec.h+101)
 	if h<220 and r.room>0 and not "F04" in r.photos:
@@ -150,4 +151,6 @@ func photo(r:Dictionary,x:float,y:float,w:float,h:float,poses:=[],moment:=-1.0)-
 	scene.scale=Vector2.ONE*k
 	var center:=box.get_center()
 	scene.position=Vector2(clampf(w*.5-center.x*k,w-1280*k,0),clampf(h*.5-center.y*k,h-720*k,0))
+	scene.photo_crop=Rect2(-scene.position/k,Vector2(w,h)/k)
+	scene.paint(spec,tick,t,parts,r,clock)
 	order+=180

@@ -94,7 +94,7 @@ func _physics_process(_dt:float)->void:
 		game.playing=false
 		input.seek=-1
 	elif game.hidden>0 and field:
-		game.hidden=(game.hidden+1)%3 if game.phase=="RECEIPT" else 0
+		game.hidden=0
 	else:
 		if game.phase=="DRIVE":audio.engine(game.tick)
 		if game.phase=="RESULT" and game.result.stars>0 and not input.key_mode:field=false
@@ -167,7 +167,11 @@ func dispatch(action:String)->void:
 			g.play_time=-minf(.6,g.replay.start)
 			g.playing=true
 		"speed":g.play_rate=1.5-g.play_rate
-		"hide","clean":g.hidden=1
+		"hide":g.hidden=1
+		"options":g.push("PHOTO_OPTIONS")
+		"clean","only_photo":
+			g.back()
+			g.hidden=1 if action=="clean" else 2
 		"pin":
 			var id:String=g.receipt.id
 			if not s.pinned.get(id,false):s.funny[id]=g.receipt
@@ -175,7 +179,7 @@ func dispatch(action:String)->void:
 		"toggle_frame":g.after=not g.after
 		"beat":
 			hud.duo=false
-			hud.selected_key=g.clean_key if g.clean_key else (g.receipt.photos[0] if g.receipt.photos else g.receipt.id)
+			hud.selected_key=g.photo_key()
 			g.push("CHALLENGE")
 		"next_page","prev_page":
 			g.page=posmod(g.page+(1 if action=="next_page" else -1),hud.pages)

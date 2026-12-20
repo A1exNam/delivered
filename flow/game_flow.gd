@@ -181,14 +181,14 @@ func pause()->void:
 	if phase in ["DRIVE","FLIGHT","SETTLE","READY","RESULT","REPLAY"]:push("PAUSED")
 
 func bookmark()->Dictionary:
-	return {"phase":phase,"stack":stack.duplicate(),"level":level,"result":result,"sim":sim,"page":page,"tab":tab,"mode":mode,"receipt":receipt,"key":clean_key,"tick":tick,"previous":previous,"trace":trace,"guide":guide}
+	return {"phase":phase,"stack":stack.duplicate(),"level":level,"result":result,"sim":sim,"page":page,"tab":tab,"mode":mode,"receipt":receipt,"key":clean_key,"tick":tick,"previous":previous,"trace":trace,"guide":guide,"after":after}
 
 func restore(saved:Dictionary)->void:
 	if saved.is_empty():
 		mode="campaign"
 		prepare(session.recommended)
 		return
-	for k in ["phase","stack","level","result","sim","page","tab","mode","receipt","tick","previous","trace","guide"]:
+	for k in ["phase","stack","level","result","sim","page","tab","mode","receipt","tick","previous","trace","guide","after"]:
 		set(k,saved[k])
 	clean_key=saved.key
 	if phase=="RECEIPT":reconstruct(receipt)
@@ -213,6 +213,10 @@ func end_series()->void:
 	restore(backup)
 	series=Challenges.new()
 	backup={}
+
+func photo_key()->String:
+	if clean_key!="":return clean_key
+	return receipt.photos[0] if receipt.photos else receipt.id
 
 func open_receipt(r:Dictionary,key:="")->void:
 	push("RECEIPT")
