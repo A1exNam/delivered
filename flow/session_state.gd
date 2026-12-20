@@ -58,7 +58,9 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 	var id:String=r.id
 	var s:LevelSpec=Book.LEVELS[id]
 	ghosts[id]=trace.duplicate(true)
-	misses[id]=0 if r.stars>0 else misses.get(id,0)+1
+	var goal:String=r.get("trick","")
+	if goal.is_empty():misses[id]=0 if r.stars>0 else misses.get(id,0)+1
+	else:misses[goal]=0 if goal in r.photos else misses.get(goal,0)+1
 	var previous:int=best[id].stars if best.has(id) else 0
 	var gain:=maxi(0,r.stars-previous)
 	if s.order<=50:
@@ -81,16 +83,12 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 			r.new_photo=true
 	for i in 4:
 		if specials.size()>=(i+1)*5:unlocked[10+i]=true
-	if s.order<=50 and not completed.has(s.route):
-		var done:=true
-		for k in range(s.route*5+1,s.route*5+6):
-			if best.get("%02d"%k,{}).get("stars",0)<1:done=false
-		if done:
-			completed[s.route]=true
-			unlocked[s.route]=true
-			r.route_done=true
-			var target:="R%02d"%(s.route+1)
-			if not replies.has(target):replies[target]=""
+	if s.order<=50 and not completed.has(s.route) and route_progress(s.route)==5:
+		completed[s.route]=true
+		unlocked[s.route]=true
+		r.route_done=true
+		var target:="R%02d"%(s.route+1)
+		if not replies.has(target):replies[target]=""
 	r.reward=unlocked.size()>before
 	r.ending=""
 	for condition in [[main_count==50,"campaign"],[main_sum+reply_sum==180,"perfect"],[specials.size()==20,"album"]]:
@@ -103,6 +101,12 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 			recommended="%02d"%k
 			break
 	return true
+
+func route_progress(route:int)->int:
+	var total:=0
+	for i in range(1+5*route,6+5*route):
+		if best.get("%02d"%i,{}).get("stars",0)>0:total+=1
+	return total
 
 func record_daily(day:int,r:Dictionary,key:String)->void:
 	if not day_records.has(day):day_records[day]=[r,r]

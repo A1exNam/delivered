@@ -68,20 +68,23 @@ func area(action:String,x:float,y:float,w:float,h:float)->void:
 		paper(x,y,w+12,h+12,"focus")
 		paper(x,y,w+6,h+6,"focus",1,5)
 
-func btn(action:String,x:float,y:float,w:float,h:=78.0,primary:=false,caption:="",icon:="",fs:=27)->void:
-	var title:String=caption if caption!="" else ("" if icon!="" else English.COPY.get(action,action))
+func button_base(action:String,x:float,y:float,w:float,h:float,primary:=false)->void:
 	var highlight:=active==action
 	var shade:=1.0
 	if over==action and not router.touch:shade=1.6 if primary else .92
 	if highlight:shade=2.2 if primary else .75
 	paper(x,y,w,h,"button_primary" if primary else "button_secondary",1,shade)
+	area(action,x,y,w,h)
+
+func btn(action:String,x:float,y:float,w:float,h:=78.0,primary:=false,caption:="",icon:="",fs:=27)->void:
+	var title:String=caption if caption!="" else ("" if icon!="" else English.COPY.get(action,action))
+	button_base(action,x,y,w,h,primary)
 	if icon!="":
 		var size:=minf(57,h*.62)
 		pic("ui/"+icon,x if title=="" else x-w/2+34,y,size,size,0,1,7.5 if primary else 1.0)
 	if title!="":
 		var offset:=25 if icon!="" else 0
 		text_at(title,x+offset,y,w-19-2*offset,fs,primary,true)
-	area(action,x,y,w,h)
 
 func heading(title:String,subtitle:="")->void:
 	paper(640,360,1380,820,"panel")
@@ -133,6 +136,7 @@ func photo(r:Dictionary,x:float,y:float,w:float,h:float,poses:=[],moment:=-1.0)-
 	var t:float=r.time if moment<0 else moment
 	scene.skins=r.skins
 	scene.decor=r.decor
+	scene.photo_goal=r.get("trick","")
 	scene.reduced=true
 	var clock:float=r.time
 	var tick:float=r.n if r.n>=0 else 198

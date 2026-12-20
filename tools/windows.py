@@ -19,6 +19,16 @@ def ranges(ns):
         g=list(g)
         yield g[0][1],g[-1][1]
 def wheel(tick):return round(224+70*tick/60+22*(tick/60)**2,3)
+
+def hint_source(hints, intervals):
+    photos = {}
+    for row in intervals:
+        if row[3] == "photo":
+            photos.setdefault(row[-1], []).append(row[4:6])
+    return ('class_name Hints\nextends RefCounted\n\nconst SOURCE := "' + fingerprint() +
+            '"\nconst PHOTO_WINDOWS := ' + json.dumps(photos) +
+            '\nconst WINDOWS := ' + json.dumps(hints) + '\n')
+
 def build(db):
     intervals=[]; cases=[]; hints={}; covered=set(); fails=[]
     metrics=[]; tally=collections.defaultdict(set)
@@ -85,7 +95,7 @@ if __name__=='__main__':
             with open('reports/'+path+'.csv','w') as stream:
                 writer=csv.writer(stream,lineterminator='\n');writer.writerow(fields.split());writer.writerows(rows)
         Path('reports/regression_cases.json').write_text(json.dumps(dict(version='1.0',fingerprint=fingerprint(),cases=cases),indent=1)+'\n')
-        Path('content/hints.gd').write_text('class_name Hints\nextends RefCounted\n\nconst SOURCE := "'+fingerprint()+'"\nconst WINDOWS := '+json.dumps(hints)+'\n')
+        Path('content/hints.gd').write_text(hint_source(hints,windows))
     else:
         saved=json.load(open('reports/regression_cases.json'))
         assert saved['fingerprint']==fingerprint() and saved['cases']==cases

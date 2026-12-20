@@ -45,6 +45,14 @@ func next_case()->void:
 			g.prepare("01")
 			command(150,33)
 		"receipt","card_F04","card_F05","card_F06","card_F15","card_F16":g.open_receipt(g.result)
+		"photo_options":g.push("PHOTO_OPTIONS")
+		"trick_start":g.start_trick()
+		"trick_fish":
+			command(item[2])
+			if g.result.hash!=item[3] or not g.goal_met():ok=false
+		"trick_lift":
+			g.primary()
+			if g.trick!="F11" or g.level.id!="20":ok=false
 		"map":g.push("MAP")
 		"album":g.push("ALBUM",0,2)
 		"garage":g.push("GARAGE")

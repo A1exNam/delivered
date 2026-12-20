@@ -18,6 +18,7 @@ var gate:=0.0
 var run_tick:=0.0
 var elapsed:=-1.0
 var photo_crop:=Rect2()
+var photo_goal:=""
 
 func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,ghost:=[],guide:=[],tail:=[]) -> void:
 	begin()
@@ -33,6 +34,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	building()
 	for f in s.fixtures:fixture(f)
 	for index in s.rooms.size():room(index)
+	for k in s.rooms.size():address(k)
 	if not ghost.is_empty() and elapsed<.45:
 		var opacity:=clampf(1-elapsed/.45,0,1)*.43
 		for i in range(0,ghost.size(),3):
@@ -93,7 +95,6 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		if poses.size()>0 and poses[0][6]==k and poses[0][1]-poses[0][3]*.5>=gate:
 			pic("room/jamb_left",gate-4,r[1],10,r[2])
 	finish_effects()
-	for k in s.rooms.size():address(k)
 	end()
 
 func backdrop()->void:
@@ -174,7 +175,7 @@ func room(k:int) -> void:
 			if not reduced and dt<.38:
 				for j in 4:
 					pic("fx/drop",gate+54+(97+53*j)*dt,floor_y-(164+32*j)*dt+627*dt*dt,12,16,19*j,1-dt*2.6)
-			people("neighbor",gate+216,cy-7,59,expr)
+			people("neighbor",gate+216,cy+4,59,expr)
 	else:
 		var human_size:=minf(72,h*.42)
 		if (s.cargo.id in ["CF","FR","PZ","TV","BA"] or k>0) and s.order!=50:human_size=minf(66,h*.34)
@@ -249,15 +250,26 @@ func address(k:int)->void:
 		if other[1]-other[2]*.5<top:highest=false
 	var y:=top-45 if highest else top+34
 	var x:=gate+66
-	var width:=124 if k==0 else 84
+	# Falling cargo enters from the left. Reserve the far corner above
+	# the guests, or the middle of the lintel on a three-storey facade.
+	if not highest and k>0:
+		x=gate+126 if s.rooms.size()==3 else gate+184
+		if s.rooms.size()==2:y=top+28
+	var target:=k==0
+	if photo_goal in ["F01","F02","F12","F14"]:target=k==1
+	if photo_goal in ["F04","F07"]:target=true
+	var width:=124 if target else 84
 	if photo_crop.has_area() and not photo_crop.encloses(Rect2(x-width*.5-4,y-28,width+8,56)):return
 	pic("room/address_plate",x,y,width+8,56,0,1,7.5)
 	pic("room/address_plate",x,y,width,48)
-	if k==0:
-		heart(x-33,y,35)
+	if target:
+		if photo_goal.is_empty():heart(x-33,y,35)
+		else:
+			pic("ui/heart_plate",x-33,y,37,37)
+			pic("ui/proof",x-33,y,32,32)
 		if decor.get(s.reply,false) or decor.get(s.id,false):
-			pic("ui/stamp_1",gate+156,y,41,41)
-	words(r[0],x+(19 if k==0 else 0),y-1,69,ADDRESS_FONT,true)
+			pic("ui/stamp_1",x+(90 if x<gate+125 else -90),y,41,41)
+	words(r[0],x+(19 if target else 0),y-1,69,ADDRESS_FONT,true)
 
 func set_dressing(x:float,y:float,floor_y:float)->void:
 	var link:String=s.reply if s.order<=50 else s.id

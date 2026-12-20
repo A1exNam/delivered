@@ -19,10 +19,13 @@ def verify_hints():
     if baseline["fingerprint"] != digest or not baseline["cases"]:
         raise SystemExit("Physics or level data changed. Re-run both sweeps and review the new windows.")
     expected = {}
+    photos = {}
     with Path("reports/level_windows.csv").open(encoding="utf-8") as data:
         for row in csv.DictReader(data):
             if row["rule_version"] != baseline["version"]:
                 raise SystemExit("Mismatched rules in level_windows.csv")
+            if row["range_type"] == "photo":
+                photos.setdefault(row["event_id"], []).append([int(row["from_tick"]), int(row["to_tick"])])
             if row["range_type"] not in ("delivered", "perfect"):
                 continue
             pair = expected.setdefault(row["level_id"], [[], []])
@@ -31,9 +34,11 @@ def verify_hints():
     if len(expected) != 60 or not all(a and b for a,b in expected.values()):
         raise SystemExit("Incomplete accepted windows")
     hints = Path("content/hints.gd").read_text(encoding="utf-8")
+    if len(photos) != 20 or ('const PHOTO_WINDOWS := ' + json.dumps(photos) + '\n') not in hints:
+        raise SystemExit("Trick shot hints differ from the accepted photo windows.")
     if ('const SOURCE := "' + digest + '"') not in hints or json.loads(hints.split("const WINDOWS := ")[1]) != expected:
         raise SystemExit("Hints differ from the accepted windows. Run tools/windows.py after reviewing both sweeps.")
-    print("Validated 60 sets of hints.", digest, flush=True)
+    print("Validated 60 deliveries and 20 trick shots.", digest, flush=True)
 
 
 def build(dest):

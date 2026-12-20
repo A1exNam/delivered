@@ -3,6 +3,76 @@ extends RefCounted
 
 const STAMPS=["MISSED","DELIVERED","INTACT","SPOT ON"]
 const STAMP_LABELS=["Delivered","Intact","On target"]
+const TRICK_GOALS={
+"F01":"Feed cake to the fish in 2B.",
+"F02":"Send the cake to the other wedding in 3A.",
+"F03":"Bounce the cake off the awning into 3C.",
+"F04":"Land one cake tier on each of the three plates.",
+"F05":"Deliver exactly 99 cups to 3A.",
+"F06":"Catch the last cup on the saucer in 3A.",
+"F07":"Send 40 pizzas to 4P and 10 to 3P.",
+"F08":"Crack the screen, then land the TV in 3C.",
+"F09":"Deliver the fridge but leave the door outside.",
+"F10":"Land the tank upside down over the lamp.",
+"F11":"Ride the lift up to 4F with the fish tank.",
+"F12":"Land the sofa on the umbrella at 2S.",
+"F13":"Hatch the egg before it reaches the nest.",
+"F14":"Land the crowned duck in the lower pool.",
+"F15":"Wedge the inflating pool in the arch.",
+"F16":"Play three notes off the pad, awning and table.",
+"F17":"Pop two bunches and deliver the last one.",
+"F18":"Land all 50 pizzas as the bus pulls away.",
+"F19":"Deliver 99 cups, then catch the last one.",
+"F20":"Land perfectly on the cart in one clean shot."}
+const DRIVE_GOALS={
+"01":"Watch the front wheel. Brake on the stripes.",
+"02":"Aim high. The lower wedding is a decoy.",
+"03":"Bounce off the awning or fly over it.",
+"04":"Time your landing on the moving dish.",
+"05":"Aim for the top plate. Can you split the tiers?",
+"06":"Keep all 100 cups on the tray.",
+"07":"Watch the last cup. It can land separately.",
+"08":"Use the gust to reach the top floor.",
+"09":"The belt keeps moving after you land.",
+"10":"Try the awning to reach the moving tray.",
+"12":"Watch the blade below the top window.",
+"13":"Clear the antenna below the window.",
+"15":"Go high or take the bounce.",
+"17":"Keep the fridge door clear of the hinge.",
+"18":"Ride the lift or clear it in one shot.",
+"20":"Ride the lift or fly straight in.",
+"21":"Try the awning for a softer landing.",
+"24":"The egg can hatch on the way in.",
+"27":"Bounce into the upper pool.",
+"30":"Try a double bounce into the water.",
+"33":"Wait for the crane to swing clear.",
+"34":"The lift can carry the fridge up.",
+"35":"Each surface plays a different note.",
+"37":"Steer clear of the pin.",
+"38":"Keep the balloons clear of the needles.",
+"39":"Watch for two opposing gusts.",
+"40":"Time the lift and dodge the crane.",
+"47":"Bounce past the crane.",
+"48":"Ride the lift through the gust.",
+"49":"Catch the last cup on the moving tray.",
+"50":"Land all three tiers on the moving cart."}
+const CATCH_BUS="Catch the moving bus."
+const TRY_TRICK="Try a trick shot"
+const TRICK_PROGRESS="Trick shots   ·   %d/20 photos"
+const BACK_TO_ORDER="Back to #%s"
+const NEW_PHOTO="Photo earned   ·   %s   ·   %d/20"
+const FRAME_UNLOCKED="New frame in Garage"
+const GOT_IT="GOT IT!"
+const TRY_AGAIN="TRY AGAIN"
+const TRICK_NEXT="Next trick"
+const UP_NEXT="Next up   ·   %s"
+const ROUTE_PROGRESS="%s   ·   %d/5 delivered"
+const EARLIER="Brake earlier"
+const LATER="Brake later"
+const SLIGHTLY_EARLIER="Brake a little earlier"
+const SLIGHTLY_LATER="Brake a little later"
+const BRAKE_AGAIN="Press again to brake"
+const VISIT_NEIGHBOR="Help a neighbor"
 const INTACT_GOALS={
 "CA":"Keep all three tiers together.",
 "CF":"Deliver all 100 cups.",
@@ -60,7 +130,7 @@ const OPTIONS={"sound":"Sound","music":"Music","reduced":"Reduced motion","ghost
 const COPY={
 "routes":"Routes","album":"Album","garage":"Garage","pause":"Pause","settings":"Settings","challenge":"Challenges",
 "resume":"Resume","back":"Back","order":"Order","retry":"Retry","restart":"Restart","next":"Next","drive":"Drive",
-"proof":"Photo & score","hide":"Hide UI","replay":"Replay","pin":"Pin in album","unpin":"Unpin","clean":"With code",
+"proof":"Photo & replay","hide":"Hide UI","replay":"Replay","pin":"Pin in album","unpin":"Unpin","clean":"With code",
 "only_photo":"Photo only","options":"Photo options","beat":"Set up challenge","hint":"Show hint","no_hint":"Hide hint","perfect_hint":"Spot on hint",
 "daily":"Daily","duel":"Pass & Play","solo":"Solo","code":"Enter code","clear":"Clear","erase":"Delete",
 "launch":"Start","choose":"Choose","neighbors":"Neighbors","best":"Best","funny":"Funniest","special":"Specials",
@@ -84,26 +154,19 @@ const ATTEMPTS = "Best of 3 tries"
 const TAP_TO_BRAKE = "Tap to brake"
 const CLICK_OR_SPACE_TO_BRAKE = "Click or Space to brake"
 const BRAKE = "BRAKE!"
-const ROUTE_REWARD = "  ·  5/5    Garage +1"
-const NEXT_ROUTE = "Next route   ·   "
-const PHOTO_REWARD = "   ·   Garage +1"
-const REWARD = "Garage +1"
+const ROUTE_REWARD = "%s  5/5   ·   %s unlocked"
+const REWARD = "%s unlocked"
 const MATCH_NOTE = "Photo matched!   "
 const TRY_COUNT = "Try %d of 3"
-const FROM_NEIGHBOR = "Neighbor "
-const NEW_ORDER = "New order"
 const NEIGHBOR_RATING = "Neighbor rating %d/5"
 const CUSTOMER_RATING = "Customer rating %d/5"
 const PASS = "Pass"
-const VISIT = "Visit "
-const BRAKE_FARTHER_AHEAD = "Brake farther ahead"
-const BRAKE_CLOSER_TO_THE_START = "Brake closer to the start"
 const PAUSED = "Paused"
 const SESSION = "This session only"
 const OPTION_ON = "    ON"
 const OPTION_OFF = "    OFF"
 const HIDE = "Hide"
-const STAMP_COUNT = "%d/3 stamps"
+const STAMP_COUNT = "%d/3 delivery stamps"
 const SHOW_FINAL = "Show final position"
 const SHOW_MOMENT = "Show key moment"
 const MOMENT = "Key moment"
@@ -162,6 +225,10 @@ const INVALID_CODE = "Invalid code. Check all four characters."
 
 static func stamp_goals(s:LevelSpec)->Array:
 	return [HEART_GOAL%s.goal,INTACT_GOALS[s.cargo.id],AIM_GOALS[s.cargo.id] if s.tray.is_empty() else TRAY_GOAL]
+
+static func drive_goal(s:LevelSpec)->String:
+	if not s.bus.is_empty():return CATCH_BUS
+	return DRIVE_GOALS.get(s.id,TASKS[s.cargo.id])
 
 static func rating(r:Dictionary,score:int)->String:
 	return (NEIGHBOR_RATING if r.room>0 or r.reply!="" else CUSTOMER_RATING)%score

@@ -18,7 +18,8 @@ cases=json.load(open('reports/regression_cases.json'))['cases']
 def shot(name,id,reason):
     c=next(c for c in cases if c['level']==id and c['reason']==reason and c['middle'])
     return [name,id,c['tick'],c['hash']]
-seq=[['ready'],['flight'],shot('delivery','01','perfect'),shot('fish','01','F01'),['receipt']]
+seq=[['ready'],['flight'],shot('delivery','01','perfect'),['trick_start'],
+     shot('trick_fish','01','F01'),['trick_lift'],shot('fish','01','F01'),['receipt'],['photo_options']]
 for k in range(2,21):
     id='F%02d'%k
     level=next(c['level'] for c in cases if c['reason']==id)

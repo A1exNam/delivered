@@ -12,7 +12,7 @@ func require(ok:bool,what:String)->void:
 		push_error(what)
 
 func shoot(tick:int)->Dictionary:
-	f.advance(true)
+	if f.phase=="READY":f.advance(true)
 	if f.phase!="DRIVE":
 		require(false,"Start")
 		return {}
@@ -24,12 +24,58 @@ func shoot(tick:int)->Dictionary:
 	require(f.phase=="RESULT" and f.result.n==tick,"Completion "+f.level.id)
 	return f.result
 
+func check_tricks()->void:
+	f=GameFlow.new()
+	shoot(150)
+	require(f.next_trick()=="F01" and f.session.route_progress(0)==1,"Fish offered after first delivery")
+	f.start_trick()
+	require(f.trick=="F01" and f.return_order=="02" and f.guide_ranges().is_empty(),"Choose new target")
+	for i in 2:
+		var cake:=shoot(150)
+		require(cake.stars==3 and not f.goal_met(),"Delivery alone does not earn a trick")
+		f.primary()
+		require(f.phase=="DRIVE" and f.trick=="F01","Instant trick retry")
+	require(f.session.misses.F01==2 and f.session.misses["01"]==0,"Separate counters")
+	f.guide=1
+	require(f.guide_ranges()==[[88,113]],"Trick hint uses fish window")
+	for key in GameFlow.TRICK_ORDER:
+		var z:Dictionary=cases[key]
+		require(f.trick==key and f.level.id==z.level and f.return_order=="02","Trick order "+key)
+		require(f.closest_band(Ballistics.wheel(z.tick)).size()==2,"Known timing "+key)
+		var r:=shoot(z.tick)
+		require(r.hash==z.hash and f.goal_met() and f.session.specials.has(key),"Actual photo "+key)
+		if key=="F01":
+			require(r.stars==0 and f.session.best["01"].stars==3 and f.session.main_count==1,"Fish counts only as a photo")
+			f.watch(r)
+			f.back()
+			require(f.trick==key and f.session.specials.size()==1,"Replay does not earn another photo")
+		if r.ending!="":
+			f.primary()
+			require(f.phase=="SUMMARY","Show earned ending")
+			f.back()
+		f.primary()
+	require(f.phase=="READY" and f.trick=="" and f.level.id=="02","Return after album")
+	require(f.session.specials.size()==20 and f.session.unlocked.has(13),"All photo rewards")
+	f.choose("01")
+	require(f.guide==0 and f.next_trick().is_empty(),"No hint leak or repeated photos")
+	f=GameFlow.new()
+	f.choose("03")
+	require(f.next_trick()=="F03","Prefer trick on current street")
+	f.start_trick()
+	require(f.closest_band(Ballistics.wheel(85))==[80,86],"Closer of two photo windows")
+	f.challenge("F01",false)
+	require(f.trick=="" and f.guide_ranges().is_empty() and f.next_trick()=="","No tricks during series")
+	f.end_series()
+	require(f.trick=="F03" and f.return_order=="04","Restore trick after series")
+
 func _init()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://reports/regression_cases.json"))
 	for z in data.cases:
 		if z.middle and z.reason.begins_with("F") or z.middle and z.reason.begins_with("R"):
 			cases[z.reason]=z
 	require(cases.size()==30,"Missing events")
+	check_tricks()
+	f=GameFlow.new()
 	f.choose("50")
 	shoot(174)
 	require(f.session.main_count==1 and f.session.endings.is_empty() and f.next_order()=="01","50 first")

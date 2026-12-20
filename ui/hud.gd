@@ -54,67 +54,110 @@ func competition()->void:
 		"SCORE":scoreboard()
 
 func street()->void:
-	var s:=flow.level
-	var phase:=flow.phase
-	var series:=flow.mode=="series"
 	btn("pause",1199,57,79,78,false,"","pause")
-	if phase=="READY":
-		btn("routes" if not series else "stop",115,65,177,78,false,English.COPY.routes if not series else English.COPY.stop,"routes" if not series else "")
-		btn("order",357,65,273,78,false,"#%s   %s"%[s.id,s.title],"",24)
-		var prompt:=English.TAP_TO_DRIVE if router.touch else English.CLICK_OR_SPACE_TO_DRIVE
-		paper(230,265,402,76,"button_primary")
-		text_at(prompt,230,265,366,29,true,true)
-		if s.id=="01" and flow.attempt_id==0 and not series:
-			text_at(English.TITLE,125,141,195,30,false,true).rotation=-.048
-		if not series or flow.series.key not in Book.SPECIAL:
-			heart(51,192,43)
-			text_at(English.HEART_GOAL%s.goal,366,192,560,29,false,true,true)
-		if series:
-			paper(547,397,478,170)
-			var key:=flow.series.key
-			text_at(English.PLAYER_TRIES%(flow.series.player+1) if flow.series.duel else English.ATTEMPTS,547,345,430,23)
-			text_at(Book.SPECIAL[key][0] if key in Book.SPECIAL else s.cargo.title,547,394,441,34,false,true)
-			text_at(Book.SPECIAL[key][2] if key in Book.SPECIAL else English.TASKS[s.cargo.id],547,447,445,23)
-		elif s.letter!="":
-			paper(546,400,499,100)
-			text_at(s.letter,546,400,464,25)
-	elif phase=="DRIVE":
-		var bands:=flow.guide_ranges()
-		if not bands.is_empty():
-			var a:Array=bands[0]
-			var prompt:=English.TAP_TO_BRAKE if router.touch else English.CLICK_OR_SPACE_TO_BRAKE
-			if flow.tick>=a[0] and flow.tick<=a[1] and a.size()==2:prompt=English.BRAKE
-			if flow.tick<=a[1] and a.size()==2:
-				var fs:=32
-				if prompt==English.BRAKE and not flow.session.settings.reduced:fs+=roundi(5*sin(PI*(flow.tick-a[0])/maxf(1,a[1]-a[0])))
-				paper(263,120,419,77,"button_primary")
-				text_at(prompt,263,120,388,fs,true,true)
-		if series:
-			for i in 3:pic("ui/dot",49+37*i,51,21,21,0,1.0 if i<=flow.series.shots[flow.series.player].size() else .21)
-	elif phase=="RESULT":result_strip()
+	match flow.phase:
+		"READY":ready_street()
+		"DRIVE":drive_prompt()
+		"RESULT":result_strip()
+
+func ready_street()->void:
+	var s:=flow.level
+	var series:=flow.mode=="series"
+	var prompt:=English.TAP_TO_DRIVE if router.touch else English.CLICK_OR_SPACE_TO_DRIVE
+	paper(230,265,402,76,"button_primary")
+	text_at(prompt,230,265,366,29,true,true)
+	if flow.trick!="":
+		btn("deliveries",148,65,239,78,false,English.BACK_TO_ORDER%flow.return_order)
+		text_at(English.TRICK_PROGRESS%flow.session.specials.size(),522,65,465,27,false,true,true)
+		pic("ui/proof",54,167,56,56)
+		text_at(English.TRICK_GOALS[flow.trick],470,167,750,32,false,true,true)
+		return
+	btn("routes" if not series else "stop",115,65,177,78,false,English.COPY.routes if not series else English.COPY.stop,"routes" if not series else "")
+	btn("order",357,65,273,78,false,"#%s   %s"%[s.id,s.title],"",24)
+	if s.id=="01" and flow.attempt_id==0 and not series:
+		text_at(English.TITLE,125,141,195,30,false,true).rotation=-.048
+	if not series or flow.series.key not in Book.SPECIAL:
+		heart(51,192,43)
+		text_at(English.HEART_GOAL%s.goal,366,192,560,29,false,true,true)
+	if series:
+		paper(547,397,478,170)
+		var key:=flow.series.key
+		text_at(English.PLAYER_TRIES%(flow.series.player+1) if flow.series.duel else English.ATTEMPTS,547,345,430,23)
+		text_at(Book.SPECIAL[key][0] if key in Book.SPECIAL else s.cargo.title,547,394,441,34,false,true)
+		text_at(Book.SPECIAL[key][2] if key in Book.SPECIAL else English.TASKS[s.cargo.id],547,447,445,23)
+	elif s.letter!="":
+		paper(546,400,499,100)
+		text_at(s.letter,546,400,464,25)
+
+func drive_prompt()->void:
+	var series:=flow.mode=="series"
+	var bands:=flow.guide_ranges()
+	var s:=flow.level
+	if not series:
+		if flow.trick!="":
+			pic("ui/proof",53,48,46,46)
+			text_at(English.TRICK_GOALS[flow.trick],442,48,705,28,false,true,true)
+		else:
+			heart(53,48,38)
+			var goal:=English.drive_goal(s)
+			if s.id=="01" and bands.is_empty():goal=English.TASKS[s.cargo.id]
+			text_at(s.goal+"   "+goal,440,48,705,28,false,true,true)
+	if not bands.is_empty():
+		var a:Array=bands[0]
+		var prompt:=English.TAP_TO_BRAKE if router.touch else English.CLICK_OR_SPACE_TO_BRAKE
+		if flow.tick>=a[0] and flow.tick<=a[1] and a.size()==2:prompt=English.BRAKE
+		if flow.tick<=a[1] and a.size()==2:
+			var fs:=32
+			if prompt==English.BRAKE and not flow.session.settings.reduced:fs+=roundi(5*sin(PI*(flow.tick-a[0])/maxf(1,a[1]-a[0])))
+			paper(263,120,419,77,"button_primary")
+			text_at(prompt,263,120,388,fs,true,true)
+	if series:
+		for i in 3:pic("ui/dot",49+37*i,51,21,21,0,1.0 if i<=flow.series.shots[flow.series.player].size() else .21)
+
+func brake_advice(perfect:=false)->String:
+	var n:int=flow.result.n
+	if n<0:return English.BRAKE_AGAIN
+	var band:=flow.closest_band(Ballistics.wheel(n),perfect)
+	if perfect:return English.LATER if n<band[0] else English.EARLIER
+	if n<band[0]:return English.SLIGHTLY_LATER if band[0]-n<=7 else English.LATER
+	return English.SLIGHTLY_EARLIER if n-band[1]<=7 else English.EARLIER
+
+func result_header()->String:
+	var r:=flow.result
+	var s:=flow.level
+	var user:=flow.session
+	if flow.mode=="series":
+		var won:bool=flow.series.key in r.photos
+		return (English.MATCH_NOTE if won else "")+English.TRY_COUNT%flow.series.shots[flow.series.player].size()
+	if flow.trick!="":
+		var header:=English.TRICK_PROGRESS%user.specials.size()
+		if r.get("reward",false):
+			header+="   ·   "+(English.REWARD%Book.REWARDS[s.route] if r.get("route_done",false) else English.FRAME_UNLOCKED)
+		return header
+	if r.get("route_done",false):return English.ROUTE_REWARD%[Book.ROUTES[s.route],Book.REWARDS[s.route]]
+	if r.get("new_photo",false):return English.NEW_PHOTO%[Book.SPECIAL[r.photos[0]][0],user.specials.size()]
+	if not r.stars:return brake_advice()
+	if s.order<=50:return English.ROUTE_PROGRESS%[Book.ROUTES[s.route],user.route_progress(s.route)]
+	return English.COPY.solved
 
 func result_strip()->void:
 	var r:=flow.result
-	var s:=flow.level
-	var series:=flow.mode=="series"
 	var comment:=English.comment(r)
-	var user:=flow.session
-	var header:=""
-	if r.get("route_done",false):
-		header=Book.ROUTES[s.route]+English.ROUTE_REWARD
-		if s.route<9:text_at(English.NEXT_ROUTE+Book.ROUTES[s.route+1],306,425,498,26,false,true)
-	elif r.get("new_photo",false):
-		header=Book.SPECIAL[r.photos[0]][0]+(English.PHOTO_REWARD if r.get("reward",false) else "    +1")
-	elif r.get("reward",false):header=English.REWARD
-	elif series:
-		var won:bool=flow.series.key in r.photos
-		header=(English.MATCH_NOTE if won else "")+English.TRY_COUNT%flow.series.shots[flow.series.player].size()
-	elif not r.reply.is_empty():
-		header=English.FROM_NEIGHBOR+r.reply+"    ·    "+(English.COPY.solved if user.solved.has(r.reply) else English.NEW_ORDER)
-	if header!="":
-		paper(348,61,634,68,"button_primary")
-		text_at(header,348,61,590,26,true,true)
+	paper(348,61,634,68,"button_primary")
+	text_at(result_header(),348,61,590,26,true,true)
 	paper(348,246,634,288,"panel")
+	if flow.trick!="":
+		trick_result()
+	else:
+		delivery_result()
+	text_at("“"+comment[0]+"”",348,273,582,26,false,false,true)
+	text_at(English.rating(r,comment[1]),193,337,272,24,false,false,true)
+	btn("proof",495,337,289,76,false,English.COPY.proof,"proof",25)
+	result_actions()
+
+func delivery_result()->void:
+	var r:=flow.result
+	var user:=flow.session
 	text_at(English.STAMPS[r.stars],201,149,290,41,false,true,true)
 	text_at(English.fact(r),496,149,289,26,false,true)
 	var pop:=1.0 if user.settings.reduced else 1.0+.12*clampf(1-result_age/.12,0,1)
@@ -122,54 +165,84 @@ func result_strip()->void:
 		var x:=float([81,298,472][j])
 		stamp(r,j,x,211,47*pop)
 		text_at(English.STAMP_LABELS[j],x+106,211,143,24,false,r.stars>j,true)
-	text_at("“"+comment[0]+"”",348,269,582,26,false,false,true)
-	text_at(English.rating(r,comment[1]),174,337,235,23,false,false,true)
-	btn("proof",399,337,196,76,false,English.COPY.proof,"",23)
-	btn("replay",577,337,134,76,false,English.COPY.replay,"",23)
-	var primary:String=English.COPY.next if r.stars>0 else English.COPY.retry
-	if r.ending!="":primary=English.COPY.summary
-	elif series:primary=English.COPY.results if flow.series.finished else (English.PASS if flow.series.shots[flow.series.player].size()==3 else English.COPY.turn)
-	elif r.stars>0 and s.order>50:primary=English.COPY.back
-	var preview:bool=not series and r.stars>0 and s.order<=50 and primary==English.COPY.next
-	btn("primary",154,632,246,88,true,primary.to_upper()+("      " if preview else ""),"",33)
-	if not series:
-		if r.stars>0:
-			btn("retry",374,632,160,85)
-			if preview:
-				var next_level:LevelSpec=Book.LEVELS[flow.next_order()]
-				paper(228,632,65,66)
-				cargo_icon(next_level.cargo,228,632,46)
-		elif user.misses.get(s.id,0)>=2:
-			btn("hint",392,632,197,84,false,English.COPY.no_hint if flow.guide else English.COPY.hint)
-		btn("routes",549,632,155,84)
-		var neighbor:String=r.reply
-		if neighbor=="" and r.get("route_done",false):neighbor="R%02d"%(s.route+1)
-		if neighbor and not user.solved.has(neighbor):btn("choose_"+neighbor,765,632,241,84,false,English.VISIT+neighbor)
-		if not r.stars and r.n>=0 and flow.guide:
-			var direction:=English.BRAKE_FARTHER_AHEAD if r.n<nearest(r.n) else English.BRAKE_CLOSER_TO_THE_START
-			paper(251,443,446,75)
-			text_at(direction,251,443,416,27,false,true)
-	else:btn("stop",412,632,228,86)
 
-func nearest(n:int)->int:
-	var closest:=INF
-	var found:=0
-	var x:=Ballistics.wheel(n)
-	for band in Hints.WINDOWS[flow.level.id][0]:
-		var d:=absf(x-clampf(x,Ballistics.wheel(band[0]),Ballistics.wheel(band[1])))
-		if d<closest:
-			found=(band[0]+band[1])>>1
-			closest=d
-	return found
+func trick_result()->void:
+	var won:=flow.goal_met()
+	var name_text:String=Book.SPECIAL[flow.trick][0] if won else brake_advice()
+	text_at(English.GOT_IT if won else English.TRY_AGAIN,178,149,246,39,false,true,true)
+	text_at(name_text,474,149,328,26,false,true)
+	var next_goal:=flow.next_trick()
+	var goal:String=English.TRICK_GOALS[flow.trick]
+	if won and next_goal!="":goal=English.UP_NEXT%English.TRICK_GOALS[next_goal]
+	pic("ui/proof",79,211,47,47)
+	text_at(goal,373,211,526,25,false,true,true)
+
+func result_actions()->void:
+	var r:=flow.result
+	var s:=flow.level
+	var user:=flow.session
+	if flow.mode=="series":
+		var pass_turn:bool=flow.series.shots[flow.series.player].size()==3
+		var turn:String=English.COPY.results if flow.series.finished else (English.PASS if pass_turn else English.COPY.turn)
+		btn("primary",154,632,246,88,true,turn.to_upper(),"",33)
+		btn("stop",412,632,228,86)
+		return
+	var won:=flow.goal_met()
+	var primary:String=English.COPY.next if won else English.COPY.retry
+	if r.ending!="":primary=English.COPY.summary
+	elif won and flow.trick!="":primary=English.TRICK_NEXT if flow.next_trick()!="" else English.COPY.back
+	elif won and s.order>50:primary=English.COPY.back
+	var preview:=primary==English.COPY.next
+	if preview:
+		button_base("primary",154,632,246,88,true)
+		var next_level:LevelSpec=Book.LEVELS[flow.next_order()]
+		text_at(primary.to_upper()+" #"+next_level.id,115,615,156,28,true,true)
+		text_at(next_level.title,115,651,156,20,true)
+		paper(228,632,65,66)
+		cargo_icon(next_level.cargo,228,632,46)
+	else:btn("primary",154,632,246,88,true,primary.to_upper(),"",33)
+	if flow.trick!="":
+		btn("deliveries",428,632,267,84,false,English.BACK_TO_ORDER%flow.return_order)
+		if not won and user.misses.get(flow.trick,0)>=2:
+			btn("hint",698,632,237,84,false,English.COPY.no_hint if flow.guide else English.COPY.hint)
+		return
+	if r.stars==3:btn("retry",384,632,179,85)
+	elif r.stars>0:
+		button_base("retry",384,632,179,85)
+		text_at(English.COPY.retry,384,614,161,26,false,true)
+		text_at(brake_advice(true),384,649,161,21)
+	elif user.misses.get(s.id,0)>=2:
+		btn("hint",382,632,177,84,false,English.COPY.no_hint if flow.guide else English.COPY.hint,"",23)
+	btn("routes",565,632,152,84)
+	var neighbor:String=r.reply
+	if neighbor=="" and r.get("route_done",false):neighbor="R%02d"%(s.route+1)
+	var key:=flow.next_trick() if preview else ""
+	if neighbor and not user.solved.has(neighbor):
+		var job:LevelSpec=Book.LEVELS[neighbor]
+		side_offer("choose_"+neighbor,English.VISIT_NEIGHBOR+"   ·   "+job.goal,job.letter)
+		cargo_icon(job.cargo,739,632,58)
+	elif key!="":
+		side_offer("trick",English.TRY_TRICK,English.TRICK_GOALS[key])
+		pic("ui/proof",739,632,53,53)
+
+func side_offer(action:String,title:String,description:String)->void:
+	button_base(action,969,632,552,88)
+	text_at(title,990,615,422,24,false,true,true)
+	text_at(description,990,649,422,22,false,false,true)
+	pic("ui/arrow_right",1210,632,32,32)
 
 func pause_menu()->void:
-	heading(English.PAUSED,"#"+flow.level.id+"   ·   "+flow.level.title+"   /   "+flow.level.cargo.title)
+	var description:="#"+flow.level.id+"   ·   "+flow.level.title+"   /   "+flow.level.cargo.title
+	if flow.trick!="":description=English.TRICK_GOALS[flow.trick]
+	heading(English.PAUSED,description)
 	var choices:=["resume","order","restart","settings","routes","album","garage","challenge","hint","perfect_hint"]
-	if flow.mode=="series":choices=["resume","order","series_restart","settings","stop"]
-	elif flow.stack.back()[0]=="REPLAY":choices=["resume","settings"]
+	if flow.stack.back()[0]=="REPLAY":choices=["resume","settings"]
+	elif flow.mode=="series":choices=["resume","order","series_restart","settings","stop"]
+	elif flow.trick!="":choices=["resume","deliveries","restart","settings","no_hint" if flow.guide else "hint","album"]
 	elif flow.guide:choices[8]="no_hint"
 	for i in choices.size():
-		btn(choices[i],447+(i%2)*386,199+floori(i/2.0)*101,366,83,i==0)
+		var caption:=English.BACK_TO_ORDER%flow.return_order if choices[i]=="deliveries" else ""
+		btn(choices[i],447+(i%2)*386,199+floori(i/2.0)*101,366,83,i==0,caption)
 
 func settings()->void:
 	heading(English.COPY.settings,English.SESSION)

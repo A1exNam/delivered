@@ -10,6 +10,14 @@ func _init()->void:
 func render()->void:
 	app.hud.render()
 	screen_count+=1
+	if app.game.phase in ["READY","DRIVE","RESULT","RECEIPT","PHOTO_OPTIONS","ORDER"]:
+		for i in app.hud.written:
+			var label:Label=app.hud.labels[i]
+			var size:=label.get_theme_font_size("font_size")
+			var width:=label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+			if label.clip_text and width>label.size.x+1:
+				push_error("Clipped text "+label.text+" on "+app.game.phase)
+				issue+=1
 	var ids:={}
 	for e in app.input.items:
 		var bounds:Rect2=e[1]
@@ -31,6 +39,42 @@ func test()->void:
 		g.push(key)
 		render()
 		g.back()
+	for trick in GameFlow.TRICK_ORDER:
+		g.prepare(Book.SPECIAL[trick][1],false,trick)
+		g.return_order="02"
+		render()
+		g.pause()
+		render()
+		g.back()
+		g.drive()
+		render()
+		var band:Array=g.goal_bands()[0]
+		for i in ((band[0]+band[1])>>1):g.advance(false)
+		g.advance(true)
+		for i in 370:g.advance(false)
+		render()
+		if g.phase!="RESULT" or not g.goal_met():issue+=1
+		g.open_receipt(g.result)
+		render()
+		g.back()
+	for id in Book.LEVELS:
+		g.choose(id)
+		render()
+		g.push("ORDER")
+		render()
+		g.back()
+		g.drive()
+		render()
+		var band:Array=g.goal_bands()[0]
+		for i in ((band[0]+band[1])>>1):g.advance(false)
+		g.advance(true)
+		for i in 370:g.advance(false)
+		render()
+		g.open_receipt(g.result)
+		render()
+		g.back()
+	g.prepare("01")
+	g.session=SessionState.new()
 	for id in Book.LEVELS:
 		var r:=ShotSim.simulate(id,150)
 		r.skins=[]

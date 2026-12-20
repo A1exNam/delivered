@@ -8,6 +8,9 @@ signal result_committed(shot:Dictionary)
 signal replay_opened
 signal route_finished(route:int)
 
+# Alternate cargo and early/late braking. Completed photos are skipped.
+const TRICK_ORDER:=["F01","F11","F07","F16","F17","F08","F03","F15","F05","F09",
+	"F02","F18","F12","F13","F04","F06","F14","F10","F19","F20"]
 var session_id:=Time.get_ticks_usec()
 var run_id:=0
 var attempt_id:=0
@@ -23,6 +26,8 @@ var previous:=[]
 var trace:=[]
 var guide:=0
 var hints:={}
+var trick:=""
+var return_order:=""
 var locked:=false
 var event_index:=0
 var stack:=[]
@@ -44,8 +49,10 @@ var backup:={}
 func _init()->void:
 	prepare("01")
 
-func prepare(id:String,immediate:=false)->void:
+func prepare(id:String,immediate:=false,photo_goal:="")->void:
 	run_id+=1
+	trick=photo_goal
+	if trick.is_empty():return_order=""
 	phase="READY"
 	stack.clear()
 	level=Book.LEVELS[id]
@@ -57,9 +64,34 @@ func prepare(id:String,immediate:=false)->void:
 	page=0
 	trace=[]
 	previous=series.previous if mode=="series" else session.ghosts.get(id,[])
-	guide=hints.get(id,int(session.settings.help)) if mode!="series" else 0
+	guide=hints.get(goal_id(),int(session.settings.help)) if mode!="series" else 0
 	hidden=0
 	if immediate:drive()
+
+func goal_id()->String:
+	return level.id if trick.is_empty() else trick
+
+func goal_met()->bool:
+	return result.stars>0 if trick.is_empty() else trick in result.photos
+
+func next_trick()->String:
+	if mode=="series":return ""
+	var first:=""
+	for key in TRICK_ORDER:
+		if session.specials.has(key):continue
+		if trick.is_empty() and Book.SPECIAL[key][1]==level.id:return key
+		if first.is_empty():first=key
+	return first
+
+func start_trick()->void:
+	var key:=next_trick()
+	if key.is_empty():return
+	if trick.is_empty():return_order=next_order()
+	prepare(Book.SPECIAL[key][1],false,key)
+
+func retry(immediate:=true)->void:
+	if mode=="campaign":hints[goal_id()]=guide
+	prepare(level.id,immediate,trick)
 
 func drive()->void:
 	if phase!="READY":return
@@ -105,7 +137,8 @@ func commit()->void:
 	result=sim.result
 	result.mode=mode
 	result.number=attempt_id
-	if mode=="campaign":hints[level.id]=guide
+	if mode=="campaign":hints[goal_id()]=guide
+	result.trick=trick
 	result.skins=session.equipped.duplicate()
 	result.decor=session.solved.duplicate() if mode!="series" else {}
 	result.ending=""
@@ -141,9 +174,10 @@ func primary()->void:
 	elif result.ending!="":
 		ending=result.ending
 		push("SUMMARY",session.endings.keys().find(ending))
-	elif result.stars==0:
-		hints[level.id]=guide
-		prepare(level.id,true)
+	elif not goal_met():retry()
+	elif not trick.is_empty():
+		if next_trick().is_empty():choose(return_order)
+		else:start_trick()
 	elif level.order<=50:prepare(next_order(),true)
 	elif not last_story.is_empty():restore(last_story)
 	else:
@@ -181,14 +215,14 @@ func pause()->void:
 	if phase in ["DRIVE","FLIGHT","SETTLE","READY","RESULT","REPLAY"]:push("PAUSED")
 
 func bookmark()->Dictionary:
-	return {"phase":phase,"stack":stack.duplicate(),"level":level,"result":result,"sim":sim,"page":page,"tab":tab,"mode":mode,"receipt":receipt,"key":clean_key,"tick":tick,"previous":previous,"trace":trace,"guide":guide,"after":after}
+	return {"phase":phase,"stack":stack.duplicate(),"level":level,"result":result,"sim":sim,"page":page,"tab":tab,"mode":mode,"receipt":receipt,"key":clean_key,"tick":tick,"previous":previous,"trace":trace,"guide":guide,"after":after,"trick":trick,"return_order":return_order}
 
 func restore(saved:Dictionary)->void:
 	if saved.is_empty():
 		mode="campaign"
 		prepare(session.recommended)
 		return
-	for k in ["phase","stack","level","result","sim","page","tab","mode","receipt","tick","previous","trace","guide","after"]:
+	for k in ["phase","stack","level","result","sim","page","tab","mode","receipt","tick","previous","trace","guide","after","trick","return_order"]:
 		set(k,saved[k])
 	clean_key=saved.key
 	if phase=="RECEIPT":reconstruct(receipt)
@@ -238,21 +272,30 @@ func watch(r:Dictionary)->void:
 	playing=true
 	replay_opened.emit()
 
+func goal_bands(perfect:=false)->Array:
+	if not trick.is_empty():return Hints.PHOTO_WINDOWS[trick]
+	return Hints.WINDOWS[level.id][1 if perfect or guide==2 else 0]
+
+# Bands are widest first. A tie in wheel distance keeps the wider one.
+func closest_band(x:float,perfect:=false)->Array:
+	var nearest:=[]
+	var distance:=INF
+	for band in goal_bands(perfect):
+		var d:=absf(x-clampf(x,Ballistics.wheel(band[0]),Ballistics.wheel(band[1])))
+		if d<distance:
+			nearest=band
+			distance=d
+	return nearest
+
 func guide_ranges()->Array:
 	if mode=="series" or phase not in ["READY","DRIVE"]:return []
-	var learning:bool=level.id=="01" and session.best.get("01",{}).get("stars",0)==0
-	if guide==0 and not learning and level.id!="02":return []
-	var bands:Array=Hints.WINDOWS[level.id][1 if guide==2 else 0]
-	var best:Array=bands[0].duplicate()
+	var learning:bool=trick.is_empty() and level.id=="01" and session.best.get("01",{}).get("stars",0)==0
+	var edges_only:=trick.is_empty() and level.id=="02" and guide==0
+	if guide==0 and not learning and not edges_only:return []
+	var best:Array=goal_bands()[0].duplicate()
 	if not previous.is_empty() and guide!=0:
-		var at:float=previous[0][0]+19
-		var distance:=INF
-		for a in bands:
-			var d:=absf(at-clampf(at,Ballistics.wheel(a[0]),Ballistics.wheel(a[1])))
-			if d<distance:
-				best=a.duplicate()
-				distance=d
-	if level.id=="02" and guide==0:best.append(true)
+		best=closest_band(previous[0][0]+19).duplicate()
+	if edges_only:best.append(true)
 	return [best]
 
 static func poses_at(model:ShotSim, moment:float)->Array:

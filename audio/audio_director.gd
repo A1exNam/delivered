@@ -84,6 +84,9 @@ func contact(ev:Array)->void:
 func finish(result:Dictionary)->void:
 	voices[1].stop()
 	effect("camera",1,-12)
+	if result.get("trick","")!="":
+		if result.trick in result.photos:effect("rare")
+		return
 	if result.stars>0:effect("stamp_"+str(result.stars),1,-10)
 	else:effect("cup_fall",.7)
 	if result.get("new_photo",false):effect("rare")

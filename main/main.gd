@@ -97,7 +97,7 @@ func _physics_process(_dt:float)->void:
 		game.hidden=0
 	else:
 		if game.phase=="DRIVE":audio.engine(game.tick)
-		if game.phase=="RESULT" and game.result.stars>0 and not input.key_mode:field=false
+		if game.phase=="RESULT" and game.goal_met() and not input.key_mode:field=false
 		if game.phase=="REPLAY" and field:game.playing=not game.playing
 		game.advance(field)
 	if game.phase!=last_phase:
@@ -152,15 +152,13 @@ func dispatch(action:String)->void:
 			hud.selected_key=g.level.id
 			g.push("CHALLENGE")
 		"primary":g.primary()
-		"retry","restart":
-			var guide:=g.guide
-			g.prepare(g.level.id,action=="retry")
-			g.guide=guide
+		"retry","restart":g.retry(action=="retry")
+		"trick":g.start_trick()
+		"deliveries":g.choose(g.return_order)
 		"hint","no_hint","perfect_hint":
 			g.guide=2 if action=="perfect_hint" else (0 if g.guide or action=="no_hint" else 1)
 			if g.phase=="PAUSED":g.back()
 		"proof":g.open_receipt(g.result)
-		"replay":g.watch(g.result)
 		"watch":g.watch(g.receipt)
 		"play":g.playing=not g.playing
 		"again":
@@ -277,6 +275,7 @@ func refresh()->void:
 	var g:=game
 	var alpha:=Engine.get_physics_interpolation_fraction()
 	if world.visible:
+		world.photo_goal=game.trick if g.phase!="REPLAY" else g.receipt.get("trick","")
 		world.skins=g.session.equipped
 		world.decor=g.session.solved if g.mode!="series" else {}
 		world.reduced=g.session.settings.reduced
