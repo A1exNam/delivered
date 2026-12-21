@@ -21,6 +21,7 @@ def shot(name,id,reason):
 seq=[['ready'],['flight'],shot('delivery','01','perfect'),['trick_start'],
      shot('trick_fish','01','F01'),['trick_wedding'],shot('fish','01','F01'),['receipt'],['photo_options']]
 for k in range(2,21):
+    if k==5:seq.append(['coffee'])
     id='F%02d'%k
     level=next(c['level'] for c in cases if c['reason']==id)
     seq.append(shot(id,level,id))

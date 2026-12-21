@@ -70,7 +70,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 				water_pose[2]+=6*sin(seconds*19)*exp(-seconds*3.4)
 				cargo_pose(water_pose,clock,k==0)
 				pic("mech/ripple",p[1],p[2]+38,134,14,0,.68)
-			else:cargo_pose(p,clock,k==0)
+			else:cargo_pose(p,clock,k==0,poses)
 			if p[0]=="AQ" and p[14] and absf(p[5])>150 and s.order==19:
 				pic("room/lamp",s.tx,s.floor_y-26,33,53)
 			if p[0]=="AQ" and s.order in [19,20,51] and state.get("stars",0)==3:
@@ -81,7 +81,6 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		# A detached cup is in front of the tray, including at the saucer.
 		for p in poses:
 			if p[0]!="cup" or p[13]:continue
-			pic("ui/heart_plate",p[1],p[2],36,36,0,.91)
 			cargo_pose(p,clock,false)
 			if p[7]=="saucer":
 				pic("room/dish",p[1],p[2]+13,46,9)
@@ -296,7 +295,7 @@ func set_dressing(x:float,y:float,floor_y:float)->void:
 				pic("room/fish_tank",x,floor_y-25,83,53)
 				pic("room/fish",x,floor_y-22,34,22)
 			"R02":
-				pic("cargo/coffee/cup",x,floor_y-23,36,45)
+				coffee_cup(x,floor_y-23,36,45)
 				pic("fx/glint",x,floor_y-24,16,16)
 			"R03":
 				pic("cargo/tv/body",x,y,89,55)

@@ -78,7 +78,7 @@ func ready_street()->void:
 		text_at(English.TITLE,125,141,195,30,false,true).rotation=-.048
 	if not series or flow.series.key not in Book.SPECIAL:
 		heart(51,192,43)
-		text_at(English.HEART_GOAL%s.goal,366,192,560,29,false,true,true)
+		text_at(English.delivery_goal(s),366,192,560,29,false,true,true)
 	if series:
 		paper(547,397,478,170)
 		var key:=flow.series.key
@@ -239,7 +239,7 @@ func receipt_page()->void:
 	var trim:="frame"
 	for i in r.skins:
 		if i>=10:trim=["frame_corners","frame_perforated","frame_double","frame_ribbon"][i-10]
-	var caption:=English.fact(r)
+	var caption:=English.fact(r,true)
 	if r.photos:caption=Book.SPECIAL[r.photos[0]][0]+"   ·   "+caption
 	heading("#%s   %s   ·   %s"%[r.id,level.title,level.goal],caption)
 	photo(r,358,322,619,337,poses,moment)

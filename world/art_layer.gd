@@ -3,6 +3,7 @@ extends Node2D
 
 const BOLD=preload("res://text/fonts/OpenSans-ExtraBold.ttf")
 const INK:=Color("232323")
+const COFFEE=preload("res://content/cargo/CF.tres")
 var sprites:Array[Sprite2D]=[]
 var labels:Array[Label]=[]
 var next:=0
@@ -70,7 +71,39 @@ func heart(x:float,y:float,diameter:=29.0) -> void:
 func part(key:String,x:float,y:float,w:float,h:float,angle:=0.0)->void:
 	pic("cargo/"+key,x,y,w,h,angle)
 
-func cargo_pose(p:Array, clock:=0.0, show_core:=true) -> void:
+func coffee_cup(x:float,y:float,w:float,h:float)->void:
+	part("coffee/cup",x,y,w,h)
+	# Raised cap and a bean on the sleeve, readable at phone size.
+	pic("room/address_plate",x,y-h*.442,w*.72,h*.154)
+	pic("ui/heart_plate",x,y+h*.045,w*.24,h*.23,32)
+	pic("room/address_plate",x,y+h*.045,w*.054,h*.21,32)
+
+func coffee_tray(poses:Array,show_count:bool)->void:
+	# Scoring includes recovered cups. Draw only what is still attached in
+	# this frame, even if a released cup was caught or left the screen.
+	var units:int=COFFEE.units
+	var count_x:=-4.0
+	for p in poses:
+		if p[0] not in ["cup","group"]:continue
+		units-=int(p[8])
+		if p[0]=="cup" and not p[13]:
+			var tray:Array=poses[0]
+			var offset:=Vector2(p[1]-tray[1],p[2]-tray[2]).rotated(-deg_to_rad(tray[5]))
+			if absf(offset.x-count_x)<29 and absf(offset.y-20)<32:count_x=39.0
+	# One loose cup on the right. The other slots empty from the left as
+	# bundles of ten detach, leaving up to 30, 30 and 39 cups respectively.
+	if units==COFFEE.units:coffee_cup(48,-13,28,45)
+	var remaining:=units
+	for col in 3:
+		if remaining<=0:break
+		var slot:=mini(remaining,39 if col==0 else 30)
+		remaining-=slot
+		var h:=32.0+floori(slot/10.0)*4
+		coffee_cup(16-32*col,10-h*.5,28,h)
+	pic("room/address_plate",0,21,126,26)
+	if show_count:words(str(units),count_x,20,56,23,true)
+
+func cargo_pose(p:Array, clock:=0.0, show_core:=true, poses:=[]) -> void:
 	var save:=group
 	var kind:String=p[0]
 	var w:float=p[3]
@@ -90,10 +123,13 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true) -> void:
 			mark.y=-h/2+14
 		"bottom","middle":part("cake/tier_"+kind,0,0,w,h)
 		"CF":
-			part("coffee/tray",0,0,w,h)
-			words(str(units),0,13,50,21)
-			mark=Vector2(-45,16)
-		"cup","group":part("coffee/cup" if kind=="cup" else "coffee/cup_row",0,0,w+5,h+5)
+			coffee_tray(poses,show_core)
+			mark=Vector2(-47,19)
+		"cup":coffee_cup(0,-5,29,36)
+		"group":
+			for x in [-10,10]:part("coffee/cup",x,-11,20,26)
+			pic("room/address_plate",0,4,40,22)
+			words(str(units),0,3,40,18,true)
 		"TV":
 			if units==2:part("tv/stand",0,29,60,19)
 			part("tv/body",0,-3,w,h-4)

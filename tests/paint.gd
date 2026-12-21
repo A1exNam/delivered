@@ -41,12 +41,60 @@ func check_addresses(view:WorldView)->void:
 				push_error("Cake hidden by lower sign "+view.photo_goal)
 				failures+=1
 
+func check_tray(view:WorldView,parts:Array,quantity:int,slots:int)->void:
+	var visible_cups:=0
+	var counts:=[]
+	for i in view.written:
+		var label:=view.labels[i]
+		if label.text.is_valid_int():counts.append(int(label.text))
+	for i in view.next:
+		var tex:=view.sprites[i].texture
+		if tex==Art.ITEMS["cargo/coffee/cup"][0]:visible_cups+=1
+		if tex==Art.ITEMS["cargo/coffee/tray"][0] or tex==Art.ITEMS["cargo/coffee/cup_row"][0]:
+			push_error("Static coffee artwork on "+view.s.id)
+			failures+=1
+	# Count tray positions separately from the flying cup and the marked bundle.
+	for p in parts:
+		if p[13]:continue
+		if p[0]=="cup":visible_cups-=1
+		elif p[0]=="group":visible_cups-=2
+	if quantity not in counts or visible_cups!=slots:
+		push_error("Tray on %s at %s saw %s cups in %d slots"%[view.s.id,view.elapsed,counts,visible_cups])
+		failures+=1
+
+func check_coffee(view:WorldView)->void:
+	view.paint(Book.LEVELS["06"],0,-1,[],{},0)
+	check_tray(view,[],100,4)
+	for sample in [["06",124,100,4],["07",132,99,3],["07",183,69,2],["49",187,69,2],["06",79,9,1]]:
+		var s:LevelSpec=Book.LEVELS[sample[0]]
+		var model:=ShotSim.new(s,sample[1],true)
+		var r:=model.run()
+		var original:Array=r.parts.duplicate(true)
+		view.paint(s,r.n,r.time,r.parts,r,2)
+		check_tray(view,r.parts,sample[2],sample[3])
+		if original!=r.parts or r.cups[0]!=sample[2] or (r.stars>0 and r.count!=r.cups[0]+r.cups[2]):
+			push_error("Cup totals diverged on "+s.id)
+			failures+=1
+		if not r.facts.has("cup100"):continue
+		for delta in [-.05,.05]:
+			var t:float=r.facts.cup100+delta
+			var parts:=GameFlow.poses_at(model,t)
+			view.paint(s,r.n,t,parts,{"events":r.events,"facts":r.facts},t)
+			if delta<0:check_tray(view,parts,100,4)
+			else:check_tray(view,parts,sample[2],sample[3])
+		# Lost bodies remain in snapshots, even after they leave the screen.
+		for p in original:
+			if p[0] in ["cup","group"]:p[13]=true
+		view.paint(s,r.n,r.time,original,r,2)
+		check_tray(view,original,sample[2],sample[3])
+
 func _init()->void:
 	call_deferred("test")
 
 func test()->void:
 	var view:=WorldView.new()
 	root.add_child(view)
+	check_coffee(view)
 	var count:=0
 	for k in Book.LEVELS:
 		var s:LevelSpec=Book.LEVELS[k]

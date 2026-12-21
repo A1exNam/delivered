@@ -41,6 +41,7 @@ func next_case()->void:
 	var frame:String=item[0]
 	match frame:
 		"ready":g.prepare("01")
+		"coffee":g.prepare("06")
 		"flight":
 			g.prepare("01")
 			command(150,33)

@@ -148,6 +148,7 @@ const TAP_TO_DRIVE = "Tap to drive"
 const CLICK_OR_SPACE_TO_DRIVE = "Click or Space to drive"
 const TITLE = "DELIVERED!"
 const HEART_GOAL = "Land the part with the heart in %s."
+const COFFEE_GOAL = "Land the coffee tray in %s."
 const PLAYER_TRIES = "Player %d   ·   3 tries"
 const ATTEMPTS = "Best of 3 tries"
 const TAP_TO_BRAKE = "Tap to brake"
@@ -221,8 +222,11 @@ const CHECK_CODE = "Check the four characters"
 const INVALID_CODE = "Invalid code. Check all four characters."
 const LOCKED_CODE = "This challenge is locked. Play more levels to unlock it."
 
+static func delivery_goal(s:LevelSpec)->String:
+	return (COFFEE_GOAL if s.cargo.id=="CF" else HEART_GOAL)%s.goal
+
 static func stamp_goals(s:LevelSpec)->Array:
-	return [HEART_GOAL%s.goal,INTACT_GOALS[s.cargo.id],AIM_GOALS[s.cargo.id] if s.tray.is_empty() else TRAY_GOAL]
+	return [delivery_goal(s),INTACT_GOALS[s.cargo.id],AIM_GOALS[s.cargo.id] if s.tray.is_empty() else TRAY_GOAL]
 
 static func drive_goal(s:LevelSpec)->String:
 	if not s.bus.is_empty():return CATCH_BUS
@@ -248,11 +252,13 @@ static func comment(r:Dictionary)->Array:
 	if r.stars>=2 and (r.number%2 or r.id=="01"):return [QUIPS[cargo],5]
 	return [["Next window over." if r.room>0 else "So close.","It made it!","All in one piece.","Right on the mark."][r.stars],mini(5,r.stars+2)]
 
-static func fact(r:Dictionary)->String:
+static func fact(r:Dictionary,details:=false)->String:
 	if r.reason=="roof":return FAILURE.roof
 	var c:String=r.parts[0][0]
-	if c=="CF":return "%d/100 cups"%r.parts[0][8]
 	if r.stars==0:return FAILURE[r.reason]
+	if c=="CF":
+		if details and r.cups[2]>0:return "%d on the tray + %d caught = %d cups"%[r.cups[0],r.cups[2],r.count]
+		return "All 100 cups" if r.count==100 else "%d of 100 cups"%r.count
 	if c=="CA":return "%d of 3 tiers"%r.count
 	if c=="PZ":return "%d/50 pizzas"%r.count
 	if c=="FR" and r.parts[0][8]<2:return "Door outside"
