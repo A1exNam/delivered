@@ -8,7 +8,7 @@ const DRIVE_GOALS={
 "02":"Aim high. The lower wedding is a decoy.",
 "03":"Bounce off the awning or fly over it.",
 "04":"Time your landing on the moving dish.",
-"05":"Aim for the top plate. Can you split the tiers?",
+"05":"Keep the cake together for the top floor.",
 "06":"Keep all 100 cups on the tray.",
 "07":"Watch the last cup. It can land separately.",
 "08":"Use the gust to reach the top floor.",
@@ -86,13 +86,13 @@ const TASKS={
 "EG":"Seat the uncracked egg upright in the nest.",
 "DU":"Keep the crown and float inside the ring.",
 "PO":"Inflate both sides on the marked mat."}
-const REVIEWS={"F01":["The fish didn’t order dessert.",1],"F02":["Wrong wedding. Right flavor.",4],
-"F03":["I meant to do that.",5],"F04":["We got the good part.",5],"F05":["That one was mine.",2],
-"F06":["I saw nothing.",5],"F07":["The neighbors tipped.",4],"F08":["Still works.",4],
-"F09":["Fridge works. House doesn’t.",2],"F10":["Lovely lampshade.",3],"F11":["Going up!",5],
-"F12":["Outdoor seating.",4],"F13":["It checked in itself.",5],"F14":["He lives here now.",5],
-"F15":["We have a balcony?",2],"F16":["One more time!",5],"F17":["One string left!",3],
-"F18":["Next stop, lunch.",5],"F19":["We waited for you.",5],"F20":["All three tiers made it!",5]}
+const REVIEWS={"F01":"The fish didn’t order dessert.","F02":"Wrong wedding. Right flavor.",
+"F03":"I meant to do that.","F04":"We got the good part.","F05":"That one was mine.",
+"F06":"I saw nothing.","F07":"The neighbors tipped.","F08":"Still works.",
+"F09":"Fridge works. House doesn’t.","F10":"Lovely lampshade.","F11":"Going up!",
+"F12":"Outdoor seating.","F13":"It checked in itself.","F14":"He lives here now.",
+"F15":"We have a balcony?","F16":"One more time!","F17":"One string left!",
+"F18":"Next stop, lunch.","F19":"We waited for you.","F20":"All three tiers made it!"}
 const QUIPS={"CA":"Our cake made it!","CF":"All accounted for.","TV":"Great reception.","FR":"Cool.","AQ":"The fish approves.","PN":"Perfect pitch.","SO":"Make yourself at home.","BA":"High expectations.","PZ":"Still hot!","EG":"Breakfast is served.","DU":"Long live the king.","PO":"Everybody in!"}
 const GAGS={"02":"lip","03":"awning","04":"cloth","05":"detach","06":"cup100","07":"spill","08":"cup100","09":"spill","10":"entry1","11":"cloth","12":"slice","13":"antenna","14":"crack","15":"detach","16":"swing","17":"door","18":"sign","19":"flip","20":"lift","21":"umbrella","22":"lip","23":"crack","24":"hatch","25":"tray","26":"detach","27":"entry1","28":"hiss","29":"jam","30":"pad","31":"note1","32":"canopy","33":"arm","34":"dock","35":"note3","36":"ceiling","37":"pop","38":"needles","39":"entry0","40":"detach","41":"entry0","42":"bench","43":"hatch","44":"gate","45":"entry0","46":"hiss","47":"note2","48":"door","49":"save","50":"tank"}
 const FAILURE={"roof":"No brake applied","wall":"Hit the frame","floor":"Wrong floor","outside":"Outside the window","exit":"Fell back out","timeout":"Still moving"}
@@ -183,22 +183,28 @@ static func drive_goal(s:LevelSpec)->String:
 static func rating(r:Dictionary)->String:
 	return NEIGHBOR_RATING if r.room>0 or r.reply!="" else CUSTOMER_RATING
 
+# A reaction can be funny even on a miss. Only the outcome sets the score.
 static func comment(r:Dictionary)->Array:
+	var score:int=2+r.stars if r.stars>0 else (2 if r.room>0 else 1)
+	return [reaction(r),score]
+
+static func reaction(r:Dictionary)->String:
 	var level:LevelSpec=Book.LEVELS[r.id]
 	var cargo:=level.cargo.id
 	if r.photos:return REVIEWS[r.photos[0]]
-	if r.reason=="roof":return ["Still on the roof.",1]
-	if r.stars and level.letter:return [level.letter,5]
-	if r.id=="01" and r.stars==1:return ["We’ll cut smaller slices.",3]
+	if r.reason=="roof":return "Still on the roof."
+	if r.stars and level.letter:return level.letter
+	if r.id=="01" and r.stars==1:return "We’ll cut smaller slices."
 	if cargo=="CF" and r.parts[0][8]==99:return REVIEWS.F05
-	if r.id in GAGS and GAGS[r.id] in r.facts:return [level.reaction,4 if r.stars else 2]
-	if cargo=="FR" and r.parts[0][8]==1:return ["Open-plan kitchen.",2]
-	if cargo=="TV" and r.angle>100:return ["Great sound.",3]
-	if cargo=="SO" and "detach" in r.facts:return ["Free cushion!",5]
-	if cargo=="BA" and "pop" in r.facts:return ["There goes another one.",3]
-	if cargo=="PN" and "ceiling" in r.facts:return ["A little sharp.",2]
-	if r.stars>=2 and (r.number%2 or r.id=="01"):return [QUIPS[cargo],5]
-	return [["Next window over." if r.room>0 else "So close.","It made it!","All in one piece.","Right on the mark."][r.stars],mini(5,r.stars+2)]
+	if r.id in GAGS and GAGS[r.id] in r.facts:return level.reaction
+	if cargo=="FR" and r.parts[0][8]==1:return "Open-plan kitchen."
+	if cargo=="TV" and r.angle>100:return "Great sound."
+	if cargo=="SO" and "detach" in r.facts:return "Free cushion!"
+	if cargo=="BA" and "pop" in r.facts:return "There goes another one."
+	if cargo=="PN" and "ceiling" in r.facts:return "A little sharp."
+	if r.stars>=2:return QUIPS[cargo]
+	if r.stars==1:return "It made it!"
+	return "Next window over." if r.room>0 else "So close."
 
 static func fact(r:Dictionary,details:=false)->String:
 	if r.reason=="roof":return FAILURE.roof

@@ -39,6 +39,13 @@ func unlock_through(last:int)->void:
 		var r:=shoot(tick)
 		require(r.stars>0,"Ordinary delivery "+id)
 
+func check_ratings()->void:
+	for sample in [["01",0,1],["02",100,2],["01",120,3],["03",150,4],["06",150,5]]:
+		var r:=ShotSim.simulate(sample[0],sample[1])
+		for attempt in [1,2]:
+			r.number=attempt
+			require(English.comment(r)[1]==sample[2],"Stable review "+r.id)
+
 func check_locks()->void:
 	f=GameFlow.new()
 	for key in Book.LEVELS.keys()+Book.SPECIAL.keys():
@@ -64,6 +71,7 @@ func _init()->void:
 			cases[z.reason]=z
 	require(cases.size()==30,"Missing events")
 	check_locks()
+	check_ratings()
 	f=GameFlow.new()
 	unlock_through(50)
 	require(f.session.unlocked.size()==14,"All rewards through deliveries alone")

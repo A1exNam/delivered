@@ -20,4 +20,4 @@ func _init()->void:
 			if ratings[0]!=ratings[1]:inconsistent+=1
 	print("Delivered ",wins," / different reviews by attempt parity ",inconsistent,
 		" / top reviews below three stamps (odd, even) ",scores)
-	quit()
+	quit(int(inconsistent!=0 or scores!=[0,0]))
