@@ -3,27 +3,6 @@ extends RefCounted
 
 const STAMPS=["MISSED","DELIVERED","INTACT","SPOT ON"]
 const STAMP_LABELS=["Delivered","Intact","On target"]
-const TRICK_GOALS={
-"F01":"Feed cake to the fish in 2B.",
-"F02":"Aim for the other wedding in 3A.",
-"F03":"Bounce the cake off the awning into 3C.",
-"F04":"Land one cake tier on each plate.",
-"F05":"Deliver exactly 99 cups to 3A.",
-"F06":"Catch the last cup on the saucer in 3A.",
-"F07":"Send 40 pizzas to 4P and 10 to 3P.",
-"F08":"Crack the screen, then land the TV in 3C.",
-"F09":"Leave the fridge door outside.",
-"F10":"Flip the tank over the lamp.",
-"F11":"Ride the lift up to 4F with the fish tank.",
-"F12":"Land the sofa on the umbrella at 2S.",
-"F13":"Hatch the egg before it reaches the nest.",
-"F14":"Land the crowned duck in the lower pool.",
-"F15":"Wedge the inflating pool in the arch.",
-"F16":"Play the pad, awning and table.",
-"F17":"Pop two bunches. Deliver the last.",
-"F18":"Land all 50 pizzas as the bus pulls away.",
-"F19":"Deliver 99 cups, then catch the last one.",
-"F20":"Land perfectly on the moving cart."}
 const DRIVE_GOALS={
 "01":"Watch the front wheel. Brake on the stripes.",
 "02":"Aim high. The lower wedding is a decoy.",
@@ -57,16 +36,10 @@ const DRIVE_GOALS={
 "49":"Catch the last cup on the moving tray.",
 "50":"Land all three tiers on the moving cart."}
 const CATCH_BUS="Catch the moving bus."
-const TRICK_PROGRESS="Bonus photos   ·   %d of 20 collected"
-const BACK_TO_ORDER="Back to #%s"
-const GOT_IT="Photo earned!"
-const TRY_AGAIN="No photo yet"
-const TRICK_NEXT="Next photo"
 const DELIVERED="Delivered!"
 const MISSED="Missed"
 const LOCKED="Locked"
 const FINISH_LEVEL="Finish #%02d"
-const BONUS_HELP="Pick a goal to earn a bonus photo."
 const EARLIER="Brake earlier"
 const LATER="Brake later"
 const SLIGHTLY_EARLIER="Brake a little earlier"
@@ -119,20 +92,19 @@ const REVIEWS={"F01":["The fish didn’t order dessert.",1],"F02":["Wrong weddin
 "F09":["Fridge works. House doesn’t.",2],"F10":["Lovely lampshade.",3],"F11":["Going up!",5],
 "F12":["Outdoor seating.",4],"F13":["It checked in itself.",5],"F14":["He lives here now.",5],
 "F15":["We have a balcony?",2],"F16":["One more time!",5],"F17":["One string left!",3],
-"F18":["Next stop, lunch.",5],"F19":["We waited for you.",5],"F20":["Now do the rings.",5]}
-const QUIPS={"CA":"Now do the rings.","CF":"All accounted for.","TV":"Great reception.","FR":"Cool.","AQ":"The fish approves.","PN":"Perfect pitch.","SO":"Make yourself at home.","BA":"High expectations.","PZ":"Still hot!","EG":"Breakfast is served.","DU":"Long live the king.","PO":"Everybody in!"}
+"F18":["Next stop, lunch.",5],"F19":["We waited for you.",5],"F20":["All three tiers made it!",5]}
+const QUIPS={"CA":"Our cake made it!","CF":"All accounted for.","TV":"Great reception.","FR":"Cool.","AQ":"The fish approves.","PN":"Perfect pitch.","SO":"Make yourself at home.","BA":"High expectations.","PZ":"Still hot!","EG":"Breakfast is served.","DU":"Long live the king.","PO":"Everybody in!"}
 const GAGS={"02":"lip","03":"awning","04":"cloth","05":"detach","06":"cup100","07":"spill","08":"cup100","09":"spill","10":"entry1","11":"cloth","12":"slice","13":"antenna","14":"crack","15":"detach","16":"swing","17":"door","18":"sign","19":"flip","20":"lift","21":"umbrella","22":"lip","23":"crack","24":"hatch","25":"tray","26":"detach","27":"entry1","28":"hiss","29":"jam","30":"pad","31":"note1","32":"canopy","33":"arm","34":"dock","35":"note3","36":"ceiling","37":"pop","38":"needles","39":"entry0","40":"detach","41":"entry0","42":"bench","43":"hatch","44":"gate","45":"entry0","46":"hiss","47":"note2","48":"door","49":"save","50":"tank"}
 const FAILURE={"roof":"No brake applied","wall":"Hit the frame","floor":"Wrong floor","outside":"Outside the window","exit":"Fell back out","timeout":"Still moving"}
-const FINALE={"campaign":"All 50 delivered!","perfect":"180 stamps · Legend","album":"20 impossible photos"}
-const WHY=["Special photo","More stamps","More intact cargo","Closer to the mark","Better angle","Equal deliveries"]
+const FINALE={"campaign":"All 50 delivered!","perfect":"180 stamps · Legend"}
+const WHY=["Best delivery","More stamps","More intact cargo","Closer to the mark","Better angle","Equal deliveries"]
 const OPTIONS={"sound":"Sound","music":"Music","reduced":"Reduced motion","ghost":"Show previous shot","help":"Help"}
 const COPY={
-"routes":"Levels","album":"Album","garage":"Garage","pause":"Pause","settings":"Settings","challenge":"Challenges",
+"routes":"Levels","garage":"Garage","pause":"Pause","settings":"Settings","challenge":"Challenges",
 "resume":"Resume","back":"Back","order":"Order","retry":"Retry","restart":"Restart","next":"Next level","drive":"Drive",
-"proof":"Details","hide":"Hide UI","replay":"Watch throw","pin":"Pin in album","unpin":"Unpin","clean":"With code",
-"only_photo":"Photo only","options":"Photo options","beat":"Set up challenge","hint":"Show hint","no_hint":"Hide hint","perfect_hint":"Spot on hint",
-"daily":"Daily","duel":"Pass & Play","solo":"Solo","code":"Enter code","clear":"Clear","erase":"Delete",
-"launch":"Start","choose":"Choose","neighbors":"Neighbors","best":"Best","funny":"Funniest","special":"Bonus photos",
+"hint":"Show hint","no_hint":"Hide hint","perfect_hint":"Spot on hint",
+"daily":"Daily","duel":"Pass & Play","solo":"Solo",
+"launch":"Start","choose":"Choose","neighbors":"Neighbors",
 "equip":"Equip","default":"Default","listen":"Listen","stop":"Finish early","new":"New series","summary":"Summary",
 "pass":"Ready","results":"Results","turn":"Next try","rematch":"Rematch","run":"Run again","exit_series":"Leave series",
 "confirm":"Confirm","cancel":"Cancel","main":"Campaign","series_restart":"New series","clean_off":"Full view","solved":"Solved"}
@@ -147,7 +119,7 @@ const YOUR_DELIVERY_IS_PAUSED = "Your delivery is paused."
 const TAP_TO_DRIVE = "Tap to drive"
 const CLICK_OR_SPACE_TO_DRIVE = "Click or Space to drive"
 const TITLE = "DELIVERED!"
-const HEART_GOAL = "Land the part with the heart in %s."
+const HEART_GOAL = "Land the heart in %s."
 const COFFEE_GOAL = "Land the coffee tray in %s."
 const PLAYER_TRIES = "Player %d   ·   3 tries"
 const ATTEMPTS = "Best of 3 tries"
@@ -163,20 +135,7 @@ const PAUSED = "Paused"
 const SESSION = "This session only"
 const OPTION_ON = "    ON"
 const OPTION_OFF = "    OFF"
-const HIDE = "Hide"
-const STAMP_COUNT = "%d/3 delivery stamps"
-const SHOW_FINAL = "Show final position"
-const SHOW_MOMENT = "Show key moment"
-const MOMENT = "Key moment"
-const FINAL_POSITION = "Final position"
-const FULL_SCREEN = "Full screen"
-const EXIT_PHOTO = "Tap, click or press Space to return."
-const PIN_HELP = "Keep this shot in Funniest for this session."
-const PINNED_HELP = "Pinned in Funniest until you unpin it."
-const CHALLENGE_CODE = "Challenge code %s"
-const SHARE_CODE = "Use Enter code in Challenges to play the same task."
-const CODE_HELP = "Your score stays on this device."
-const MATCH_TRIES = "Play solo or take turns on one device. Three tries each."
+const STAMP_COUNT = "Delivery stamps   %d of 3"
 const TRAY_GOAL = "Land upright on the moving tray."
 const RETURN_DELIVERIES = "10 return deliveries"
 const MAP_PROGRESS = "Finish a level to unlock the next one."
@@ -186,16 +145,12 @@ const DISPATCHER_PICK = "Dispatcher’s pick"
 const NEW_FROM = "New from "
 const SOLVED_ID = "Solved  ·  "
 const RESUME = "Resume  ·  "
-const ALBUM_COUNT = "Album  ·  %d/20"
-const EVERY_THROW_LEAVES_A_PHOTO = "Every throw leaves a photo."
-const ALBUM_HELP = "Try a delivery or pick a goal in Bonus photos."
-const PINNED = "  ·  Pinned"
 const REWARDS = "     ·     %d / 14 rewards"
 const EQUIPPED = "Equipped"
 const AVAILABLE = "Available"
 const COMPLETE = "Complete "
-const FIND_SPECIAL_PHOTOS = "Find %d special photos"
-const TOTALS = "%d/50 deliveries    ·    %d/180 stamps    ·    %d/20 photos"
+const FINISH_LEVELS = "Finish %d levels"
+const TOTALS = "%d/50 deliveries    ·    %d/180 stamps"
 const SERIES_RULES = "3 tries each   ·   One device   ·   No hints"
 const DAILY_DELIVERY = "Daily delivery"
 const FALLBACK = "Delivery #03"
@@ -212,16 +167,9 @@ const HANDOFF = "Three fresh tries. No shared trails."
 const DRAW = "Draw"
 const PLAYER_WINS = "Player %d wins"
 const BEST_OF_THREE = "Best of three"
-const PHOTO_MATCHED = "Photo matched!"
-const TRY_THAT_PHOTO_AGAIN = "Try that photo again"
 const PLAYER = "Player %d"
 const TRY = "Try %d"
 const BEST_BADGE = "  ·  Best"
-const REPLAY_BEST = "Replay best"
-const CHECK_CODE = "Check the four characters"
-const INVALID_CODE = "Invalid code. Check all four characters."
-const LOCKED_CODE = "This challenge is locked. Play more levels to unlock it."
-
 static func delivery_goal(s:LevelSpec)->String:
 	return (COFFEE_GOAL if s.cargo.id=="CF" else HEART_GOAL)%s.goal
 

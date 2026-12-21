@@ -38,7 +38,7 @@ def verify_hints():
         raise SystemExit("Trick shot hints differ from the accepted photo windows.")
     if ('const SOURCE := "' + digest + '"') not in hints or json.loads(hints.split("const WINDOWS := ")[1]) != expected:
         raise SystemExit("Hints differ from the accepted windows. Run tools/windows.py after reviewing both sweeps.")
-    print("Validated 60 deliveries and 20 trick shots.", digest, flush=True)
+    print("Validated 60 deliveries and 20 special events.", digest, flush=True)
 
 
 def build(dest):

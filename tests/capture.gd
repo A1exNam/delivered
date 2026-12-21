@@ -45,22 +45,12 @@ func next_case()->void:
 		"flight":
 			g.prepare("01")
 			command(150,33)
-		"receipt","card_F04","card_F05","card_F06","card_F15","card_F16":g.open_receipt(g.result)
-		"photo_options":g.push("PHOTO_OPTIONS")
-		"trick_start":g.start_trick()
-		"trick_fish":
-			command(item[2])
-			if g.result.hash!=item[3] or not g.goal_met():ok=false
-		"trick_wedding":
-			g.primary()
-			if g.trick!="F02" or g.level.id!="02":ok=false
+		"balcony","awning","rooms","home":g.prepare(item[1])
 		"map":g.push("MAP")
-		"album":g.push("ALBUM",0,2)
 		"garage":g.push("GARAGE")
 		"challenge":g.push("CHALLENGE")
-		"code":g.push("CODE")
 		"duel":
-			g.challenge("F01",true)
+			g.challenge("01",true)
 			for k in 2:
 				for n in ([150,161,165] if k==0 else [85,98,148]):
 					g.prepare("01")

@@ -9,25 +9,18 @@ var flow:GameFlow
 var active:=""
 var over:=""
 var focus:=""
-var card_views:Array[WorldView]=[]
-var clips:Array[Control]=[]
-var shown:=0
-var small:=false
 
 func reset_page()->void:
 	begin()
 	used=0
-	shown=0
 	focus=router.focus_id()
 	active=router.capture
 	over=router.hover
 	router.items=[]
-	small=get_viewport().get_window().size.x<900
 
 func done()->void:
 	end()
 	for i in range(used,patches.size()):patches[i].visible=false
-	for i in range(shown,clips.size()):clips[i].visible=false
 
 func paper(x:float,y:float,w:float,h:float,skin:="receipt",opacity:=1.0,amount:=1.0)->NinePatchRect:
 	if used==patches.size():
@@ -106,57 +99,3 @@ func stamp(r:Dictionary,j:int,x:float,y:float,size:float)->void:
 
 func stamps(r:Dictionary,x:float,y:float,size:float)->void:
 	for j in 3:stamp(r,j,x+(j-1)*size*1.08,y,size)
-
-# Isolated clipped view. No GPU readback or persistent screenshot cache.
-func photo(r:Dictionary,x:float,y:float,w:float,h:float,poses:=[],moment:=-1.0)->void:
-	if shown>=clips.size():
-		var clip:=Control.new()
-		clip.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		clip.clip_contents=true
-		var view:=WorldView.new()
-		view.z_as_relative=false
-		clip.add_child(view)
-		add_child(clip)
-		clips.append(clip)
-		card_views.append(view)
-	var holder:=clips[shown]
-	var scene:=card_views[shown]
-	shown+=1
-	holder.visible=true
-	holder.position=Vector2(x-w*.5,y-h*.5)
-	holder.size=Vector2(w,h)
-	order+=1
-	holder.z_index=order
-	scene.z_as_relative=true
-	var parts:Array=r.parts if poses.is_empty() else poses
-	if moment<0 and not r.photos.is_empty() and r.has("impact_pose"):
-		parts=r.impact_pose
-		moment=r.photo_time
-	var spec:LevelSpec=Book.LEVELS[r.id]
-	var t:float=r.time if moment<0 else moment
-	scene.skins=r.skins
-	scene.decor=r.decor
-	scene.photo_goal=r.get("trick","")
-	scene.reduced=true
-	var clock:float=r.time
-	var tick:float=r.n if r.n>=0 else 198
-	var gate:=spec.gate_x(tick/60.0+t)
-	var left:=gate+WorldView.sign_offset(spec)-92
-	var width:=gate+WorldView.WINDOW_LEFT+WorldView.WINDOW_WIDTH+16-left
-	var box:=Rect2(left,spec.y-spec.h*.5-17,width,spec.h+36)
-	if h<220 and r.room>0 and not "F04" in r.photos:
-		var low:Array=spec.rooms[r.room]
-		box=Rect2(left,low[1]-low[2]*.5-15,width,low[2]+30)
-	for p in parts:
-		if p[13] or (h<=220 and p!=parts[0] and not "F04" in r.photos):continue
-		box=box.merge(Rect2(p[1]-p[3]*.5,p[2]-p[4]*.5,p[3],p[4]))
-	if r.room>0 or "F04" in r.photos or "F01" in r.photos:
-		box=box.expand(Vector2(gate+250,spec.rooms[-1][1]+spec.rooms[-1][2]*.5))
-	var margin:=1.08 if h<=220 else 1.24
-	var k:=maxf(maxf(w/1280,h/720),minf(w/(box.size.x*margin),h/(box.size.y*margin)))
-	scene.scale=Vector2.ONE*k
-	var center:=box.get_center()
-	scene.position=Vector2(clampf(w*.5-center.x*k,w-1280*k,0),clampf(h*.5-center.y*k,h-720*k,0))
-	scene.photo_crop=Rect2(-scene.position/k,Vector2(w,h)/k)
-	scene.paint(spec,tick,t,parts,r,clock)
-	order+=180

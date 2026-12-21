@@ -18,15 +18,14 @@ cases=json.load(open('reports/regression_cases.json'))['cases']
 def shot(name,id,reason):
     c=next(c for c in cases if c['level']==id and c['reason']==reason and c['middle'])
     return [name,id,c['tick'],c['hash']]
-seq=[['ready'],['flight'],shot('delivery','01','perfect'),['trick_start'],
-     shot('trick_fish','01','F01'),['trick_wedding'],shot('fish','01','F01'),['receipt'],['photo_options']]
+seq=[['ready'],['flight'],shot('delivery','01','perfect'),shot('fish','01','F01'),
+     ['awning','03'],['rooms','05'],['home','16'],['balcony','42']]
 for k in range(2,21):
     if k==5:seq.append(['coffee'])
     id='F%02d'%k
     level=next(c['level'] for c in cases if c['reason']==id)
     seq.append(shot(id,level,id))
-    if k in (4,5,6,15,16):seq.append(['card_'+id])
-seq+=[shot('fridge','16','perfect'),['map'],['album'],['garage'],['challenge'],['code'],['duel']]
+seq+=[shot('fridge','16','perfect'),['map'],['garage'],['challenge'],['duel']]
 (work/'tests/capture_list.gd').write_text('extends RefCounted\nconst CASES='+json.dumps(seq)+'\n')
 if len(sys.argv)>2 and sys.argv[2]=='--replace':
     from PIL import Image,ImageDraw
@@ -45,7 +44,7 @@ if len(sys.argv)>2 and sys.argv[2]=='--replace':
     subprocess.run([sys.executable,'tools/graphics.py'],cwd=work,check=True)
     assert custom==digest()
     assert subprocess.run([sys.executable,'tools/graphics.py','--restore','van/truck_body'],cwd=work).returncode!=0
-    seq=[seq[0],seq[-7]]
+    seq=[seq[0],seq[-5]]
     (work/'tests/capture_list.gd').write_text('extends RefCounted\nconst CASES='+json.dumps(seq)+'\n')
 web=stage/'web';web.mkdir()
 for op in [['--import'],['--export-release','Web',str(web/'index.html')]]:

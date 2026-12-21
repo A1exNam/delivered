@@ -2,11 +2,6 @@
 import json, csv, hashlib
 from pathlib import Path
 orders, photos=json.loads(Path('tools/orders.json').read_text())
-alphabet='23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
-def code(i):
-    n=(137*i+611)%32768
-    a,b,c=n>>10,n>>5&31,n&31
-    return ''.join(alphabet[j] for j in (a,b,c,(7*a+11*b+13*c+5)%32))
 def q(v):return json.dumps(v,ensure_ascii=False)
 def save(file,typ,data,cargo=''):
     p=Path('content',file+'.tres');p.parent.mkdir(parents=True,exist_ok=True)
@@ -72,7 +67,7 @@ tr={4:[45,2.6,.8],10:[47,2.4,2.1],25:[45,2.3,1.9],49:[44,2.25,2],50:[38,2.5,.4],
 reply={s:'R%02d'%j for j,s in enumerate([1,10,13,18,21,27,32,38,42,50],1)}
 reaction="Fish didn’t order dessert.|Another wedding?|We caught a slice!|Table for two?|Three tiers. One address.|Counting again…|That one was mine.|Three lids up!|To go, then.|Office coffee!|Pizza parade!|The neighbors tipped.|We lost the signal.|Still works.|Pizza on every channel.|One loose magnet.|Open-plan kitchen.|Keep the magnets.|Lovely lampshade.|Going down!|Outdoor seating.|What a bridge.|Just a little crack.|It checked in itself.|Beat the waiter!|Mind the crown.|He lives here now.|Feet up!|We have a balcony?|Ten out of ten!|Perfect pitch.|There goes the canopy.|Right on cue.|Going up!|One more time!|Ceiling delivery.|There goes another one.|Tied up again.|Which way?|Free cushion!|Coffee for everyone!|Wait for us!|Have a seat.|Great sound.|The full parade!|Room for one more?|Hold that note.|Door to door.|Last one in!|Now do the rings.".split('|')
 tune=json.loads(Path('tools/tuning.json').read_text())
-book={};resources={}
+book={}
 for j,(i,title,c,goal,y,h,tx,tol,letter) in enumerate(orders,1):
     r=(j-1)//5 if j<=50 else j-51
     x,*b=bus.get(j,[980])
@@ -84,10 +79,8 @@ for j,(i,title,c,goal,y,h,tx,tol,letter) in enumerate(orders,1):
     data=dict(id=i,order=j,route=r,district=r//2,title=title,goal=goal,rooms=rooms,reply=reply.get(j,''),letter=letter,reaction=reaction[j-1] if j<=50 else letter,hint='Land upright on the marked spot.',difficulty=r+1,**params)
     save('levels/'+i,'LevelSpec',data,c)
     book[i]=data|dict(cargo=c)
-    resources[i]=code(j-1)
 special={'F%02d'%k:[a,b,hints[k-1]] for k,(a,b) in enumerate(photos,1)}
-for j,i in enumerate(special,60):resources[i]=code(j)
-Path('content/book.gd').write_text('class_name Book\nextends RefCounted\n\nconst LEVELS := {\n'+''.join('\t"%s": preload("res://content/levels/%s.tres"),\n'%(i,i) for i in book)+'}\n'+''.join('const %s := %s\n'%(a,q(z)) for a,z in dict(ROUTES=routes,DISTRICTS=districts,REWARDS=rewards,SPECIAL=special,CODES=resources,DAILY=daily,ALPHABET=alphabet).items()))
+Path('content/book.gd').write_text('class_name Book\nextends RefCounted\n\nconst LEVELS := {\n'+''.join('\t"%s": preload("res://content/levels/%s.tres"),\n'%(i,i) for i in book)+'}\n'+''.join('const %s := %s\n'%(a,q(z)) for a,z in dict(ROUTES=routes,DISTRICTS=districts,REWARDS=rewards,SPECIAL=special,DAILY=daily).items()))
 # Document the same scoring predicates used by sim/outcome_resolver.gd.
 intact={
 'CA':'3 яруса без разрыва швов',
@@ -116,10 +109,9 @@ def stamp_rules(z):
 
 with open('docs/LEVELS.csv','w') as stream:
     writer=csv.writer(stream,lineterminator='\n')
-    writer.writerow([*data,'cargo','angle_limit','code','special','special_code','stamp_1','stamp_2','stamp_3','reply_trigger'])
+    writer.writerow([*data,'cargo','angle_limit','special','stamp_1','stamp_2','stamp_3','reply_trigger'])
     for i,z in book.items():
-        key=next((k for k,item in special.items() if item[1]==i),None)
         ids=[k for k,item in special.items() if item[1]==i]
-        writer.writerow([*[q(a) if type(a)==list else a for a in z.values()],profiles[z['cargo']][6],resources[i],' / '.join(k+' '+special[k][0] for k in ids),' / '.join(resources[k] for k in ids),*stamp_rules(z)])
-assert len(book)==60 and len(set(resources.values()))==80 and all(k in resources for k in daily)
-print('60 levels / 12 profiles / 20 photos / 80 codes')
+        writer.writerow([*[q(a) if type(a)==list else a for a in z.values()],profiles[z['cargo']][6],' / '.join(k+' '+special[k][0] for k in ids),*stamp_rules(z)])
+assert len(book)==60 and len(special)==20 and all(k in book or k in special for k in daily)
+print('60 levels / 12 profiles / 20 special events')
