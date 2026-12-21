@@ -20,9 +20,6 @@ var s:LevelSpec
 var gate:=0.0
 var run_tick:=0.0
 var elapsed:=-1.0
-var photo_crop:=Rect2()
-var photo_goal:=""
-
 func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,ghost:=[],guide:=[],tail:=[]) -> void:
 	begin()
 	s=spec
@@ -87,7 +84,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 				pic("fx/glint",p[1]-16,p[2]-18,17,17)
 	for k in s.rooms.size():
 		var r:Array=s.rooms[k]
-		var y:float=r[1]+r[2]*.5
+		var y:=sill_y(r)
 		pic("room/sill",gate+WINDOW_CENTER,y+5,WINDOW_WIDTH+24,16)
 		if k==0 and not s.shutter.is_empty():
 			var edges:=s.edges(physical)
@@ -95,7 +92,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			var h:=edges.x-top if s.shutter[3] else y-edges.y
 			pic("mech/gate",gate+6,top+h*.5 if s.shutter[3] else y-h*.5,19,maxf(h,1))
 		if poses.size()>0 and poses[0][6]==k and poses[0][1]-poses[0][3]*.5>=gate:
-			pic("room/jamb_left",gate-4,r[1],10,r[2])
+			pic("room/jamb_left",gate-4,r[1],10,2*(y-r[1]))
 	finish_effects()
 	end()
 
@@ -115,10 +112,10 @@ func backdrop()->void:
 
 func building()->void:
 	var path:String="districts/"+THEMES[s.district]+"/"
-	var top:float=s.rooms.map(func(r):return r[1]-r[2]*.5).min()
+	var top:float=s.rooms.map(func(r):return r[1]*2-sill_y(r)).min()
 	var eaves:=top-ROOF_CLEARANCE
 	var roof:=eaves-8
-	var left:=gate+sign_offset(s)-120
+	var left:=gate+sign_offset(s)-64
 	var right:=gate+WINDOW_LEFT+WINDOW_WIDTH+28
 	var middle:=(left+right)*.5
 	if s.bus.is_empty():
@@ -129,12 +126,18 @@ func building()->void:
 		pic("mech/bus_body",middle,(roof+580)*.5,right-left,580-roof)
 		for x in [left+75,right-75]:pic("mech/bus_wheel",x,579,67,67,rad_to_deg(gate/34))
 
+# Extra moulding room in the tall gap above 3A. The hitbox stays at r[4].
+func sill_y(r:Array)->float:
+	return r[1]+r[2]*.5+(12 if s.id=="02" and r[0]==s.goal else 0)
+
 # Keep the numbers on a single pier. Leave space for trays and moving lifts.
 static func sign_offset(spec:LevelSpec)->float:
-	if spec.id=="05":return -228
+	if spec.id in ["05","50"]:return -237
+	if spec.id=="10":return -304
+	if spec.id=="32":return -139
 	for f in spec.fixtures:
 		if f[0]=="lift":return -254
-	return -142
+	return -133
 
 static func residents(spec:LevelSpec,k:int)->Array:
 	if k==0:
@@ -148,10 +151,39 @@ static func residents(spec:LevelSpec,k:int)->Array:
 		"R01":return ["guest"]
 	return ["neighbor"]
 
-func people(who:String,x:float,y:float,extent:float,expression:String)->void:
+# Low-contrast items on the back wall stay behind both the cast and the cargo.
+func furnish(k:int,top:float,h:float)->void:
+	var layout:=(s.order+k)%3
+	var shelf_x:=gate+(39 if layout==0 else 156)
+	var shelf_y:=top+clampf(h*.34,45,78)
+	var picture_x:=gate+(151 if layout==0 else 47)
+	if not s.bus.is_empty():
+		for j in 3:
+			pic("mech/bus_window",gate+8+96*j,top+h*.38,83,h*.56,0,1,.6)
+		return
+	pic("room/rail",gate+WINDOW_CENTER,top+h*.71,WINDOW_WIDTH,6,0,1,.42)
+	pic("room/rail",shelf_x,shelf_y,93,8,0,1,.58)
+	if layout==1:
+		pic("room/lamp",shelf_x+18,shelf_y-24,33,42,0,1,.68)
+	else:
+		pic("world/tree",shelf_x+18,shelf_y-21,35,46,0,1,.84)
+		pic("room/bench",shelf_x+18,shelf_y-10,24,15,0,1,.48)
+	for j in 3:
+		var height:=19+(j+layout)%3*5
+		pic("world/lane_mark",shelf_x-30+10*j,shelf_y-3-height*.5,9,height,0,1,.47+j*.14)
+	# A little view of the current district.
+	var y:=top+clampf(h*.26,34,60)
+	pic("world/lane_mark",picture_x,y,77,57,0,1,.51)
+	pic("world/lane_mark",picture_x,y,66,46,0,1,.72)
+	pic("world/cloud_b",picture_x+10,y-9,23,9,0,1,.68)
+	pic("districts/"+THEMES[s.district]+"/skyline",picture_x,y+8,64,25,0,1,.55)
+
+func people(who:String,x:float,y:float,extent:float,expression:String,bottom:float)->void:
 	var file:="people/"+who+"/"
 	var lean:=0.0 if reduced else 2.5*sin(2*time+x)
-	pic(file+"body",x,y+extent*.54,extent,extent*.62)
+	var shoulders:=y+extent*.23
+	var torso:=maxf(extent*.52,bottom-shoulders)
+	pic(file+"body",x,shoulders+torso*.5,extent,torso)
 	pic(file+expression,x+lean,y,extent,extent,-3+lean)
 	if not state.get("reply","").is_empty() and (who=="neighbor" or s.rooms.size()==1):
 		pic("people/arm_phone",x-40,y+21,39,39,-10)
@@ -160,9 +192,10 @@ func people(who:String,x:float,y:float,extent:float,expression:String)->void:
 func room(k:int) -> void:
 	var r:Array=s.rooms[k]
 	var cy:float=r[1]
-	var h:float=r[2]
+	var h:float=(sill_y(r)-cy)*2
 	var top:=cy-h*.5
 	var floor_y:float=r[4]
+	var bottom:=cy+h*.5
 	var venue:String=r[3]
 	var open_room:bool=(s.open and k==0) or venue in ["plate2","plate3","balcony","umbrella","canopy","bench"]
 	var x:=gate+WINDOW_CENTER
@@ -178,16 +211,17 @@ func room(k:int) -> void:
 	# The curtain returns to the physical entrance at gate. The new outer
 	# frame is decorative and never changes the sill height or the catch zone.
 	pic("room/interior",x,cy,WINDOW_WIDTH,h)
+	furnish(k,top,h)
 	for side in [-1,1]:
 		pic("room/jamb_left" if side<0 else "room/jamb_right",x+side*(WINDOW_WIDTH*.5+4),cy,10,h)
 	if not open_room:
 		pic("room/curtain_left",gate+WINDOW_LEFT*.5,cy,-WINDOW_LEFT,h)
 		pic("room/curtain_right",x+WINDOW_WIDTH*.5-31,cy,62,h)
 	else:
-		pic("room/rail",x,cy+35,WINDOW_WIDTH,9)
+		pic("room/rail",x,bottom-12,WINDOW_WIDTH,9,0,1,.64)
 	pic("room/window_top",x,top-5,WINDOW_WIDTH+18,13)
 	if venue=="tank":
-		pic("room/stand",gate+105,floor_y+72,209,35)
+		pic("room/stand",gate+105,(floor_y+70+bottom)*.5,209,bottom-floor_y-70)
 		var xx:=gate+105
 		pic("room/fish_tank",xx,floor_y+30,204,82)
 		var fish_x:=xx+9+12*sin(time*1.7)
@@ -202,12 +236,12 @@ func room(k:int) -> void:
 			if not reduced and dt<.38:
 				for j in 4:
 					pic("fx/drop",gate+54+(97+53*j)*dt,floor_y-(164+32*j)*dt+627*dt*dt,12,16,19*j,1-dt*2.6)
-		people(cast[0],gate+222,cy+4,59,expr)
+		people(cast[0],gate+222,bottom-69,59,expr,bottom)
 	else:
 		var human_size:=minf(72,h*.42)
 		if (s.cargo.id in ["CF","FR","PZ","TV","BA"] or k>0) and s.order!=50:human_size=minf(66,h*.34)
 		var face_y:=floor_y-human_size*.72
-		if k==0 and s.cargo.id=="CF":face_y=maxf(top+human_size*.55,floor_y-102)
+		if k==0 and s.cargo.id=="CF":face_y=maxf(top+human_size*.55,floor_y-73)
 		var sway:=0.0 if reduced else 3*sin(time*4)
 		var gesture:float=clampf((elapsed-.55)*4,0,1)
 		if k==0 and s.id in ["28","46"] and "hiss" in facts:
@@ -217,37 +251,47 @@ func room(k:int) -> void:
 		if k==0 and s.id in ["07","49"] and "cup100" in facts:
 			face_y-=9*gesture
 		if cast.size()==2 and s.cargo.id=="CA":
-			people(cast[1],gate+222,face_y-3,human_size,expr)
-			people(cast[0],gate+159,face_y+5,human_size,expr)
+			people(cast[1],gate+222,face_y-3,human_size,expr,bottom)
+			people(cast[0],gate+159,face_y+5,human_size,expr,bottom)
 		else:
-			people(cast[0],gate+216,face_y,human_size,expr)
+			people(cast[0],gate+216,face_y,human_size,expr,bottom)
 			if k==0 and s.order==35 and facts.has("note3"):
-				people("bride",gate+51,face_y+sway,50,"joy")
+				people("bride",gate+51,face_y+sway,50,"joy",bottom)
 			if k==0 and s.order==30 and facts.has("pad"):
 				pic("room/address_plate",gate+167,face_y-34,57,38,-9)
 				words("10",gate+167,face_y-36,53,22,true)
 			if k==0 and s.order in [7,49] and facts.has("save"):
 				pic("people/arm_catch",gate+188,face_y+25,41,46,-7)
-			if cast.size()==2:people(cast[1],gate+53,face_y+6+sway,52,expr)
+			if cast.size()==2:people(cast[1],gate+53,face_y+6+sway,52,expr,bottom)
 		if k==0 and s.cargo.id=="AQ":
 			pic("room/bowl",gate+181,floor_y-22,74,45)
 			var fish_x:=gate+181
 			if response!=3:pic("room/fish",fish_x,floor_y-23,35,23)
 			if s.id=="19" and not "flip" in facts:pic("room/lamp",s.tx,floor_y-32,40,64)
 		var is_moving:bool=k==0 and not s.tray.is_empty()
-		var base_y:=floor_y+(32 if is_moving else 0)
+		# The surface starts at the simulation contact, even on the shallowest sill.
+		var depth:=bottom-floor_y
+		var cart_h:=minf(18,depth-6) if is_moving else 0.0
+		var base_y:=floor_y+cart_h
 		var width:float=r[6]-r[5]
 		var middle:float=gate+r[5]+width*.5
 		if s.order==5 and k>0:middle=aim
 		if venue=="umbrella":middle=gate-29
-		if venue=="umbrella":pic("room/umbrella",middle,floor_y+30,width,65)
+		if venue=="umbrella":
+			pic("room/umbrella",middle,floor_y+depth*.5,width,depth)
 		elif venue in ["water","net","nest"]:
-			pic("mech/"+venue,middle,base_y+11,width,32)
+			pic("mech/"+venue,middle,base_y+(depth-cart_h)*.5,width,depth-cart_h)
 		else:
-			pic("room/table",middle,base_y+14,width,31)
+			# Continue the two outside serving ledges through the opening.
+			if venue in ["plate2","plate3"]:
+				var left:=middle-width*.5
+				width=gate+244-left
+				middle=left+width*.5
+				pic("room/bench",middle,bottom-3,width,7,0,1,.42)
+			pic("room/table",middle,(base_y+bottom)*.5,width,bottom-base_y)
 		if is_moving:
-			pic("mech/cart",aim,floor_y+13,153,23)
-			for dx in [-52,52]:pic("van/wheel",aim+dx,floor_y+25,14,14)
+			pic("mech/cart",aim,floor_y+cart_h*.31,153,cart_h*.63)
+			for dx in [-52,52]:pic("van/wheel",aim+dx,floor_y+cart_h-5,11,11)
 		if k==0 and s.belt>0:
 			pic("mech/belt",middle,base_y+7,width,17)
 			for j in 5:pic("mech/belt_arrow",gate+22+fmod(j*37+physical*s.belt,180),base_y+7,17,14)
@@ -268,23 +312,11 @@ func room(k:int) -> void:
 func address(k:int)->void:
 	var r:Array=s.rooms[k]
 	var y:float=r[1]
-	var number_x:=gate+sign_offset(s)
+	var x:=gate+sign_offset(s)
 	var target:=k==0
-	if photo_goal in ["F01","F02","F12","F14"]:target=k==1
-	if photo_goal in ["F04","F07"]:target=true
-	var x:=number_x-(20 if target else 0)
-	var width:=124 if target else 84
-	if photo_crop.has_area() and not photo_crop.encloses(Rect2(x-width*.5-4,y-28,width+8,56)):return
-	pic("room/address_plate",x,y,width+8,60,0,1,7.5 if target else 1.0)
-	pic("room/address_plate",x,y,width,52,0,1,1.0 if target else 7.5)
-	if target:
-		if photo_goal.is_empty():heart(x-33,y,35)
-		else:
-			pic("ui/heart_plate",x-33,y,37,37)
-			pic("ui/proof",x-33,y,32,32)
-		if decor.get(s.reply,false) or decor.get(s.id,false):
-			pic("ui/stamp_1",x,y+51,34,34)
-	words(r[0],number_x,y-1,69,ADDRESS_FONT,target)
+	pic("room/address_plate",x,y,92,60,0,1,7.5 if target else 1.0)
+	pic("room/address_plate",x,y,84,52,0,1,1.0 if target else 7.5)
+	words(r[0],x,y-1,69,ADDRESS_FONT,target)
 
 func set_dressing(x:float,y:float,floor_y:float)->void:
 	var link:String=s.reply if s.order<=50 else s.id
@@ -329,6 +361,33 @@ func set_dressing(x:float,y:float,floor_y:float)->void:
 			"R09":pic("room/bench",x,floor_y-13,105,24)
 			"R10":pic("people/groom/joy",x,y,45,45)
 
+# Only the striped edge is a bouncy surface. The shop sits behind it.
+func awning_support(x:float,y:float,w:float,angle:float)->void:
+	var slope:=tan(deg_to_rad(angle))
+	if s.id=="03":
+		var counter:=y+107
+		pic("room/interior",x,(y+609)*.5,w-24,589-y)
+		pic("room/stand",x,552,w-15,91,0,1,.69)
+		pic("room/address_plate",x,550,w-43,55)
+		words("CAFÉ",x,549,w-53,30,true)
+		pic("room/rail",x,y+62,w-24,7,0,1,.56)
+		for j in 3:
+			pic("room/bench",x-42+25*j,y+47,18,24,0,1,.62)
+		pic("room/lamp",x+39,y+69,43,75,0,1,.81)
+		pic("room/dish",x-19,counter-3,53,10)
+		coffee_cup(x-19,counter-21,26,36)
+		pic("room/bench",x,counter+6,w,14)
+		pic("room/sill",x,595,w,12,0,1,.61)
+	for side in [-1,1]:
+		var dx:float=side*(w*.5-14)
+		var start:=y+dx*slope+11
+		if s.id=="03":
+			pic("room/rail",x+dx,(start+591)*.5,9,591-start,0,1,.5)
+		elif start<582:
+			# Brackets keep the other windows below the awning visible.
+			pic("room/rail",x+dx,start+15,7,38,0,1,.46)
+			pic("room/rail",x+dx-14*side,start+17,42,6,side*45,1,.46)
+
 func fixture(f:Array)->void:
 	var kind:String=f[0]
 	var pos:=Mechanisms.pos(f,physical)
@@ -337,6 +396,7 @@ func fixture(f:Array)->void:
 	var w:float=f[3]
 	match kind:
 		"awning","pad":
+			if kind=="awning":awning_support(x,y,w,f[4])
 			var dt:float=elapsed-facts.get(kind,-2)
 			var deflect:=0.0 if reduced else clampf(1-absf(dt-.085)*11.5,0,1)*11
 			pic("mech/"+kind,x,y+12+deflect,w,24,f[4])

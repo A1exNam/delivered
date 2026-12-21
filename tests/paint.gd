@@ -2,9 +2,10 @@ extends SceneTree
 
 var failures:=0
 
-func check_addresses(view:WorldView)->void:
+func check_addresses(view:WorldView,shot:="")->void:
 	var eaves:=0.0
 	var plates:=[]
+	var awnings:=[]
 	var openings:=[]
 	var people:=[]
 	for i in view.next:
@@ -13,6 +14,12 @@ func check_addresses(view:WorldView)->void:
 		if sprite.texture==Art.ITEMS["districts/"+WorldView.THEMES[view.s.district]+"/roof"][0]:
 			eaves=bounds.end.y
 		if sprite.texture==Art.ITEMS["room/interior"][0]:openings.append(bounds)
+		if sprite.texture==Art.ITEMS["mech/awning"][0]:awnings.append(bounds)
+		if sprite.texture==Art.ITEMS["room/table"][0]:
+			var pane:Rect2=openings.back()
+			if absf(bounds.end.y-pane.end.y)>.01 or bounds.size.y<5:
+				push_error("Table and sill "+view.s.id)
+				failures+=1
 		if sprite.texture==Art.ITEMS["room/address_plate"][0] and bounds.size.y>56:
 			plates.append(bounds)
 	for k in view.s.rooms.size():
@@ -31,14 +38,18 @@ func check_addresses(view:WorldView)->void:
 			continue
 		var pane:Rect2=openings[k]
 		var plate:Rect2=plates[k]
-		if pane.size.x<320 or plate.end.x+12>pane.position.x or absf(plate.get_center().y-pane.get_center().y)>.01 or absf(label.get_rect().get_center().x-view.gate-WorldView.sign_offset(view.s))>.01:
+		for awning in awnings:
+			if plate.intersects(awning):
+				push_error("Awning hides number "+view.s.id)
+				failures+=1
+		if not plate.size.is_equal_approx(Vector2(92,60)) or pane.size.x<320 or plate.end.x+12>pane.position.x or absf(plate.get_center().y-pane.get_center().y)>.01 or absf(label.get_rect().get_center().x-view.gate-WorldView.sign_offset(view.s))>.01:
 			push_error("Window and number alignment "+view.s.id+" "+address)
 			failures+=1
-	if view.photo_goal in ["F01","F02"]:
+	if shot in ["F01","F02"]:
 		for i in view.next:
 			var sprite:=view.sprites[i]
 			if sprite.texture==Art.ITEMS["ui/core_heart"][0] and plates[1].intersects(sprite.transform*sprite.get_rect()):
-				push_error("Cake hidden by lower sign "+view.photo_goal)
+				push_error("Cake hidden by lower sign "+shot)
 				failures+=1
 
 func check_tray(view:WorldView,parts:Array,quantity:int,slots:int)->void:
@@ -107,14 +118,13 @@ func test()->void:
 			count+=1
 	var shots:=0
 	for key in ["F01","F02"]:
-		view.photo_goal=key
 		var s:LevelSpec=Book.LEVELS[Book.SPECIAL[key][1]]
 		for band in Hints.PHOTO_WINDOWS[key]:
 			for n in range(band[0],band[1]+1):
 				var r:=ShotSim.simulate(s.id,n)
 				view.paint(s,n,r.time,r.parts,r,2.0)
-				check_addresses(view)
+				check_addresses(view,key)
 				shots+=1
-	print("Painted orders and ",count," results, lower-window photos ",shots,", pool size ",view.get_child_count())
+	print("Painted orders and ",count," results, lower-window throws ",shots,", pool size ",view.get_child_count())
 	view.free()
 	quit(int(count!=240 or failures>0))
