@@ -52,7 +52,7 @@ def route(browser, device, destination, delays):
             name = "%s-%02d-%d.png"%(device,address,trial)
             shot = page.screenshot(path=str(destination/name))
             # Only Next level has the white cargo tile. Retry is solid here.
-            accepted = sample(shot,(299,599,350,608))>174 and 107<sample(shot,(46,604,78,654))<142
+            accepted = sample(shot,(71,597,109,605))>174 and 107<sample(shot,(349,610,362,646))<142
             entry = dict(frame=name, accepted=accepted, next_seen_by_ms=bound)
             records.append(entry)
             print(json.dumps(entry), flush=True)

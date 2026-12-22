@@ -208,10 +208,7 @@ func result_strip()->void:
 		btn("primary",201,632,342,88,true,turn,"",33)
 		btn("stop",494,632,214,86)
 	elif won and r.ending=="" and flow.level.order<=50:
-		button_base("primary",201,632,342,88,true)
-		var item:LevelSpec=Book.LEVELS[flow.next_order()]
-		text_at("Next  #"+flow.session.number(item.id),162,611,230,32,true,true)
-		text_at(item.title,162,648,222,21,true)
+		next_button(Book.LEVELS[flow.next_order()])
 		if flow.on_tour():
 			var current:=flow.session.stars.size()
 			var unlocked:=Coast.paint(current)
@@ -221,12 +218,18 @@ func result_strip()->void:
 			paper(567,660,345,66)
 			pic("ui/star",435,656,47,47,-9,1.0 if flow.picked_at>=0 else .48)
 			text_at(hint,593,657,252,25,false,true)
-		paper(324,628,65,66)
-		cargo_icon(item.cargo,324,626,48)
 	else:
 		var primary:String=English.COPY.back if won else English.COPY.retry
 		if r.ending!="":primary=English.COPY.summary
 		btn("primary",201,632,342,88,true,primary,"",33)
+
+func next_button(item:LevelSpec)->void:
+	# Align both lines to the thumbnail, including for short stop names.
+	button_base("primary",201,632,342,108,true)
+	paper(90,628,72,72)
+	cargo_icon(item.cargo,90,624,51)
+	text_at("Next #"+flow.session.number(item.id),244,612,202,33,true,true,true)
+	text_at(item.title,244,646,202,22,true,false,true)
 
 func pause_menu()->void:
 	heading(English.PAUSED,"#"+flow.session.number(flow.level.id)+"   ·   "+flow.level.title+"   /   "+flow.level.cargo.title)
