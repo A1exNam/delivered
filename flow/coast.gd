@@ -49,12 +49,17 @@ static func touches(path:PackedVector2Array,star:Vector2)->bool:
 		if p.distance_squared_to(star)<=RADIUS*RADIUS:return true
 	return false
 
+# Let moving buses cross the street at natural speed. Selected tall or
+# fragile loads and the finale also get the full approach. Never change
+# the pace between retries or skip a viable brake point.
+const FULL_APPROACH:=["23","08","02","09","13","25","06","22","17","50"]
+
 # Get to the interesting part faster. Approach each launch window at normal
 # speed (half speed near narrow tricks). Keep every winning tick reachable.
 static func pace(spec:LevelSpec,tick:int)->int:
+	if not spec.bus.is_empty() or spec.id in FULL_APPROACH:return 1
 	var low:=spec.max_brake_tick
 	for b in Hints.WINDOWS[spec.id][0]:low=mini(low,b[0])
-	if spec.id=="42":return 1
 	if spec.id=="27" and tick<low-20:return 2
 	if tick<low-20:return 2+STOPS.find(spec.id)%3
 	return 1
