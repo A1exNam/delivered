@@ -6,17 +6,17 @@
 <title>$GODOT_PROJECT_NAME</title>
 $GODOT_HEAD_INCLUDE
 <style>
-html,body{background:#242424;color:#fff;margin:0;height:100%;overflow:hidden;touch-action:none}
+html,body{background:#242341;color:#fff;margin:0;height:100%;overflow:hidden;touch-action:none}
 body{display:grid;place-items:center}
 canvas{outline:none;display:block}
-#message{position:fixed;max-width:80vw;text-align:center;padding:1.2em;background:#252525;border-radius:1em;font:600 1.15rem/1.5 sans-serif}
+#message{position:fixed;max-width:80vw;text-align:center;padding:1.2em;background:#242341;border-radius:1em;font:600 1.15rem/1.5 sans-serif}
 #message:empty{display:none}
-progress{accent-color:#222;width:15rem;max-width:62vw}
+progress{display:block;margin:1.2rem auto;accent-color:#ffdb45;width:15rem;max-width:62vw}
 </style>
 </head>
 <body>
 <canvas tabindex="0" id="canvas" aria-label="DELIVERED!"></canvas>
-<div id="message" role="status"><progress></progress></div>
+<div id="message" role="status"><progress></progress><strong>DELIVERED!</strong></div>
 <noscript>Enable JavaScript to play DELIVERED!</noscript>
 <script src="$GODOT_URL"></script>
 <script>

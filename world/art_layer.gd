@@ -2,7 +2,24 @@ class_name ArtLayer
 extends Node2D
 
 const BOLD=preload("res://text/fonts/OpenSans-ExtraBold.ttf")
-const INK:=Color("232323")
+const INK:=Color("252440")
+const DISPLAY=preload("res://text/fonts/LilitaOne-Regular.ttf")
+const EXTRAS:={
+	"coast/blue":preload("res://art/coast/blue.png"),
+	"coast/burst":preload("res://art/coast/burst.png"),
+	"coast/flowers":preload("res://art/coast/flowers.png"),
+	"coast/golden":preload("res://art/coast/golden.png"),
+	"coast/gull":preload("res://art/coast/gull.png"),
+	"coast/haze":preload("res://art/coast/haze.png"),
+	"coast/noon":preload("res://art/coast/noon.png"),
+	"coast/palm":preload("res://art/coast/palm.png"),
+	"coast/pot":preload("res://art/coast/pot.png"),
+	"coast/rail":preload("res://art/coast/rail.png"),
+	"coast/ring":preload("res://art/coast/ring.png"),
+	"coast/shadow":preload("res://art/coast/shadow.png"),
+	"coast/star":preload("res://art/coast/star.png"),
+	"coast/trim":preload("res://art/coast/trim.png"),
+}
 const COFFEE=preload("res://content/cargo/CF.tres")
 var sprites:Array[Sprite2D]=[]
 var labels:Array[Label]=[]
@@ -34,12 +51,12 @@ func pic(key:String,x:float,y:float,w:float,h:float,deg:=0.0,alpha:=1.0,shade:=1
 	order+=1
 	item.z_index=order
 	item.visible=true
-	var data:Array=Art.ITEMS[key]
-	var tex:Texture2D=data[0]
+	var extra:=key.begins_with("coast/")
+	var tex:Texture2D=EXTRAS[key] if extra else Art.ITEMS[key][0]
 	if item.texture!=tex:item.texture=tex
 	var sz:=tex.get_size()
 	var sc:=Vector2(w,h)/sz
-	if absf(sz.aspect()-data[1].aspect())>.005:
+	if not extra and absf(sz.aspect()-Art.ITEMS[key][1].aspect())>.005:
 		sc=Vector2.ONE*minf(sc.x,sc.y)
 	item.transform=group*Transform2D(deg_to_rad(deg),sc,0,Vector2(x,y))
 	item.modulate=Color(shade,shade,shade,alpha)
@@ -196,7 +213,7 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true, poses:=[]) -> void:
 			part("pool/valve",0,3,33,33)
 			for j in range(4-stage):pic("ui/dot",-15+10*j,22,6,6)
 			if damage:part("pool/puncture",w*.33,8,31,28)
-	if show_core:heart(mark.x,mark.y,32)
+	if show_core:heart(mark.x,mark.y,26)
 	group=save
 
 func cargo_icon(c:CargoSpec,x:float,y:float,extent:float)->void:
@@ -210,19 +227,23 @@ func van(center:float, clock:float, braking:float, moving:bool, cosmetics:Array,
 	if braking>=0 and not small_motion:
 		dip=clampf(braking/.073,0,1)*clampf((.32-braking)/.25,0,1)
 	var roll:=.9*sin(clock*12) if moving and not small_motion else 0.0
+	pic("coast/shadow",center,611,333,36,0,.85)
 	if braking>=0:
 		for x in [-74,74]:
 			pic("fx/skid",center+x-30,610,66,5)
 			if braking<.4 and not small_motion:pic("fx/puff",center+x-22-70*braking,596-30*braking,44,25,0,1-braking*2.5)
 	var tilt:=deg_to_rad(5*dip-(1.4 if moving else 0.0))
 	group=Transform2D(tilt,Vector2(center,589+roll-74*sin(tilt)))
-	pic("van/truck_body",0,-48,236,118).modulate=Color(Coast.COLORS[paint_job])
+	var paint:=Color(Coast.COLORS[paint_job])
+	if paint_job==8 and not small_motion:paint=Color.from_hsv(fmod(clock*.12,1.0),.77,.99)
+	pic("van/truck_body",0,-48,236,118).modulate=paint
+	pic("coast/trim",0,-48,236,118)
 	for k in cosmetics:
 		if k in [4,8]:pic("van/"+("wrap_stripe" if k==4 else "wrap_checker"),0,-48,236,118)
 		if k in [0,2,7]:pic("van/"+{0:"decal_heart",2:"decal_pizza",7:"decal_balloons"}[k],-9,-56,46,46)
 	var face:="driver_surprise" if braking>=0 and braking<1 else ("driver_blink" if fmod(clock,3.8)>.0 and fmod(clock,3.8)<.115 else "driver")
-	pic("van/"+face,54,-59-2*int(clock<.7),42,42)
-	if braking>=0:pic("van/brake_light",-114,-33,11,15,0,1,6)
+	pic("van/"+face,51,-64-2*int(clock<.7),46,46)
+	if braking>=0:pic("van/brake_light",-110,-35,10,13)
 	group=Transform2D.IDENTITY
 	pic("van/ramp_support",0+center,468,113,38)
 	pic("van/ramp",center-22,467,160,40)

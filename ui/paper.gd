@@ -43,7 +43,14 @@ func paper(x:float,y:float,w:float,h:float,skin:="receipt",opacity:=1.0,amount:=
 func text_at(value:String,x:float,y:float,w:float,fs:=27,light:=false,heavy:=false,left:=false)->Label:
 	words(value,x,y,w,fs,light)
 	var l:=labels[written-1]
-	var ft:Font=BOLD if heavy else UI_FONT
+	l.remove_theme_constant_override("outline_size")
+	l.remove_theme_color_override("font_outline_color")
+	l.remove_theme_color_override("font_shadow_color")
+	l.remove_theme_constant_override("shadow_offset_y")
+	l.modulate=Color.WHITE
+	l.pivot_offset=Vector2.ZERO
+	l.scale=Vector2.ONE
+	var ft:Font=DISPLAY if heavy else UI_FONT
 	if l.get_theme_font("font")!=ft:l.add_theme_font_override("font",ft)
 	while fs>17 and ft.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w:
 		fs-=1
@@ -64,8 +71,8 @@ func area(action:String,x:float,y:float,w:float,h:float)->void:
 func button_base(action:String,x:float,y:float,w:float,h:float,primary:=false)->void:
 	var highlight:=active==action
 	var shade:=1.0
-	if over==action and not router.touch:shade=1.6 if primary else .92
-	if highlight:shade=2.2 if primary else .75
+	if over==action and not router.touch:shade=1.16 if primary else .96
+	if highlight:shade=.84
 	paper(x,y,w,h,"button_primary" if primary else "button_secondary",1,shade)
 	area(action,x,y,w,h)
 
@@ -74,10 +81,10 @@ func btn(action:String,x:float,y:float,w:float,h:=78.0,primary:=false,caption:="
 	button_base(action,x,y,w,h,primary)
 	if icon!="":
 		var size:=minf(57,h*.62)
-		pic("ui/"+icon,x if title=="" else x-w/2+34,y,size,size,0,1,7.5 if primary else 1.0)
+		pic("ui/"+icon,x if title=="" else x-w/2+34,y-3,size,size,0,1,7.5 if primary else 1.0)
 	if title!="":
 		var offset:=25 if icon!="" else 0
-		text_at(title,x+offset,y,w-19-2*offset,fs,primary,true)
+		text_at(title,x+offset,y-3,w-19-2*offset,fs+3,primary,true)
 
 func heading(title:String,subtitle:="")->void:
 	paper(640,360,1380,820,"panel")

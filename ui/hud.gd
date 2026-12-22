@@ -14,6 +14,7 @@ func storage_note()->String:
 
 func render()->void:
 	reset_page()
+	paint_job=flow.session.paint_job
 	pages=1
 	match flow.phase:
 		"READY","DRIVE","FLIGHT","SETTLE","RESULT":street()
@@ -53,7 +54,47 @@ func street()->void:
 		"DRIVE":drive_prompt()
 		"RESULT":result_strip()
 
+func headline(value:String,x:float,y:float,width:float,fs:int,fill:Color,tilt:=0.0)->Label:
+	var label:=text_at(value,x,y,width,fs,true,true)
+	label.pivot_offset=label.size*.5
+	label.rotation=tilt
+	label.add_theme_color_override("font_color",fill)
+	label.add_theme_color_override("font_outline_color",INK)
+	label.add_theme_color_override("font_shadow_color",INK)
+	label.add_theme_constant_override("outline_size",maxi(6,roundi(fs/9.0)))
+	label.add_theme_constant_override("shadow_offset_y",maxi(3,roundi(fs/14.0)))
+	return label
+
+func star_count(x:float,y:float)->void:
+	paper(x,y,132,70)
+	pic("ui/star",x-31,y-4,49,49,-10)
+	text_at(str(flow.session.stars.size()),x+24,y-3,60,36,false,true)
+
+func ready_tour()->void:
+	var s:=flow.level
+	btn("routes",109,54,168,72,false,"Levels","routes",25)
+	star_count(281,54)
+	var fresh:=s.id=="01" and flow.session.main_count==0
+	if fresh:
+		headline("DELIVERED!",331,158,613,106,Color("ffda43"),-.053)
+		headline("Hit the star on the way to 3B",323,230,588,34,Color("fffbed"))
+	else:
+		headline("#"+flow.session.number(s.id)+"   "+s.title,292,141,537,66,Color("ffda43"),-.032)
+		var goal:="Aim for "+s.goal+"  •  Grab the star"
+		if flow.special_order():goal=English.ORDER_PROMPT[s.id]
+		if s.id=="27":goal="Bounce into the upper pool"
+		if s.id=="42":goal="Catch the moving bus"
+		if s.id=="35":goal="Bounce to play three notes"
+		headline(goal,279,202,498,32,Color("fffbed"))
+	var cx:=328.0 if fresh else 240.0
+	var cy:=293.0 if fresh else 266.0
+	paper(cx,cy,389,80,"button_primary")
+	text_at("Hold to drive" if router.touch else "Hold mouse or Space",cx,cy-4,369,34,true,true)
+
 func ready_street()->void:
+	if flow.on_tour():
+		ready_tour()
+		return
 	var s:=flow.level
 	var series:=flow.mode=="series"
 	var prompt:=English.TAP_TO_DRIVE if router.touch else English.CLICK_OR_SPACE_TO_DRIVE
@@ -79,11 +120,18 @@ func drive_prompt()->void:
 	var bands:=flow.guide_ranges()
 	var s:=flow.level
 	if flow.on_tour():
-		var msg:="Release" if release else "Brake"
+		var msg:="Release" if release else ("Tap" if router.touch else "Press")
 		var command:=msg+" to launch"
-		if flow.lined_up():command=msg+" now!"
-		paper(226,54,390,76,"button_primary")
-		text_at(command,226,54,363,32,true,true)
+		var aim:=flow.lined_up()
+		if aim:command=msg+" now!"
+		var goal:String=English.ORDER_PROMPT[s.id] if flow.special_order() else English.drive_goal(s)
+		if s.id=="01":goal="Line up the dots with the star"
+		if s.id=="27":goal="Bounce the duck into the top pool"
+		if s.id=="35":goal="Play a tune on the way up"
+		if s.id=="42":goal="Catch the moving pizza bus"
+		paper(218,61,380,82,"button_primary")
+		text_at(command,218,57,361,42 if aim else 36,true,true)
+		headline(s.goal+"   "+goal,358,134,675,32,Color("ffde47") if aim else Color.WHITE)
 		return
 	if not series:
 		heart(53,48,38)
@@ -119,10 +167,11 @@ func result_strip()->void:
 		if skin>=10:paper(313,199,574,352,["frame_corners","frame_perforated","frame_double","frame_ribbon"][skin-10])
 	var verdict:=English.DELIVERED if won else English.MISSED
 	if r.reason=="no_bounce":verdict=English.NO_BOUNCE
-	text_at(verdict,172,75,234,38,false,true,true)
-	text_at(English.rating(r),383,75,174,22,false,true)
+	if r.stars==3:verdict="Perfect!"
+	text_at(verdict,172,72,234,45,false,true,true).add_theme_color_override("font_color",Color("007e79") if won else Color("ce3245"))
+	text_at(English.rating(r),382,71,175,23,false,true)
 	paper(525,75,96,58,"button_primary")
-	text_at("%d/5"%review[1],525,75,88,33,true,true)
+	text_at("%d/5"%review[1],525,72,88,34,true,true)
 	var note:String="“"+review[0]+"”"
 	if r.get("new_paint",false):note=flow.session.paint_name()+" van unlocked!"
 	elif r.reason=="no_bounce":note=English.HIT_AWNING
@@ -132,15 +181,15 @@ func result_strip()->void:
 	elif flow.level.cargo.id=="CF":note=English.fact(r,true)
 	elif series:note=English.TRY_COUNT%flow.series.shots[flow.series.player].size()
 	elif r.get("route_done",false):note=English.REWARD%Book.REWARDS[flow.session.block(flow.level)]
-	text_at(note,313,127,512,25,false,not won,true)
+	text_at(note,313,121,512,26,false,not won,true)
 	paper(313,255,540,207,"panel")
 	text_at(English.STAMP_COUNT%r.stars,313,177,492,24,false,true,true)
 	var goals:=English.stamp_goals(flow.level,flow.special_order())
 	var titles:Array=English.ORDER_LABELS[r.id] if flow.special_order() else English.STAMP_LABELS
 	for j in 3:
 		var y:=222+51*j
-		var age:=clampf(1.0-result_age/.15,0.0,1.0)
-		var size:=43.0 if flow.session.settings.reduced else 43.0+age*5.0
+		var age:=maxf(0,sin(clampf((result_age-.08*j)/.19,0,1)*PI))
+		var size:=43.0 if flow.session.settings.reduced else 43.0+age*18.0
 		stamp(r,j,86,y,size)
 		text_at(titles[j],178,y,120,22,false,true,true)
 		text_at(goals[j],402,y,320,21,false,false,true)
@@ -152,9 +201,12 @@ func result_strip()->void:
 	elif won and r.ending=="" and flow.level.order<=50:
 		button_base("primary",201,632,342,88,true)
 		var item:LevelSpec=Book.LEVELS[flow.next_order()]
-		text_at(English.COPY.next+" #"+flow.session.number(item.id),162,632,230,31,true,true)
-		paper(324,632,65,66)
-		cargo_icon(item.cargo,324,632,48)
+		text_at("Next  #"+flow.session.number(item.id),162,611,230,32,true,true)
+		text_at(item.title,162,648,222,21,true)
+		if flow.on_tour():
+			star_count(489,657)
+		paper(324,628,65,66)
+		cargo_icon(item.cargo,324,626,48)
 	else:
 		var primary:String=English.COPY.back if won else English.COPY.retry
 		if r.ending!="":primary=English.COPY.summary

@@ -50,11 +50,14 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		pic("ui/arrow_right",ghost[0][0]+19,633,26,26,-90,opacity)
 	if elapsed<0:
 		if highlight_order:order_markers()
+		if s.id=="27":
+			pic("ui/heart_plate",807,366,42,42)
+			pic("ui/arrow_right",807,366,35,35,90)
 		for interval in guide:
 			var start:=Ballistics.wheel(interval[0])
 			var finish:=Ballistics.wheel(interval[1])
 			for x in range(roundi(start),roundi(finish),12):
-				if interval.size()<3:pic("world/lane_mark",x,626,5,21,24,0.82)
+				if interval.size()<3:pic("world/lane_mark",x,630,7,24,24).modulate=Color("ffda36")
 			for x in [start,finish]:pic("world/lane_mark",x,626,5,26,0,1.0)
 	if star!=Vector2.ZERO:star_path()
 	var center:=Ballistics.van(tick)
@@ -66,7 +69,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	else:
 		for k in range(maxi(0,tail.size()-11),tail.size(),2):
 			var sample:Array=tail[k]
-			pic("fx/trail_dot",sample[0],sample[1],9,9,0,clampf(1-(tail.size()-k)*.08,.1,.76))
+			pic("fx/trail_dot",sample[0],sample[1],14,14,0,clampf(1-(tail.size()-k)*.08,.1,.8))
 		for k in range(poses.size()-1,-1,-1):
 			var p:Array=poses[k]
 			if p[13] or p[0]=="cup":continue
@@ -101,7 +104,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			var h:=edges.x-top if s.shutter[3] else y-edges.y
 			pic("mech/gate",gate+6,top+h*.5 if s.shutter[3] else y-h*.5,19,maxf(h,1))
 		if poses.size()>0 and poses[0][6]==k and poses[0][1]-poses[0][3]*.5>=gate:
-			pic("room/jamb_left",gate-4,r[1],10,2*(y-r[1]))
+			pic("room/jamb_left",gate+WINDOW_LEFT-4,r[1],10,2*(y-r[1]))
 	finish_effects()
 	end()
 
@@ -109,11 +112,15 @@ func star_path()->void:
 	if aiming:
 		for i in range(3,preview.size()):
 			var dot:=preview[i]
-			pic("ui/heart_plate",dot.x,dot.y,11,11,0,.97).modulate=Color("ffd343") if lined_up else Color.WHITE
+			pic("ui/heart_plate",dot.x,dot.y,15,15,0,.87,.23)
+			pic("ui/heart_plate",dot.x,dot.y,10,10).modulate=Color("ffcb24") if lined_up else Color.WHITE
 	if picked_at<0:
 		var size:=64.0 if lined_up else 52.0
 		var tilt:=0.0 if reduced else 7*sin(time*4)
-		pic("ui/star",star.x,star.y,size,size,tilt)
+		var pulse:=1.0 if reduced else 1.0+sin(time*4.5)*.08
+		pic("coast/haze",star.x,star.y,118*pulse,118*pulse,0,.79)
+		pic("coast/ring",star.x,star.y,size*1.22*pulse,size*1.22*pulse,0,.96 if lined_up else .46)
+		pic("coast/star",star.x,star.y,size,size,tilt)
 	elif elapsed-picked_at<.42 and not reduced:
 		var f:=(elapsed-picked_at)/.42
 		for j in 11:
@@ -137,18 +144,29 @@ func order_markers()->void:
 		pic("ui/arrow_right",point.x,mark_y,30,30,90)
 
 func backdrop()->void:
-	var path:String="districts/"+THEMES[s.district]+"/"
-	pic("world/sky",640,360,1280,720)
-	pic("world/cloud_a",356+10*sin(time*.18),142,211,74)
-	pic("world/cloud_b",758,93,144,61)
-	pic(path+"skyline",585,466,1290,275)
-	pic(path+"landmark",691+12*(s.order%7),478,162,183)
-	for x in [40,314,806]:pic("world/tree",x,518,108,172)
-	for j in 10:pic("world/bush_a" if j%2==0 else "world/bush_b",46+j*138,565+(j%3)*7,186,82)
-	pic(path+"ground_prop",480+16*(s.order%8),557,79,79)
+	var hour:int=[0,1,2,0,1,0,2,1,0,2][maxi(0,Coast.STOPS.find(s.id))%10]
+	var horizon:String=["noon","golden","blue"][hour]
+	var travel:=Ballistics.van(run_tick)-150.0
+	var shift:=float(s.order%3)*44.0
+	pic("coast/"+horizon,705-shift-travel*.057,301,1460,612)
+	for j in 3:
+		var drift:=0.0 if reduced else fmod(time*11,1600)
+		var gx:=463.0+j*57-drift-shift
+		var gy:=103+sin(j*4.31)*23
+		var wing:=18.0 if reduced else 18+sin(time*3+j*.8)*6
+		pic("coast/gull",gx if gx> -20 else gx+1600,gy,41,wing,9,.8)
+	for j in 7:
+		var sparkle:=.5 if reduced else .15+.55*absf(sin(time*1.5+j*5.3))
+		pic("fx/trail_dot",float(72+j*175)-shift,516+j*19%43,28,3,0,sparkle)
+	for j in 7:
+		pic("coast/rail",-112+j*274-travel*.21,549,275,85)
+	var tint:=1.0 if hour<2 else .69
+	pic("coast/palm",30-travel*.31,390,232,413,0,1,tint)
+	pic("coast/flowers",39-travel*.31,551,235,93,0,1,tint)
 	pic("world/curb",640,601,1280,24)
 	pic("world/road",640,666,1280,108)
-	for j in 5:pic("world/lane_mark",63+289*j,689,117,6)
+	for j in 5:pic("world/lane_mark",63+289*j,689,117,6,0,.7)
+	pic("coast/shadow",gate+50,596,789,59,0,.78)
 
 func building()->void:
 	var path:String="districts/"+THEMES[s.district]+"/"
@@ -162,9 +180,20 @@ func building()->void:
 		pic(path+"facade",middle,(roof+600)*.5,right-left,600-roof)
 		var height:=minf(62,eaves-4)
 		pic(path+"roof",middle,eaves-height*.5,right-left+32,height)
+		if s.rooms.size()==1:
+			for x in [left+64,right-62]:
+				pic("coast/pot",x,547,79,94)
+			pic("coast/flowers",left+182,554,209,83)
+		if s.id not in ["05","50","10"]:
+			pic("coast/flowers",left+42,eaves+4,119,46)
 	else:
 		pic("mech/bus_body",middle,(roof+580)*.5,right-left,580-roof)
-		for x in [left+75,right-75]:pic("mech/bus_wheel",x,579,67,67,rad_to_deg(gate/34))
+		for x in [left+66,right-67]:pic("mech/bus_wheel",x,569,87,87,rad_to_deg(gate/43))
+		pic("room/address_plate",left+67,roof+41,81,39)
+		words("BUS",left+67,roof+40,77,24,true)
+		for j in 3:
+			pic("world/lane_mark",left+58,505+j*12,53,6,0,.8)
+		pic("van/brake_light",left+15,545,16,32)
 
 # Extra moulding room in the tall gap above 3A. The hitbox stays at r[4].
 func sill_y(r:Array)->float:
@@ -201,27 +230,26 @@ func furnish(k:int,top:float,h:float)->void:
 		for j in 3:
 			pic("mech/bus_window",gate+8+96*j,top+h*.38,83,h*.56,0,1,.6)
 		return
-	pic("room/rail",gate+WINDOW_CENTER,top+h*.71,WINDOW_WIDTH,6,0,1,.42)
+	pic("room/rail",gate+WINDOW_CENTER,top+h*.76,WINDOW_WIDTH,6,0,1,.7)
 	pic("room/rail",shelf_x,shelf_y,93,8,0,1,.58)
 	if layout==1:
 		pic("room/lamp",shelf_x+18,shelf_y-24,33,42,0,1,.68)
 	else:
-		pic("world/tree",shelf_x+18,shelf_y-21,35,46,0,1,.84)
-		pic("room/bench",shelf_x+18,shelf_y-10,24,15,0,1,.48)
+		pic("coast/pot",shelf_x+18,shelf_y-28,46,58)
+
 	for j in 3:
 		var height:=19+(j+layout)%3*5
-		pic("world/lane_mark",shelf_x-30+10*j,shelf_y-3-height*.5,9,height,0,1,.47+j*.14)
+		pic("world/lane_mark",shelf_x-30+10*j,shelf_y-3-height*.5,9,height).modulate=Color(["44b3bd","fead4b","e75857"][j])
 	# A little view of the current district.
 	var y:=top+clampf(h*.26,34,60)
-	pic("world/lane_mark",picture_x,y,77,57,0,1,.51)
-	pic("world/lane_mark",picture_x,y,66,46,0,1,.72)
-	pic("world/cloud_b",picture_x+10,y-9,23,9,0,1,.68)
-	pic("districts/"+THEMES[s.district]+"/skyline",picture_x,y+8,64,25,0,1,.55)
+	pic("room/bench",picture_x,y,77,57)
+	pic("coast/noon" if k==0 else "coast/golden",picture_x,y,65,47,0,1,.83)
+	pic("coast/haze",gate+115,top+h*.65,333,h*.87,0,.19)
 
 func people(who:String,x:float,y:float,extent:float,expression:String,bottom:float)->void:
 	var file:="people/"+who+"/"
 	var lean:=0.0 if reduced else 2.5*sin(2*time+x)
-	var shoulders:=y+extent*.23
+	var shoulders:=y+extent*.32
 	var torso:=maxf(extent*.52,bottom-shoulders)
 	pic(file+"body",x,shoulders+torso*.5,extent,torso)
 	pic(file+expression,x+lean,y,extent,extent,-3+lean)
@@ -279,8 +307,8 @@ func room(k:int) -> void:
 					pic("fx/drop",gate+54+(97+53*j)*dt,floor_y-(164+32*j)*dt+627*dt*dt,12,16,19*j,1-dt*2.6)
 		people(cast[0],gate+222,bottom-69,59,expr,bottom)
 	else:
-		var human_size:=minf(72,h*.42)
-		if (s.cargo.id in ["CF","FR","PZ","TV","BA"] or k>0) and s.order!=50:human_size=minf(66,h*.34)
+		var human_size:=minf(83,h*.45)
+		if (s.cargo.id in ["CF","FR","PZ","TV","BA"] or k>0) and s.order!=50:human_size=minf(74,h*.39)
 		var face_y:=floor_y-human_size*.72
 		if k==0 and s.cargo.id=="CF":face_y=maxf(top+human_size*.55,floor_y-73)
 		var sway:=0.0 if reduced else 3*sin(time*4)
@@ -358,7 +386,7 @@ func address(k:int)->void:
 	var y:float=r[1]
 	var x:=gate+sign_offset(s)
 	var target:=k==0
-	pic("room/address_plate",x,y,92,60,0,1,7.5 if target else 1.0)
+	pic("room/address_plate",x,y,92,60,0,1,6.8 if target else 1.0)
 	pic("room/address_plate",x,y,84,52,0,1,1.0 if target else 7.5)
 	words(r[0],x,y-1,69,ADDRESS_FONT,target)
 
@@ -441,6 +469,15 @@ func fixture(f:Array)->void:
 	match kind:
 		"awning","pad":
 			if kind=="awning":awning_support(x,y,w,f[4])
+			elif kind=="pad":
+				var foot:=minf(x,gate+sign_offset(s)-76)
+				var h:=maxf(20,586-y-22)
+				pic("mech/cable",foot,(y+607)*.5,13,h)
+				for j in [-1,1]:
+					var d:float=x-foot+j*w*.42
+					pic("mech/cable",foot+d*.5,y+50,8,sqrt(d*d+56*56),rad_to_deg(atan2(d,56)))
+				pic("mech/lift",foot,581,61,12)
+				pic("coast/flowers",foot-44,565,122,59)
 			var dt:float=elapsed-facts.get(kind,-2)
 			var deflect:=0.0 if reduced else clampf(1-absf(dt-.085)*11.5,0,1)*11
 			pic("mech/"+kind,x,y+12+deflect,w,24,f[4])

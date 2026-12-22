@@ -40,7 +40,9 @@ static func arc(spec:LevelSpec,tick:int)->PackedVector2Array:
 
 static func target(spec:LevelSpec)->Vector2:
 	var path:=arc(spec,ideal(spec.id))
-	return path[8]
+	var index:=8
+	while index>4 and path[index].x>750:index-=1
+	return path[index]
 
 static func touches(path:PackedVector2Array,star:Vector2)->bool:
 	for p in path:

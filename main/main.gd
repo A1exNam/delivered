@@ -243,7 +243,7 @@ func refresh()->void:
 			if g.phase!="RESULT":tail=g.trace
 		var ghost:Array=g.previous if g.session.settings.ghost and g.phase!="RESULT" else []
 		world.paint(g.level,n,time,poses,info,clock,ghost,g.guide_ranges(),tail)
-	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase in ["DRIVE"] or (g.phase=="RESULT" and age<.19):
+	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase in ["DRIVE"] or (g.phase=="RESULT" and age<.4):
 		hud.clock=clock
 		hud.result_age=age
 		hud.render()
