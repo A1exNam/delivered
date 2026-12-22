@@ -60,7 +60,7 @@ func ready_street()->void:
 	if s.id=="01" and flow.attempt_id==0 and not series:
 		text_at(English.TITLE,125,141,195,30,false,true).rotation=-.048
 	heart(51,192,43)
-	text_at(English.delivery_goal(s),366,192,560,29,false,true,true)
+	text_at(English.ORDER_PROMPT[s.id] if flow.special_order() else English.delivery_goal(s),366,192,560,29,false,true,true)
 	if series:
 		paper(547,397,478,170)
 		text_at(English.PLAYER_TRIES%(flow.series.player+1) if flow.series.duel else English.ATTEMPTS,547,345,430,23)
@@ -76,7 +76,7 @@ func drive_prompt()->void:
 	var s:=flow.level
 	if not series:
 		heart(53,48,38)
-		var goal:=English.drive_goal(s)
+		var goal:String=English.ORDER_PROMPT[s.id] if flow.special_order() else English.drive_goal(s)
 		if s.id=="01" and bands.is_empty():goal=English.TASKS[s.cargo.id]
 		text_at(s.goal+"   "+goal,440,48,705,28,false,true,true)
 	if not bands.is_empty():
@@ -106,25 +106,31 @@ func result_strip()->void:
 	paper(313,199,566,344)
 	for skin in r.skins:
 		if skin>=10:paper(313,199,574,352,["frame_corners","frame_perforated","frame_double","frame_ribbon"][skin-10])
-	text_at(English.DELIVERED if won else English.MISSED,172,75,234,38,false,true,true)
+	var verdict:=English.DELIVERED if won else English.MISSED
+	if r.reason=="no_bounce":verdict=English.NO_BOUNCE
+	text_at(verdict,172,75,234,38,false,true,true)
 	text_at(English.rating(r),383,75,174,22,false,true)
 	paper(525,75,96,58,"button_primary")
 	text_at("%d/5"%review[1],525,75,88,33,true,true)
 	var note:String="“"+review[0]+"”"
-	if not won and not series:note=brake_advice()
+	if r.reason=="no_bounce":note=English.HIT_AWNING
+	elif not won and not series:note=brake_advice()
+	elif flow.special_order() and r.id=="05" and r.stars==3:note=English.THREE_FLOORS
+	elif flow.special_order() and r.id=="07" and r.stars==3:note=English.CUP_SAVED
 	elif flow.level.cargo.id=="CF":note=English.fact(r,true)
 	elif series:note=English.TRY_COUNT%flow.series.shots[flow.series.player].size()
 	elif r.get("route_done",false):note=English.REWARD%Book.REWARDS[flow.level.route]
 	text_at(note,313,127,512,25,false,not won,true)
 	paper(313,255,540,207,"panel")
 	text_at(English.STAMP_COUNT%r.stars,313,177,492,24,false,true,true)
-	var goals:=English.stamp_goals(flow.level)
+	var goals:=English.stamp_goals(flow.level,flow.special_order())
+	var titles:Array=English.ORDER_LABELS[r.id] if flow.special_order() else English.STAMP_LABELS
 	for j in 3:
 		var y:=222+51*j
 		var age:=clampf(1.0-result_age/.15,0.0,1.0)
 		var size:=43.0 if flow.session.settings.reduced else 43.0+age*5.0
 		stamp(r,j,86,y,size)
-		text_at(English.STAMP_LABELS[j],178,y,120,22,false,true,true)
+		text_at(titles[j],178,y,120,22,false,true,true)
 		text_at(goals[j],402,y,320,21,false,false,true)
 	if series:
 		var pass_turn:bool=flow.series.shots[flow.series.player].size()==3
@@ -163,7 +169,7 @@ func order_sheet()->void:
 	paper(640,354,1050,361)
 	cargo_icon(s.cargo,306,337,217)
 	text_at(s.cargo.title+"   →   "+s.goal,792,255,620,40,false,true)
-	var goals:=English.stamp_goals(s)
+	var goals:=English.stamp_goals(s,flow.special_order())
 	for j in 3:
 		stamp({"stars":3,"skins":flow.session.equipped},j,486,326+65*j,48)
 		text_at(goals[j],813,326+65*j,580,28,false,false,true)

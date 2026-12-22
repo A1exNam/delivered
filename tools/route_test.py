@@ -1,4 +1,4 @@
-"""Play five orders with real inputs. No Godot debug API, only HTTP and screenshots."""
+"""Play five orders (seven with --special-orders) with real inputs. No Godot debug API, only HTTP and screenshots."""
 import time, os, sys, json, io, threading, functools, http.server
 from pathlib import Path
 from PIL import Image, ImageStat
@@ -16,7 +16,7 @@ def sample(data, region):
     return ImageStat.Stat(gray.crop(area)).mean[0]
 
 
-def route(browser, device, destination):
+def route(browser, device, destination, delays):
     page = browser.new_page(viewport={"width":800,"height":450}, has_touch=device=="touch")
     errors = []
     page.on("console", lambda m:errors.append(m.text) if m.type=="error" else None)
@@ -33,7 +33,7 @@ def route(browser, device, destination):
         else:
             page.mouse.click(x,y)
     records = []
-    for address,delay in enumerate([2460,2700,2480,2400,2730],1):
+    for address,delay in enumerate(delays,1):
         for trial in range(3):
             start = time.monotonic()
             press(address>1 or trial>0)
@@ -66,6 +66,9 @@ def route(browser, device, destination):
 
 
 if __name__=="__main__":
+    delays = [2460,2700,2480,2400,2730]
+    if "--special-orders" in sys.argv[3:]:
+        delays = [2460,2700,1800,2400,2220,2470,3060]
     web = Path(sys.argv[1]).resolve()
     out = Path(sys.argv[2]).resolve()
     out.mkdir(exist_ok=True,parents=True)
@@ -77,10 +80,10 @@ if __name__=="__main__":
                     args=["--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
                 reports=[]
                 for device in ["keyboard","mouse","touch"]:
-                    reports.append(route(browser, device, out))
+                    reports.append(route(browser, device, out, delays))
                     (out/"routes.json").write_text(json.dumps(reports,indent=2)+"\n")
                 browser.close()
         finally:
             server.shutdown()
-    assert all(not r["errors"] and r["completed"]==5 for r in reports)
-    print("All three input methods reached Next level #06. Check the final screenshots.")
+    assert all(not r["errors"] and r["completed"]==len(delays) for r in reports)
+    print(f"All three input methods reached Next level #{len(delays)+1:02d}. Check the final screenshots.")

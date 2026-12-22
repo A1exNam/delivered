@@ -4,11 +4,13 @@ extends ArtLayer
 const THEMES=["suburbs","downtown","hills","construction","chaos"]
 const PEOPLE=["bride","barista","chef","mover","waiter","guest","conductor","worker","passenger","bride"]
 const ADDRESS_FONT:=33
+const SERVING_X:=81.0
 const WINDOW_LEFT:=-62.0
 const WINDOW_WIDTH:=334.0
 const WINDOW_CENTER:=WINDOW_LEFT+WINDOW_WIDTH*.5
 const ROOF_CLEARANCE:=34.0
 var reduced:=false
+var highlight_order:=false
 var skins:=[]
 var decor:={}
 var age:=0.0
@@ -42,6 +44,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			pic("fx/trail_dot",g[0],g[1],6,6,0,opacity)
 		pic("ui/arrow_right",ghost[0][0]+19,633,26,26,-90,opacity)
 	if elapsed<0:
+		if highlight_order:order_markers()
 		for interval in guide:
 			var start:=Ballistics.wheel(interval[0])
 			var finish:=Ballistics.wheel(interval[1])
@@ -95,6 +98,21 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			pic("room/jamb_left",gate-4,r[1],10,2*(y-r[1]))
 	finish_effects()
 	end()
+
+func order_markers()->void:
+	var points:=[]
+	match s.id:
+		"03":
+			for f in s.fixtures:
+				if f[0]=="awning":points.append(Mechanisms.pos(f,physical))
+		"05":
+			points=[Vector2(gate+SERVING_X,s.floor_y),Vector2(gate-37,s.rooms[1][4]),Vector2(gate-94,s.rooms[2][4])]
+		"07":points=[Vector2(gate+202,s.floor_y)]
+	var rise:=0.0 if reduced else 4.0*sin(time*5)
+	for point in points:
+		var mark_y:float=point.y-37+rise
+		pic("ui/heart_plate",point.x,mark_y,37,37)
+		pic("ui/arrow_right",point.x,mark_y,30,30,90)
 
 func backdrop()->void:
 	var path:String="districts/"+THEMES[s.district]+"/"
@@ -208,6 +226,7 @@ func room(k:int) -> void:
 	if elapsed>.45:expr="surprise"
 	if elapsed<0 and not reduced and fmod(time+float(s.order)*.21+k*2.1,6.0)<.42:expr="joy"
 	if not state.get("hash","").is_empty():expr="joy" if (k==0 and response>0) or (k!=0 and state.room==k) else "surprise"
+	if highlight_order and s.id=="05" and response==3:expr="joy"
 	# The curtain returns to the physical entrance at gate. The new outer
 	# frame is decorative and never changes the sill height or the catch zone.
 	pic("room/interior",x,cy,WINDOW_WIDTH,h)
@@ -295,13 +314,16 @@ func room(k:int) -> void:
 		if k==0 and s.belt>0:
 			pic("mech/belt",middle,base_y+7,width,17)
 			for j in 5:pic("mech/belt_arrow",gate+22+fmod(j*37+physical*s.belt,180),base_y+7,17,14)
-		if k==0 or venue in ["plate2","plate3"]:
+		if highlight_order and s.id=="05" and k==0:
+			# The upper tier can land anywhere across the wide serving plate.
+			pic("room/dish",gate+SERVING_X,floor_y,156,17)
+		elif k==0 or venue in ["plate2","plate3"]:
 			pic("room/dish" if venue!="water" else "mech/ring",aim,floor_y,115,16)
 			for side in [-1,1]:pic("world/lane_mark",aim+side*s.tolerance,floor_y-5,4,15,0,1,1.32)
 		if k==0 and s.id in ["07","49","R02"]:
 			pic("room/dish",gate+202,base_y-1,59,12)
 			pic("mech/lip",gate+165,base_y-7,37,8,18)
-		if k==0 and s.order==5:pic("room/dish",gate+53,floor_y,88,14)
+		if k==0 and s.order==5 and not highlight_order:pic("room/dish",gate+53,floor_y,88,14)
 		if s.order==51 and k==1:
 			pic("ui/frame",x,cy,85,81)
 			pic("people/bride/joy",x-14,cy,38,38)

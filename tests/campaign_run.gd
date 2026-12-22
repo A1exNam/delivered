@@ -46,6 +46,55 @@ func check_ratings()->void:
 			r.number=attempt
 			require(English.comment(r)[1]==sample[2],"Stable review "+r.id)
 
+func check_special_orders()->void:
+	f=GameFlow.new()
+	f.special_orders=true
+	unlock_through(2)
+	f.choose("03")
+	require(f.guide_ranges()==[[101,113]] and f.goal_bands(true)==[[111,113]],"Show the cafe approach")
+	var direct:=shoot(150)
+	require(direct.reason=="no_bounce" and not f.goal_met() and not f.session.can_play("04"),"Must hit awning")
+	require(f.sim.result.stars==2 and f.sim.result.score[0]==2 and direct.score[0]==0,"Separate physical grade")
+	f.primary()
+	var bounce:=shoot(112)
+	require(bounce.stars==3 and f.session.can_play("04"),"Awning opens 04")
+	f.primary()
+	shoot(150)
+	f.primary()
+	require(f.level.id=="05" and f.guide_ranges()==[[127,137]],"Three servings")
+	var cake:=shoot(132)
+	require(cake.stars==3 and f.sim.result.stars==1 and f.session.can_play("06"),"Serve three floors")
+	f.primary()
+	shoot(150)
+	f.primary()
+	require(f.level.id=="07" and f.guide_ranges()==[[180,187]],"Late cup")
+	var coffee:=shoot(183)
+	require(coffee.stars==3 and coffee.score[0]==3 and f.session.can_play("08"),"Catch cup")
+	for item in [["03",83,1],["05",170,1],["05",150,2],["07",150,2]]:
+		f.choose(item[0])
+		var delivered:=shoot(item[1])
+		require(delivered.stars==item[2] and f.goal_met(),"Alternative "+str(item))
+		require(f.session.best[item[0]].stars==3,"Retain best")
+	# Check every possible brake tick against the visible delivery and precision requirements.
+	for id in GameFlow.ORDER_EVENTS:
+		f.choose(id)
+		f.guide=0
+		var delivery:=f.goal_bands()
+		var precision:=f.goal_bands(true)
+		for tick in range(f.level.max_brake_tick+1):
+			var raw:=ShotSim.simulate(id,tick)
+			var original:int=raw.score[0]
+			var outcome:=f.grade_order(raw)
+			var accepted:=delivery.any(func(b):return tick>=b[0] and tick<=b[1])
+			var perfect:=precision.any(func(b):return tick>=b[0] and tick<=b[1])
+			var bands_match:bool=(outcome.stars>0)==accepted and (outcome.stars==3)==perfect
+			var scores_match:bool=outcome.score[0]==outcome.stars and raw.score[0]==original
+			require(bands_match and scores_match,"Order bands %s/%d"%[id,tick])
+	f.challenge("03",false)
+	require(not f.special_order() and shoot(150).stars==2,"Standard scoring in series")
+	f.end_series()
+	f=GameFlow.new()
+
 func check_locks()->void:
 	f=GameFlow.new()
 	for key in Book.LEVELS.keys()+Book.SPECIAL.keys():
@@ -72,6 +121,7 @@ func _init()->void:
 	require(cases.size()==30,"Missing events")
 	check_locks()
 	check_ratings()
+	check_special_orders()
 	f=GameFlow.new()
 	unlock_through(50)
 	require(f.session.unlocked.size()==14,"All rewards through deliveries alone")

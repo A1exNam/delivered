@@ -3,6 +3,22 @@ extends RefCounted
 
 const STAMPS=["MISSED","DELIVERED","INTACT","SPOT ON"]
 const STAMP_LABELS=["Delivered","Intact","On target"]
+const ORDER_PROMPT={
+"03":"Bounce the cake off the café awning.",
+"05":"Serve a slice on each floor.",
+"07":"Catch the last cup on the saucer."}
+const ORDER_LABELS={
+"03":["Bounce","Intact","On target"],
+"05":["Delivered","Sliced","All floors"],
+"07":["Delivered","Intact","Saucer"]}
+const ORDER_GOALS={
+"03":["Bounce into 3C.","Keep all three tiers together.","Land upright on the dish."],
+"05":["Land the top tier in 4B.","Split the cake.","One tier on each plate."],
+"07":["Land the tray in 3A.","Deliver all 100 cups.","Catch a cup on the saucer."]}
+const NO_BOUNCE="No bounce"
+const HIT_AWNING="Brake earlier to hit the awning."
+const THREE_FLOORS="A slice for every floor!"
+const CUP_SAVED="Last cup caught!  100 of 100"
 const DRIVE_GOALS={
 "01":"Watch the front wheel. Brake on the stripes.",
 "02":"Aim high. The lower wedding is a decoy.",
@@ -95,10 +111,10 @@ const REVIEWS={"F01":"The fish didn’t order dessert.","F02":"Wrong wedding. Ri
 "F18":"Next stop, lunch.","F19":"We waited for you.","F20":"All three tiers made it!"}
 const QUIPS={"CA":"Our cake made it!","CF":"All accounted for.","TV":"Great reception.","FR":"Cool.","AQ":"The fish approves.","PN":"Perfect pitch.","SO":"Make yourself at home.","BA":"High expectations.","PZ":"Still hot!","EG":"Breakfast is served.","DU":"Long live the king.","PO":"Everybody in!"}
 const GAGS={"02":"lip","03":"awning","04":"cloth","05":"detach","06":"cup100","07":"spill","08":"cup100","09":"spill","10":"entry1","11":"cloth","12":"slice","13":"antenna","14":"crack","15":"detach","16":"swing","17":"door","18":"sign","19":"flip","20":"lift","21":"umbrella","22":"lip","23":"crack","24":"hatch","25":"tray","26":"detach","27":"entry1","28":"hiss","29":"jam","30":"pad","31":"note1","32":"canopy","33":"arm","34":"dock","35":"note3","36":"ceiling","37":"pop","38":"needles","39":"entry0","40":"detach","41":"entry0","42":"bench","43":"hatch","44":"gate","45":"entry0","46":"hiss","47":"note2","48":"door","49":"save","50":"tank"}
-const FAILURE={"roof":"No brake applied","wall":"Hit the frame","floor":"Wrong floor","outside":"Outside the window","exit":"Fell back out","timeout":"Still moving"}
+const FAILURE={"no_bounce":"Missed the awning","roof":"No brake applied","wall":"Hit the frame","floor":"Wrong floor","outside":"Outside the window","exit":"Fell back out","timeout":"Still moving"}
 const FINALE={"campaign":"All 50 delivered!","perfect":"180 stamps · Legend"}
 const WHY=["Best delivery","More stamps","More intact cargo","Closer to the mark","Better angle","Equal deliveries"]
-const OPTIONS={"sound":"Sound","music":"Music","reduced":"Reduced motion","ghost":"Show previous shot","help":"Help"}
+const OPTIONS={"sound":"Sound","music":"Music","reduced":"Reduced motion","ghost":"Last flight path","help":"Help"}
 const COPY={
 "routes":"Levels","garage":"Garage","pause":"Pause","settings":"Settings","challenge":"Challenges",
 "resume":"Resume","back":"Back","order":"Order","retry":"Retry","restart":"Restart","next":"Next level","drive":"Drive",
@@ -173,7 +189,8 @@ const BEST_BADGE = "  ·  Best"
 static func delivery_goal(s:LevelSpec)->String:
 	return (COFFEE_GOAL if s.cargo.id=="CF" else HEART_GOAL)%s.goal
 
-static func stamp_goals(s:LevelSpec)->Array:
+static func stamp_goals(s:LevelSpec,special:=false)->Array:
+	if special:return ORDER_GOALS[s.id]
 	return [delivery_goal(s),INTACT_GOALS[s.cargo.id],AIM_GOALS[s.cargo.id] if s.tray.is_empty() else TRAY_GOAL]
 
 static func drive_goal(s:LevelSpec)->String:

@@ -41,7 +41,7 @@ def verify_hints():
     print("Validated 60 deliveries and 20 special events.", digest, flush=True)
 
 
-def build(dest):
+def build(dest, special_orders=False):
     if dest.is_relative_to(Path.cwd()) or (dest.exists() and any(dest.iterdir())):
         raise SystemExit("Use a new empty directory outside this Godot project.")
     dest.mkdir(exist_ok=True, parents=True)
@@ -65,7 +65,8 @@ def build(dest):
     web = dest/"web"
     web.mkdir()
     verify_hints()
-    export = run("export", base+["--export-release","Web",str(web/"index.html")])
+    preset = "Web Orders" if special_orders else "Web"
+    export = run("export", base+["--export-release",preset,str(web/"index.html")])
     paths = sorted(web.iterdir())
     required = {"index.html","index.js","index.pck","index.wasm"}
     sizes = {p.name:p.stat().st_size for p in paths}
@@ -95,7 +96,8 @@ def build(dest):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("destination",nargs="?",type=Path,help="New directory for Web output, ZIP and logs")
+    parser.add_argument("--special-orders",action="store_true",help="Export the experimental campaign for orders 03, 05 and 07")
     args=parser.parse_args()
     verify_hints()
     if args.destination is not None:
-        build(args.destination.resolve())
+        build(args.destination.resolve(), args.special_orders)

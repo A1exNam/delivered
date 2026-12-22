@@ -67,6 +67,24 @@ func test()->void:
 		for j in app.hud.written:labels.append(app.hud.labels[j].text)
 		for line in English.stamp_goals(g.level):
 			if line not in labels:issue+=1
+	g.special_orders=true
+	for pair in [["03",150],["03",112],["05",132],["07",183]]:
+		g.prepare(pair[0])
+		render()
+		g.push("ORDER")
+		render()
+		g.back()
+		g.drive()
+		render()
+		for j in pair[1]:g.advance(false)
+		g.advance(true)
+		for j in 370:g.advance(false)
+		render()
+		var lines:=[]
+		for j in app.hud.written:lines.append(app.hud.labels[j].text)
+		for line in English.ORDER_GOALS[g.level.id]:
+			if line not in lines:issue+=1
+	g.special_orders=false
 	g.prepare("01")
 	g.session=SessionState.new()
 	for id in Book.LEVELS:

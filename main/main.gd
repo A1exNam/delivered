@@ -191,6 +191,7 @@ func refresh()->void:
 		world.skins=g.session.equipped
 		world.decor=g.session.solved if g.mode!="series" else {}
 		world.reduced=g.session.settings.reduced
+		world.highlight_order=g.special_order()
 		var n:=float(g.tick)
 		var time:=-1.0
 		var poses:=[]

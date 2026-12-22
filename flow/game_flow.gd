@@ -7,6 +7,9 @@ signal impact(event:Array)
 signal result_committed(shot:Dictionary)
 signal route_finished(route:int)
 
+# Export-only experiment. Local competitive play uses the original scoring.
+const ORDER_EVENTS:={"03":"F03","05":"F04","07":"F06"}
+var special_orders:=OS.has_feature("special_orders")
 var session_id:=Time.get_ticks_usec()
 var run_id:=0
 var attempt_id:=0
@@ -48,8 +51,31 @@ func prepare(id:String,immediate:=false)->void:
 	page=0
 	trace=[]
 	previous=series.previous if mode=="series" else session.ghosts.get(id,[])
-	guide=hints.get(level.id,int(session.settings.help)) if mode!="series" else 0
+	var teach_order:bool=special_order() and session.best.get(id,{}).get("stars",0)==0
+	guide=hints.get(level.id,int(session.settings.help or teach_order)) if mode!="series" else 0
 	if immediate:drive()
+
+func special_order()->bool:
+	return special_orders and mode=="campaign" and level.id in ORDER_EVENTS
+
+# Keep the physics result and replay hash intact. Session progression, sound,
+# review, and best attempts must all see the same campaign score.
+func grade_order(shot:Dictionary)->Dictionary:
+	if not special_order() or shot.stars==0:return shot
+	var graded:=shot.duplicate()
+	graded.score=shot.score.duplicate()
+	var fulfilled:bool=ORDER_EVENTS[level.id] in shot.photos
+	match level.id:
+		"03":
+			if not fulfilled:
+				graded.stars=0
+				graded.reason="no_bounce"
+		"05":
+			graded.stars=3 if fulfilled else (2 if shot.parts[0][8]<3 else 1)
+		"07":
+			graded.stars=3 if fulfilled else mini(2,shot.stars)
+	graded.score[0]=graded.stars
+	return graded
 
 func goal_met()->bool:
 	return result.stars>0
@@ -95,7 +121,7 @@ func advance(pressed:bool)->void:
 func commit()->void:
 	if locked:return
 	locked=true
-	result=sim.result
+	result=grade_order(sim.result)
 	result.mode=mode
 	result.number=attempt_id
 	if mode=="campaign":hints[level.id]=guide
@@ -192,6 +218,19 @@ func end_series()->void:
 	backup={}
 
 func goal_bands(perfect:=false)->Array:
+	if special_order():
+		var event_bands:Array=Hints.PHOTO_WINDOWS[ORDER_EVENTS[level.id]]
+		if level.id=="03":
+			if perfect or guide==2:
+				var matches:=[]
+				for goal in Hints.WINDOWS[level.id][1]:
+					for band in event_bands:
+						var low:=maxi(goal[0],band[0])
+						var high:=mini(goal[1],band[1])
+						if low<=high:matches.append([low,high])
+				return matches
+			return event_bands
+		if perfect or guide>0:return event_bands
 	return Hints.WINDOWS[level.id][1 if perfect or guide==2 else 0]
 
 # Bands are widest first. A tie in wheel distance keeps the wider one.
