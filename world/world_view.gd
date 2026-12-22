@@ -14,6 +14,11 @@ var highlight_order:=false
 var skins:=[]
 var decor:={}
 var age:=0.0
+var aiming:=false
+var star:=Vector2.ZERO
+var picked_at:=-1.0
+var preview:=PackedVector2Array()
+var lined_up:=false
 var facts:={}
 var state:={}
 var time:=0.0
@@ -51,6 +56,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			for x in range(roundi(start),roundi(finish),12):
 				if interval.size()<3:pic("world/lane_mark",x,626,5,21,24,0.82)
 			for x in [start,finish]:pic("world/lane_mark",x,626,5,26,0,1.0)
+	if star!=Vector2.ZERO:star_path()
 	var center:=Ballistics.van(tick)
 	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
 	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,skins,reduced)
@@ -98,6 +104,22 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			pic("room/jamb_left",gate-4,r[1],10,2*(y-r[1]))
 	finish_effects()
 	end()
+
+func star_path()->void:
+	if aiming:
+		for i in range(3,preview.size()):
+			var dot:=preview[i]
+			pic("ui/heart_plate",dot.x,dot.y,11,11,0,.97).modulate=Color("ffd343") if lined_up else Color.WHITE
+	if picked_at<0:
+		var size:=64.0 if lined_up else 52.0
+		var tilt:=0.0 if reduced else 7*sin(time*4)
+		pic("ui/star",star.x,star.y,size,size,tilt)
+	elif elapsed-picked_at<.42 and not reduced:
+		var f:=(elapsed-picked_at)/.42
+		for j in 11:
+			var ray:=Vector2.from_angle(j*TAU/11)
+			var loc:=star+ray*sqrt(f)*103
+			pic("fx/glint",loc.x,loc.y,31,31,200*f,1-f)
 
 func order_markers()->void:
 	var points:=[]

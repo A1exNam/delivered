@@ -2,6 +2,7 @@ class_name GameFlow
 extends RefCounted
 
 signal attempt_started
+signal star_collected
 signal brake_applied
 signal impact(event:Array)
 signal result_committed(shot:Dictionary)
@@ -25,6 +26,11 @@ var previous:=[]
 var trace:=[]
 var guide:=0
 var hints:={}
+var preview:=PackedVector2Array()
+var preview_tick:=-1
+var preview_id:=""
+var star:=Vector2.ZERO
+var picked_at:=-1.0
 var locked:=false
 var event_index:=0
 var stack:=[]
@@ -51,12 +57,27 @@ func prepare(id:String,immediate:=false)->void:
 	page=0
 	trace=[]
 	previous=series.previous if mode=="series" else session.ghosts.get(id,[])
+	picked_at=-1.0
+	star=Coast.target(level) if on_tour() else Vector2.ZERO
 	var teach_order:bool=special_order() and session.best.get(id,{}).get("stars",0)==0
 	guide=hints.get(level.id,int(session.settings.help or teach_order)) if mode!="series" else 0
 	if immediate:drive()
 
+func on_tour()->bool:
+	return session.coast and mode=="campaign" and level.order<=50
+
+func predicted()->PackedVector2Array:
+	if preview_tick!=tick or preview_id!=level.id:
+		preview_tick=tick
+		preview_id=level.id
+		preview=Coast.arc(level,tick)
+	return preview
+
+func lined_up()->bool:
+	return absi(Coast.ideal(level.id)-tick)<=18 and Coast.touches(predicted(),star) and goal_bands().any(func(b):return tick>=b[0] and tick<=b[1])
+
 func special_order()->bool:
-	return special_orders and mode=="campaign" and level.id in ORDER_EVENTS
+	return (special_orders or on_tour()) and mode=="campaign" and level.id in ORDER_EVENTS
 
 # Keep the physics result and replay hash intact. Session progression, sound,
 # review, and best attempts must all see the same campaign score.
@@ -107,6 +128,9 @@ func advance(pressed:bool)->void:
 		"FLIGHT","SETTLE":
 			for i in 2:
 				sim.step()
+				if on_tour() and picked_at<0 and not sim.core.lost and Coast.point(sim).distance_squared_to(star)<=Coast.RADIUS*Coast.RADIUS:
+					picked_at=sim.t
+					star_collected.emit()
 				if sim.step_count%4==0:trace.append([sim.core.x,sim.core.y])
 				while event_index<sim.events.size():
 					impact.emit(sim.events[event_index])
@@ -135,8 +159,11 @@ func commit()->void:
 		series.accept(result,trace)
 		if series.finished and series.day>=0:session.record_daily(series.day,series.best(0))
 	else:
+		if on_tour() and result.stars>0 and picked_at>=0:
+			result.new_star=session.secure(level.id)
+			result.new_paint=result.new_star and session.stars.size() in Coast.MILESTONES
 		session.apply(result,attempt_id,trace)
-		if result.has("route_done"):route_finished.emit(level.route)
+		if result.has("route_done"):route_finished.emit(session.block(level))
 	phase="RESULT"
 	result_committed.emit(result)
 
@@ -159,7 +186,8 @@ func primary()->void:
 		push("MAP",0,1)
 
 func next_order()->String:
-	return "%02d"%(level.order+1) if level.order<50 else session.recommended
+	var slot:=int(session.number(level.id))
+	return session.address(slot+1) if slot<50 else session.recommended
 
 func push(screen:String,p:=0,category:=0)->void:
 	stack.append([phase,page,tab,selection])
@@ -180,7 +208,7 @@ func back()->void:
 func pause()->void:
 	if phase in ["DRIVE","FLIGHT","SETTLE","READY","RESULT"]:push("PAUSED")
 
-const SAVED_FIELDS:=["phase","level","result","sim","page","tab","mode","tick","previous","trace","guide"]
+const SAVED_FIELDS:=["star","picked_at","phase","level","result","sim","page","tab","mode","tick","previous","trace","guide"]
 
 func bookmark()->Dictionary:
 	var saved:={"stack":stack.duplicate()}
@@ -246,6 +274,10 @@ func closest_band(x:float,perfect:=false)->Array:
 
 func guide_ranges()->Array:
 	if mode=="series" or phase not in ["READY","DRIVE"]:return []
+	if on_tour() and guide==0:
+		if level.id=="01" and session.main_count==0:return [[128,163]]
+		if session.misses.get(level.id,0)==0:return []
+		return [goal_bands()[0]]
 	var learning:bool=level.id=="01" and session.best.get("01",{}).get("stars",0)==0
 	var edges_only:=level.id=="02" and guide==0
 	if guide==0 and not learning and not edges_only:return []

@@ -113,7 +113,30 @@ func check_locks()->void:
 	shoot(150)
 	require(f.session.recommended=="02" and not f.session.can_play("03"),"Replay preserves progression")
 
+func check_coast()->void:
+	f=GameFlow.new()
+	f.session.coast=true
+	f.prepare("01")
+	for slot in range(1,51):
+		var id:=f.level.id
+		var n:=Coast.ideal(id)
+		require(f.session.number(id)=="%02d"%slot and f.session.recommended==id,"Stop "+id)
+		require(f.star.x>290 and f.star.x<930 and f.star.y>95 and f.star.y<510,"Star location "+id+" "+str(f.star))
+		var r:=shoot(n)
+		require(r.stars>0 and r.get("new_star",false),"Star route "+id+" "+str(n))
+		require(f.session.stars.size()==slot,"Earn one star per address")
+		if slot<50:f.primary()
+	require(f.session.completed.size()==10 and f.session.unlocked.size()==14 and f.session.paint_job==8,"Tour rewards")
+	var restored:=SessionState.new()
+	restored.coast=true
+	f.session.equip(4)
+	restored.import_data(f.session.export_data())
+	require(restored.main_sum==f.session.main_sum and restored.main_count==50 and restored.stars.size()==50 and restored.equipped==[4],"Local progress")
+	require(not restored.secure("27"),"No duplicate")
+	f=GameFlow.new()
+
 func _init()->void:
+	check_coast()
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://reports/regression_cases.json"))
 	for z in data.cases:
 		if z.middle and z.reason.begins_with("F") or z.middle and z.reason.begins_with("R"):

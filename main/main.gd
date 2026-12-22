@@ -15,8 +15,14 @@ var last_capture:=""
 var clock:=0.0
 var age:=0.0
 var active:=false
+var drive_frames:=0
+var hold_launch:=false
 
 func _ready()->void:
+	if not game.special_orders:
+		game.session.coast=true
+		if get_tree().current_scene==self:game.session.load_local()
+		game.prepare(game.session.recommended)
 	add_child(input)
 	audio.settings=game.session.settings
 	add_child(audio)
@@ -25,6 +31,8 @@ func _ready()->void:
 	$Interface.add_child(hud)
 	game.attempt_started.connect(audio.drive)
 	game.brake_applied.connect(audio.brake)
+	game.star_collected.connect(func():audio.effect("rare",1.23,-10))
+	game.result_committed.connect(func(_shot:Dictionary):game.session.save_local())
 	game.impact.connect(audio.contact)
 	game.result_committed.connect(audio.finish)
 	get_window().focus_exited.connect(lose_focus)
@@ -86,11 +94,31 @@ func _physics_process(_dt:float)->void:
 	else:
 		if game.phase=="DRIVE":audio.engine(game.tick)
 		if game.phase=="RESULT" and game.goal_met() and not input.key_mode:field=false
-		game.advance(field)
+		if game.on_tour() and game.phase=="DRIVE":
+			drive_tour(field)
+		else:
+			game.advance(field)
 	if game.phase!=last_phase:
 		changed()
 
+# A short press starts the classic two-press control. Hold from READY
+# instead to aim continuously and fire on release. Menus clear the latch.
+func drive_tour(fire:bool)->void:
+	drive_frames+=1
+	if hold_launch and not input.held:
+		fire=fire or drive_frames>=16
+		hold_launch=false
+	if fire:
+		game.advance(true)
+		return
+	if drive_frames%2 and Coast.focus_time(game.level.id,game.tick):return
+	for step in Coast.pace(game.level,game.tick):
+		game.advance(false)
+		if game.phase!="DRIVE":break
+
 func changed()->void:
+	drive_frames=0
+	hold_launch=game.phase=="DRIVE" and last_phase in ["READY","RESULT"] and input.held
 	input.reset()
 	dirty=true
 	age=0
@@ -105,6 +133,7 @@ func changed()->void:
 func toggle(which:String)->void:
 	game.session.settings[which]=not game.session.settings[which]
 	if which=="help" and game.mode!="series":game.guide=int(game.session.settings.help)
+	game.session.save_local()
 	audio.sync()
 
 func dispatch(action:String)->void:
@@ -124,7 +153,7 @@ func dispatch(action:String)->void:
 			else:g.back()
 		"order":g.push("ORDER")
 		"settings":g.push("SETTINGS")
-		"routes":g.push("MAP",g.level.district if g.level.order<=50 else 0,int(g.level.order>50))
+		"routes":g.push("MAP",g.session.page_for(g.level),int(g.level.order>50))
 		"garage":g.push("GARAGE")
 		"challenge":
 			hud.duo=false
@@ -153,12 +182,14 @@ func menu_action(action:String)->void:
 		"map_resume":g.choose(ss.recommended)
 		"neighbors","main":
 			g.tab=int(action=="neighbors")
-			g.page=0 if g.tab==1 else g.level.district
+			g.page=0 if g.tab==1 else ss.page_for(g.level)
 		"equip":
 			ss.equip(g.page)
+			ss.save_local()
 			if g.page in [1,5]:audio.effect("horn_double" if g.page==1 else "horn_squeak")
 		"default":
 			ss.equipped=[]
+			ss.save_local()
 			audio.effect("horn")
 		"listen":audio.effect("horn_double" if g.page==1 else "horn_squeak")
 		"summary":
@@ -192,12 +223,19 @@ func refresh()->void:
 		world.decor=g.session.solved if g.mode!="series" else {}
 		world.reduced=g.session.settings.reduced
 		world.highlight_order=g.special_order()
+		world.star=g.star
+		world.picked_at=g.picked_at
+		world.paint_job=g.session.paint_job
+		world.aiming=g.phase=="DRIVE" and g.on_tour()
+		world.lined_up=world.aiming and g.lined_up()
+		if world.aiming:world.preview=g.predicted()
+		hud.release=hold_launch and drive_frames>=15
 		var n:=float(g.tick)
 		var time:=-1.0
 		var poses:=[]
 		var info:={}
 		var tail:=[]
-		if g.phase=="DRIVE":n+=alpha
+		if g.phase=="DRIVE" and not g.on_tour():n+=alpha
 		elif g.sim!=null:
 			info=g.result if not g.result.is_empty() else {"events":g.sim.events,"facts":g.sim.facts}
 			time=g.sim.t

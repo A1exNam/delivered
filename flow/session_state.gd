@@ -18,6 +18,89 @@ var reply_sum:=0
 var endings:={}
 var recommended:="01"
 
+var coast:=false
+var stars:={}
+var paint_job:=0
+var persistent:=false
+const FILE:="user://coast-v1.json"
+
+func address(slot:int)->String:
+	return Coast.STOPS[slot-1] if coast else "%02d"%slot
+
+func number(id:String)->String:
+	if not coast or id.begins_with("R"):return id
+	return "%02d"%(Coast.STOPS.find(id)+1)
+
+func block(s:LevelSpec)->int:
+	if s.order>50 or not coast:return s.route
+	return floori((int(number(s.id))-1)/5.0)
+
+func page_for(s:LevelSpec)->int:
+	if s.order>50:return 0
+	return block(s)>>1
+
+func route_name(index:int)->String:
+	return Coast.NAMES[index] if coast else Book.ROUTES[index]
+
+func paint_name()->String:
+	return Coast.PAINTS[paint_job-1] if paint_job else "Tangerine"
+
+func secure(id:String)->bool:
+	if stars.has(id):return false
+	stars[id]=true
+	paint_job=Coast.paint(stars.size())
+	return true
+
+# No shot bodies, cookies, remote calls or personal data. Only best scores,
+# unlocked side jobs, paint, preferences and equipment survive a restart.
+func export_data()->String:
+	var marks:={}
+	for id in best:
+		if best[id].stars>0:marks[id]=best[id].score
+	return JSON.stringify({"marks":marks,"stars":stars.keys(),"replies":replies,"settings":settings,"equipped":equipped})
+
+func import_data(data:String)->void:
+	var raw=JSON.parse_string(data)
+	if not raw is Dictionary or not raw.get("marks") is Dictionary:return
+	var prefs=raw.get("settings")
+	if prefs is Dictionary:
+		for k in settings:
+			if prefs.get(k) is bool:settings[k]=prefs[k]
+	var links=raw.get("replies")
+	if links is Dictionary:
+		for k in links:
+			if k in Book.LEVELS and k.begins_with("R") and links[k] is String and links[k] in Book.LEVELS:replies[k]=links[k]
+	var medals=raw.get("stars")
+	var ids:=Coast.STOPS.duplicate()
+	for j in range(1,11):ids.append("R%02d"%j)
+	for id in ids:
+		var points=raw.marks.get(id)
+		if not can_play(id) or not points is Array or points.size()!=4:continue
+		if not points.all(func(n):return (n is float or n is int) and is_finite(n) and absf(n)<100000):continue
+		if points[0] not in [1.0,2.0,3.0]:continue
+		var mark:={"id":id,"stars":int(points[0]),"score":points,"invalid":false,"reply":""}
+		apply(mark,last_id+1,[])
+		if medals is Array and id in medals and not id.begins_with("R"):secure(id)
+	last_id=-1
+	var items=raw.get("equipped")
+	if items is Array:
+		for i in items:
+			if (i is float or i is int) and i>=0 and i<14:equip(int(i))
+
+func load_local()->void:
+	persistent=OS.is_userfs_persistent()
+	if persistent and FileAccess.file_exists(FILE):
+		import_data(FileAccess.get_file_as_string(FILE))
+
+func save_local()->void:
+	if not persistent:return
+	var output:=FileAccess.open(FILE,FileAccess.WRITE)
+	if output==null:
+		persistent=false
+		return
+	output.store_string(export_data())
+	output.close()
+
 func can_play(id:String)->bool:
 	if id not in Book.LEVELS:return false
 	if id.begins_with("R"):return id in replies
@@ -73,11 +156,12 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 	var before:=unlocked.size()
 	for i in 4:
 		if main_count>=(i+1)*10:unlocked[10+i]=true
-	if s.order<=50 and not completed.has(s.route) and route_progress(s.route)==5:
-		completed[s.route]=true
-		unlocked[s.route]=true
+	var route_index:=block(s)
+	if s.order<=50 and not completed.has(route_index) and route_progress(route_index)==5:
+		completed[route_index]=true
+		unlocked[route_index]=true
 		r.route_done=true
-		var target:="R%02d"%(s.route+1)
+		var target:="R%02d"%(route_index+1)
 		if not replies.has(target):replies[target]=""
 	r.reward=unlocked.size()>before
 	r.ending=""
@@ -87,15 +171,15 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 			r.ending=condition[1]
 	recommended="01"
 	for k in range(1,51):
-		if best.get("%02d"%k,{}).get("stars",0)<1:
-			recommended="%02d"%k
+		if best.get(address(k),{}).get("stars",0)<1:
+			recommended=address(k)
 			break
 	return true
 
 func route_progress(route:int)->int:
 	var total:=0
 	for i in range(1+5*route,6+5*route):
-		if best.get("%02d"%i,{}).get("stars",0)>0:total+=1
+		if best.get(address(i),{}).get("stars",0)>0:total+=1
 	return total
 
 func record_daily(day:int,r:Dictionary)->void:

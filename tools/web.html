@@ -24,12 +24,12 @@ const config = $GODOT_CONFIG;
 const canvas = document.getElementById("canvas");
 const message = document.getElementById("message");
 const progress = message.firstElementChild;
-config.persistentPaths = [];
+config.persistentPaths = ["/userfs"];
 config.canvas = canvas;
 const engine = new Engine(config);
 canvas.addEventListener("webglcontextlost", event => {
     event.preventDefault();
-    message.textContent = "Graphics paused. If the picture stays blank, reload to restart. This will reset progress.";
+    message.textContent = "Graphics paused. If the picture stays blank, reload to restart.";
     canvas.blur();
 });
 canvas.addEventListener("webglcontextrestored", () => {message.textContent = ""});

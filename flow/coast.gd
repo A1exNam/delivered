@@ -1,0 +1,62 @@
+class_name Coast
+extends RefCounted
+
+# Public numbers are stops on the journey. Physics, replays and challenges use
+# stable level IDs. Each stop has one optional gold star, never a gate.
+const STOPS:=[
+	"01","27","42","35","05", "36","07","20","23","03",
+	"11","31","08","16","30", "38","02","19","41","24",
+	"26","09","21","13","47", "04","37","25","18","12",
+	"28","06","32","15","43", "33","22","10","14","46",
+	"17","39","34","44","29", "45","48","40","49","50"]
+const NAMES:=["Postcard Bay","Market Street","Marina Club","Golden Mile","Sunset Strip",
+	"Rooftop Gardens","Boardwalk","The Heights","Night Market","Grand Tour"]
+# Aim *through* the trampoline, lift etc., even where a direct shot works too.
+const TRICK:={"27":96,"42":136,"35":81,"05":132,"07":183,"20":91,"03":107,"30":125,"47":108,
+	"24":121,"21":116,"18":86,"32":111,"15":97,"34":101,"40":92,"49":193,"48":75}
+const RADIUS:=24.0
+const MILESTONES:=[1,3,6,10,15,25,35,50]
+const PAINTS:=["Sunbeam","Seafoam","Berry","Lemon","Lagoon","Violet","Midnight","Aurora"]
+const COLORS:=["ff7344","ffb324","17baaa","ee4775","ffd53c","158fc4","9658df","343462","fe4391"]
+
+static func ideal(id:String)->int:
+	var band:Array=Hints.WINDOWS[id][1][0]
+	return TRICK.get(id,(band[0]+band[1])>>1)
+
+static func point(model:ShotSim)->Vector2:
+	return Vector2(model.core.x,model.core.y)
+
+# Same integrator as play, including gusts and early collisions. A fixed
+# number of samples costs at most 72 substeps per changed launch position.
+static func arc(spec:LevelSpec,tick:int)->PackedVector2Array:
+	var model:=ShotSim.new(spec,tick)
+	var path:=PackedVector2Array([point(model)])
+	for i in 12:
+		for step in 6:
+			model.step()
+		path.append(point(model))
+		if not model.result.is_empty():break
+	return path
+
+static func target(spec:LevelSpec)->Vector2:
+	var path:=arc(spec,ideal(spec.id))
+	return path[8]
+
+static func touches(path:PackedVector2Array,star:Vector2)->bool:
+	for p in path:
+		if p.distance_squared_to(star)<=RADIUS*RADIUS:return true
+	return false
+
+# Get to the interesting part faster. Approach each launch window at normal
+# speed (half speed near narrow tricks). Keep every winning tick reachable.
+static func pace(spec:LevelSpec,tick:int)->int:
+	var low:=spec.max_brake_tick
+	for b in Hints.WINDOWS[spec.id][0]:low=mini(low,b[0])
+	if tick<low-20:return 2+STOPS.find(spec.id)%3
+	return 1
+
+static func focus_time(id:String,tick:int)->bool:
+	return id in TRICK and absi(tick-ideal(id))<=11
+
+static func paint(total:int)->int:
+	return MILESTONES.filter(func(bound):return total>=bound).size()

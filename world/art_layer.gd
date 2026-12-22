@@ -10,6 +10,7 @@ var next:=0
 var written:=0
 var group:=Transform2D.IDENTITY
 var order:=0
+var paint_job:=0
 
 func begin() -> void:
 	next=0
@@ -215,7 +216,7 @@ func van(center:float, clock:float, braking:float, moving:bool, cosmetics:Array,
 			if braking<.4 and not small_motion:pic("fx/puff",center+x-22-70*braking,596-30*braking,44,25,0,1-braking*2.5)
 	var tilt:=deg_to_rad(5*dip-(1.4 if moving else 0.0))
 	group=Transform2D(tilt,Vector2(center,589+roll-74*sin(tilt)))
-	pic("van/truck_body",0,-48,236,118)
+	pic("van/truck_body",0,-48,236,118).modulate=Color(Coast.COLORS[paint_job])
 	for k in cosmetics:
 		if k in [4,8]:pic("van/"+("wrap_stripe" if k==4 else "wrap_checker"),0,-48,236,118)
 		if k in [0,2,7]:pic("van/"+{0:"decal_heart",2:"decal_pizza",7:"decal_balloons"}[k],-9,-56,46,46)
