@@ -46,6 +46,21 @@ def coverage(windows):
         print("common", k, intervals(set.intersection(*windows[:k])))
 
 
+def order_stamps(shot):
+    """Apply the campaign B rubric to a physical sweep row, without running Godot."""
+    address, _, stamps, _, _, events = shot[:6]
+    if not stamps:
+        return 0
+    if address == "03":
+        return stamps if "F03" in events else 0
+    if address == "05":
+        top_units = shot[10][0][8]
+        return 3 if "F04" in events else (2 if top_units < 3 else 1)
+    if address == "07":
+        return 3 if "F06" in events else min(2, stamps)
+    return stamps
+
+
 def analyze(path):
     with (gzip.open if path.suffix == ".gz" else open)(path, "rt", encoding="utf-8") as source:
         rows = [json.loads(line) for line in source]
@@ -60,6 +75,7 @@ def analyze(path):
         shots = [book[i, n] for n in TICKS]
         data.append(dict(id=i, title=level["title"], cargo=level["cargo"],
                          stars="".join(str(s[2]) for s in shots),
+                         orders="".join(str(order_stamps(s)) for s in shots),
                          paths="".join(s[4][0] for s in shots),
                          events={n: s[5][0] for n, s in enumerate(shots) if s[5]}))
     for goal in (1, 2, 3):
@@ -92,6 +108,12 @@ def analyze(path):
         d = next(d for d in data if f in d["events"].values())
         ticks = [n for n, event in d["events"].items() if event == f]
         print(d["id"], f, intervals(ticks), Counter(d["stars"][n] for n in ticks))
+    print("Campaign B, changed results per order")
+    for row in data:
+        if row["stars"] != row["orders"]:
+            print(row["id"], sum(x != y for x, y in zip(row["stars"], row["orders"])),
+                  "B", Counter(row["orders"]))
+    coverage([{n for n in TICKS if d["orders"][n] != "0"} for d in data])
     return data
 
 

@@ -20,7 +20,7 @@ button:hover,button[aria-pressed=true]{background:#183539;color:white}button:foc
 .legend{margin:.8em 0;gap:12px;font-size:13px}.legend span:before{content:"";background:var(--swatch);display:inline-block;width:15px;height:11px;margin-right:5px}
 .row{display:grid;grid-template-columns:212px 1fr 48px;align-items:center;gap:8px;height:27px}
 .row:nth-child(5n+1){margin-top:9px;border-top:1px solid #aebdb8;padding-top:3px;height:30px}
-.row.active{font-weight:800}.row.active .name{color:#086a61;text-decoration:underline}
+.row.active{font-weight:800}.row.active .name{color:white;text-decoration:underline}
 .name{text-align:left;border:0;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:1px 0;font-weight:inherit}
 .name:hover,.row.active .name:hover{color:#fff}
 .track{position:relative;height:17px;cursor:crosshair}
@@ -36,12 +36,16 @@ small,footer{font-size:13px;color:#4c6163}footer{margin-top:2em}
 <main>
 <header><b class="brand">DELIVERED!</b><span>РАЗБОР ИГРЫ &nbsp; / &nbsp; 01—50</span></header>
 <h1>Один бросок на&nbsp;50&nbsp;уровней</h1>
-<p>Попробуйте пройти как можно дальше, ни разу не меняя момент торможения. Передвиньте ползунок, затем проверьте, где тот же бросок принесёт все три штампа.</p>
+<p>Выберите 2,55 с и переключите кампанию с A на B. Затем проверьте, сколько штампов дают за один и тот же бросок на трёх этажах.</p>
 <section class="controls">
 <div class="flex"><strong><label for="brake">Тормоз через </label><output id="seconds"></output></strong>
 <button data-tick="150">2,50 с</button><button data-tick="153">2,55 с</button>
 <select id="spread" aria-label="Погрешность торможения"><option value="0">Точно</option><option value="6">± 0,10 с</option><option value="12">± 0,20 с</option></select></div>
 <input id="brake" type="range" min="0" max="198" value="150" step="1">
+<div class="flex" role="group" aria-label="Версия кампании">
+<button id="control" aria-pressed="true">A · Обычные заказы</button>
+<button id="variant" aria-pressed="false">B · Особые заказы</button>
+</div>
 <div class="stats" aria-live="polite"><div><b id="prefix"></b>подряд с №01</div><div><b id="won"></b>доставлено из 50</div><div><b id="all"></b>с тремя штампами</div></div>
 </section>
 <p id="status"></p>
@@ -50,9 +54,10 @@ small,footer{font-size:13px;color:#4c6163}footer{margin-top:2em}
 <button data-level="3" data-tick="112">№03 · Отскок</button><button data-level="5" data-tick="132">№05 · Три этажа</button><button data-level="7" data-tick="183">№07 · Блюдце</button><button data-level="20" data-tick="88">№20 · Лифт</button>
 </div>
 <small>Время от 0 до 3,30 с. Нажмите на номер или полосу. Красная черта показывает ваш выбор.</small>
-<div class="legend"><span style="--swatch:#d6dedb">Промах</span><span style="--swatch:#78babc">1 · Доставка</span><span style="--swatch:#076b60">2 · Целый груз</span><span style="--swatch:#ebae3c">3 · Точно в цель</span></div>
+<div class="legend"><span style="--swatch:#d6dedb">Промах</span><span style="--swatch:#78babc">1 штамп</span><span style="--swatch:#076b60">2 штампа</span><span style="--swatch:#ebae3c">3 штампа</span></div>
 <div id="chart"></div>
 <h2>Как читать результат</h2>
+<p>В B на №03 нужен отскок от навеса. На №05 три штампа приносят порции на каждом этаже, на №07 — отдельная ловля последнего стакана. После кафе с №04 по №41 по-прежнему можно доставлять грузы на одном такте. Попробуйте изменить время ради высшего результата.</p>
 <p>Справа указаны штампы за точный бросок. При точном торможении считается исход в выбранный момент. С погрешностью учитываются только уровни, на которых <strong>каждый</strong> момент внутри рамки даёт соответствующий результат. Рамка обрезается на границах возможного ввода. В карточке всегда показан исход по центру.</p>
 <p>Общее число доставок предполагает доступ ко всем уровням. В кампании продвижение остановится на первом промахе. Здесь нет данных живых игроков и нет прогноза удержания.</p>
 <footer>DELIVERED! • Godot 4.8 • 50 основных уровней × 199 моментов торможения • Шаг 1/60 с. Данные из reports/sweep/forward.jsonl.gz, без попыток с пропущенным нажатием. Страница работает автономно.</footer>
@@ -69,7 +74,7 @@ F08:"Телевизор повреждён.",F09:"Дверца осталась 
 F12:"Груз задержал зонт.",F13:"Птенец вылупился до входа в окно.",F14:"Утки попали в воду у соседей.",
 F15:"Диван застрял.",F16:"Три ноты подряд при касаниях.",F17:"Осталась одна связка.",F18:"Посадка вслед за автобусом.",
 F19:"Последний стакан прилетел с опозданием.",F20:"Прямая посадка на движущийся поднос."};
-let chosen=2;
+let chosen=2,mode="stars";
 function pct(n){return (100*n/199)+"%"}
 function pick(n,i){brake.value=n;chosen=i;update()}
 const rows=levels.map((d,i)=>{
@@ -77,15 +82,36 @@ const rows=levels.map((d,i)=>{
  row.className="row";name.className="name";track.className="track";val.className="val";
  name.textContent="№"+d.id;const text=document.createElement("span");text.textContent="  "+d.title;name.append(text);
  name.title=d.title;name.setAttribute("aria-label","Уровень "+d.id+" "+d.title);name.onclick=()=>pick(brake.value,i);
- let stops=[],a=0;
- for(let n=1;n<=199;n++)if(d.stars[n]!==d.stars[a]){stops.push(colors[d.stars[a]]+" "+pct(a)+" "+pct(n));a=n}
- track.style.background="linear-gradient(to right,"+stops.join(",")+")";
  track.onclick=e=>pick(Math.min(198,Math.floor(199*e.offsetX/track.clientWidth)),i);
- row.append(name,track,val);chart.append(row);return {row,val,name}
+ row.append(name,track,val);chart.append(row);return {row,val,name,track}
 });
+function campaign(key){
+ mode=key;
+ $("control").setAttribute("aria-pressed",key==="stars");
+ $("variant").setAttribute("aria-pressed",key==="orders");
+ rows.forEach(({track},i)=>{
+  const values=levels[i][key],stops=[];
+  for(let start=0,n=1;n<=199;n++){
+   if(values[n]!==values[start]){
+    stops.push(colors[values[start]]+" "+pct(start)+" "+pct(n));
+    start=n;
+   }
+  }
+  track.style.background="linear-gradient(to right,"+stops.join(",")+")";
+ });
+ update();
+}
+function detail(d,n){
+ if(mode==="orders"){
+  if(d.id==="03" && d.stars[n]!=="0" && d.orders[n]==="0")return "Торт в квартире, но пролетел мимо козырька. Для перехода на №04 нужен отскок.";
+  if(d.id==="05")return ["Верхний ярус не доставлен.","Доставлен целый торт. Попробуйте разделить его.","Торт разделён. Осталось попасть на все три тарелки.","Три яруса на трёх этажах. Выполнены все условия."][d.orders[n]];
+  if(d.id==="07" && d.orders[n]==="2")return "Кофе доставлен. Последний стакан можно поймать отдельно на блюдце.";
+ }
+ return eventText[d.events[n]]||["Груз не доставлен по адресу.","Доставлена отмеченная часть груза.","Груз цел. Осталось попасть точно в цель.","Выполнены все три условия."][d[mode][n]];
+}
 function update(){
  const n=Number(brake.value),spread=Number($("spread").value),lo=Math.max(0,n-spread),hi=Math.min(198,n+spread);
- const scores=levels.map(d=>Math.min(...d.stars.slice(lo,hi+1).split("").map(Number)));
+ const scores=levels.map(d=>Math.min(...d[mode].slice(lo,hi+1).split("").map(Number)));
  const miss=scores.indexOf(0);
  chart.style.setProperty("--tick",pct(n+.5));chart.style.setProperty("--lo",pct(lo));chart.style.setProperty("--spread",pct(hi+1-lo));
  $("seconds").textContent=(n/60).toFixed(2).replace(".",",")+" с · такт "+n;
@@ -93,13 +119,16 @@ function update(){
  $("status").textContent=(miss<0?"Без промахов.":(spread?"Первый возможный промах":"Первый промах")+" на №"+levels[miss].id+" · "+levels[miss].title+".")+(spread?" Считаем гарантированные результаты для всего диапазона.":"");
  rows.forEach(({row,val,name},i)=>{
   row.classList.toggle("active",chosen===i);name.setAttribute("aria-pressed",i===chosen);
-  val.textContent=levels[i].stars[n]+"/3";val.classList.toggle("miss",levels[i].stars[n]==="0")
+  val.textContent=levels[i][mode][n]+"/3";val.classList.toggle("miss",levels[i][mode][n]==="0")
  });
- const d=levels[chosen];$("level").textContent="№"+d.id+" · "+d.title+" · "+d.stars[n]+"/3";
+ const d=levels[chosen];$("level").textContent="№"+d.id+" · "+d.title+" · "+d[mode][n]+"/3";
  $("path").textContent={d:"Без отскока и лифта",b:"Отскок",l:"Лифт"}[d.paths[n]];
- $("detail").textContent=eventText[d.events[n]]||["Груз не доставлен по адресу.","Доставлена отмеченная часть груза.","Груз цел. Осталось попасть точно в цель.","Выполнены все три условия."][d.stars[n]];
+ $("detail").textContent=detail(d,n);
+ if(d.stars[n]!==d.orders[n])$("detail").textContent+="   A — "+d.stars[n]+"/3, B — "+d.orders[n]+"/3.";
 }
+$("control").onclick=()=>campaign("stars");
+$("variant").onclick=()=>campaign("orders");
 brake.oninput=update;$("spread").onchange=update;
-document.querySelectorAll("[data-tick]").forEach(b=>b.onclick=()=>pick(b.dataset.tick,b.dataset.level?Number(b.dataset.level)-1:chosen));update();
+document.querySelectorAll("[data-tick]").forEach(b=>b.onclick=()=>pick(b.dataset.tick,b.dataset.level?Number(b.dataset.level)-1:chosen));campaign("stars");
 </script>
 </html>
