@@ -3,6 +3,7 @@ extends RefCounted
 
 signal attempt_started
 signal star_collected
+signal rescued
 signal brake_applied
 signal impact(event:Array)
 signal result_committed(shot:Dictionary)
@@ -31,6 +32,9 @@ var preview_tick:=-1
 var preview_id:=""
 var star:=Vector2.ZERO
 var picked_at:=-1.0
+var impulse:=0
+var armed:=false
+var kick:=Vector2.ZERO
 var locked:=false
 var event_index:=0
 var stack:=[]
@@ -57,6 +61,9 @@ func prepare(id:String,immediate:=false)->void:
 	page=0
 	trace=[]
 	previous=series.previous if mode=="series" else session.ghosts.get(id,[])
+	impulse=0
+	armed=false
+	kick=Vector2.ZERO
 	picked_at=-1.0
 	star=Coast.target(level) if on_tour() else Vector2.ZERO
 	var teach_order:bool=special_order() and session.best.get(id,{}).get("stars",0)==0
@@ -112,6 +119,9 @@ func drive()->void:
 	phase="DRIVE"
 	attempt_started.emit()
 
+func can_rescue()->bool:
+	return phase=="FLIGHT" and impulse!=0 and sim.step_count<AirMail.FIRE
+
 func advance(pressed:bool)->void:
 	match phase:
 		"READY":
@@ -122,11 +132,18 @@ func advance(pressed:bool)->void:
 				phase="FLIGHT"
 				if pressed:
 					trace=[[sim.core.x,sim.core.y]]
+					if on_tour():impulse=AirMail.power(level.id,tick)
 					brake_applied.emit()
 				else:commit()
 			else:tick+=1
 		"FLIGHT","SETTLE":
-			for i in 2:
+			if can_rescue() and pressed:armed=true
+			var slow:=can_rescue() and not armed and sim.step_count>=AirMail.START
+			for i in 1 if slow else 2:
+				if armed and sim.step_count==AirMail.FIRE:
+					kick=Coast.point(sim)
+					AirMail.launch(sim,impulse)
+					rescued.emit()
 				sim.step()
 				if on_tour() and picked_at<0 and not sim.core.lost and Coast.point(sim).distance_squared_to(star)<=Coast.RADIUS*Coast.RADIUS:
 					picked_at=sim.t
@@ -208,7 +225,7 @@ func back()->void:
 func pause()->void:
 	if phase in ["DRIVE","FLIGHT","SETTLE","READY","RESULT"]:push("PAUSED")
 
-const SAVED_FIELDS:=["star","picked_at","phase","level","result","sim","page","tab","mode","tick","previous","trace","guide"]
+const SAVED_FIELDS:=["impulse","armed","kick","star","picked_at","phase","level","result","sim","page","tab","mode","tick","previous","trace","guide"]
 
 func bookmark()->Dictionary:
 	var saved:={"stack":stack.duplicate()}

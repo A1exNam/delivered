@@ -54,6 +54,8 @@ static func touches(path:PackedVector2Array,star:Vector2)->bool:
 static func pace(spec:LevelSpec,tick:int)->int:
 	var low:=spec.max_brake_tick
 	for b in Hints.WINDOWS[spec.id][0]:low=mini(low,b[0])
+	if spec.id=="42":return 1
+	if spec.id=="27" and tick<low-20:return 2
 	if tick<low-20:return 2+STOPS.find(spec.id)%3
 	return 1
 

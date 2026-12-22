@@ -113,7 +113,25 @@ func check_locks()->void:
 	shoot(150)
 	require(f.session.recommended=="02" and not f.session.can_play("03"),"Replay preserves progression")
 
+func check_tempo()->void:
+	var common:=[]
+	for slot in range(3):
+		var id:String=Coast.STOPS[slot]
+		var level:LevelSpec=Book.LEVELS[id]
+		var n:=0
+		var choices:=[]
+		for frame in range(1,260):
+			if n>=199:break
+			for band in Hints.WINDOWS[id][0]:
+				if n>=band[0] and n<=band[1]:choices.append(frame)
+			if frame%2 and Coast.focus_time(id,n):continue
+			n+=Coast.pace(level,n)
+		require(not choices.is_empty(),"Reachable "+id)
+		common=choices if slot==0 else common.filter(func(i):return i in choices)
+	require(common.is_empty(),"First three deliveries need different timing")
+
 func check_coast()->void:
+	check_tempo()
 	f=GameFlow.new()
 	f.session.coast=true
 	f.prepare("01")

@@ -48,7 +48,7 @@ func paint_name()->String:
 func secure(id:String)->bool:
 	if stars.has(id):return false
 	stars[id]=true
-	paint_job=Coast.paint(stars.size())
+	if stars.size() in Coast.MILESTONES:paint_job=Coast.paint(stars.size())
 	return true
 
 # No shot bodies, cookies, remote calls or personal data. Only best scores,
@@ -57,7 +57,7 @@ func export_data()->String:
 	var marks:={}
 	for id in best:
 		if best[id].stars>0:marks[id]=best[id].score
-	return JSON.stringify({"marks":marks,"stars":stars.keys(),"replies":replies,"settings":settings,"equipped":equipped})
+	return JSON.stringify({"marks":marks,"stars":stars.keys(),"replies":replies,"settings":settings,"equipped":equipped,"paint":paint_job})
 
 func import_data(data:String)->void:
 	var raw=JSON.parse_string(data)
@@ -82,6 +82,8 @@ func import_data(data:String)->void:
 		apply(mark,last_id+1,[])
 		if medals is Array and id in medals and not id.begins_with("R"):secure(id)
 	last_id=-1
+	var shade=raw.get("paint")
+	if (shade is float or shade is int) and shade>=0 and shade<=Coast.paint(stars.size()):paint_job=int(shade)
 	var items=raw.get("equipped")
 	if items is Array:
 		for i in items:

@@ -14,6 +14,8 @@ var highlight_order:=false
 var skins:=[]
 var decor:={}
 var age:=0.0
+var kick:=Vector2.ZERO
+var celebrating:=false
 var aiming:=false
 var star:=Vector2.ZERO
 var picked_at:=-1.0
@@ -249,6 +251,8 @@ func furnish(k:int,top:float,h:float)->void:
 func people(who:String,x:float,y:float,extent:float,expression:String,bottom:float)->void:
 	var file:="people/"+who+"/"
 	var lean:=0.0 if reduced else 2.5*sin(2*time+x)
+	if celebrating and not reduced and expression=="joy":
+		y-=18*maxf(0,sin(age*14))*maxf(0,1-age*1.25)
 	var shoulders:=y+extent*.32
 	var torso:=maxf(extent*.52,bottom-shoulders)
 	pic(file+"body",x,shoulders+torso*.5,extent,torso)
@@ -507,8 +511,16 @@ func fixture(f:Array)->void:
 		"canopy":pic("mech/awning",x+w/2,y+10,w,19)
 		_:pic("mech/lip",x+w/2,y,w,12)
 
+const STREAMERS:=["ff384e","ffca15","36f6e1","fffbed","fd7aa9","76f77d"]
+
 func finish_effects()->void:
 	if reduced:return
+	var dt_kick:=elapsed-AirMail.FIRE/120.0
+	if kick!=Vector2.ZERO and dt_kick>=0 and dt_kick<.4:
+		var size:=114+dt_kick*462
+		pic("coast/burst",kick.x,kick.y,size,size,-dt_kick*75,1-dt_kick*2.5)
+	if celebrating and age<1.25:
+		celebrate()
 	for ev in state.get("events",[]):
 		var dt:float=elapsed-ev[0]
 		if dt<0 or dt>.38:continue
@@ -526,3 +538,21 @@ func finish_effects()->void:
 		for j in 5:
 			var a:float=j*.85+1
 			pic(key,ev[2]+sin(a)*(34+dt*152),ev[3]+cos(a)*44-dt*136+302*dt*dt,14,14,dt*230,1-dt*2.6)
+
+func celebrate()->void:
+	var n:=int(state.stars)
+	var alpha:=clampf((1.25-age)*2.9,0,1)
+	for j in 12+n*11:
+		var side:=1 if j%2 else -1
+		var vx:=side*(16+posmod(37*j,278))
+		var vy:=-196-posmod(j*97,307)
+		var x:=gate+100.0+side*81+vx*age
+		var y:=s.floor_y-16+vy*age+446*age*age
+		var shape:=pic("fx/confetti",x,y,6+6*absf(cos(age*16+j)),17,j*17+side*age*368)
+		shape.modulate=Color(STREAMERS[j%STREAMERS.size()],alpha)
+	if n==3 or state.get("new_star",false):
+		for i in 6:
+			var a:=float(i)*TAU/6
+			var d:=54+58*sqrt(age)
+			var r:=27+sin(i+age*18)*9
+			pic("fx/glint",gate+108+cos(a)*d,s.floor_y-68+sin(a)*d,r,r,age*134,alpha)

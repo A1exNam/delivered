@@ -52,6 +52,14 @@ func street()->void:
 	match flow.phase:
 		"READY":ready_street()
 		"DRIVE":drive_prompt()
+		"FLIGHT":
+			if flow.can_rescue():
+				var pct:=1.0-float(flow.sim.step_count)/AirMail.FIRE
+				var caption:="Tap to save!" if router.touch else "Press to save!"
+				if flow.armed:caption="Boost!"
+				paper(260,129,413,108,"button_primary" if not flow.armed else "receipt")
+				text_at(caption,260,113,380,44,not flow.armed,true)
+				pic("world/lane_mark",81+179*pct,150,358*pct,9).modulate=Color("ffda43")
 		"RESULT":result_strip()
 
 func headline(value:String,x:float,y:float,width:float,fs:int,fill:Color,tilt:=0.0)->Label:
@@ -173,7 +181,8 @@ func result_strip()->void:
 	paper(525,75,96,58,"button_primary")
 	text_at("%d/5"%review[1],525,72,88,34,true,true)
 	var note:String="“"+review[0]+"”"
-	if r.get("new_paint",false):note=flow.session.paint_name()+" van unlocked!"
+	if r.get("new_paint",false):note=flow.session.paint_name()+" paint unlocked!"
+	elif flow.armed and won:note="Saved in midair!"
 	elif r.reason=="no_bounce":note=English.HIT_AWNING
 	elif not won and not series:note=brake_advice()
 	elif flow.special_order() and r.id=="05" and r.stars==3:note=English.THREE_FLOORS
@@ -204,7 +213,14 @@ func result_strip()->void:
 		text_at("Next  #"+flow.session.number(item.id),162,611,230,32,true,true)
 		text_at(item.title,162,648,222,21,true)
 		if flow.on_tour():
-			star_count(489,657)
+			var current:=flow.session.stars.size()
+			var unlocked:=Coast.paint(current)
+			var hint:="All stars!"
+			if unlocked<Coast.MILESTONES.size():
+				hint="%d/%d    %s paint"%[current,Coast.MILESTONES[unlocked],Coast.PAINTS[unlocked]]
+			paper(567,660,345,66)
+			pic("ui/star",435,656,47,47,-9,1.0 if flow.picked_at>=0 else .48)
+			text_at(hint,593,657,252,25,false,true)
 		paper(324,628,65,66)
 		cargo_icon(item.cargo,324,626,48)
 	else:
@@ -323,7 +339,9 @@ func garage()->void:
 	if index in ss.unlocked:btn("equip",629,596,241,78,true)
 	elif index not in [1,5]:text_at("%d / 14"%(index+1),640,596,191,26)
 	if index in [1,5]:btn("listen",886,596,216)
-	text_at(storage_note(),640,673,744,23)
+	if ss.coast and not ss.stars.is_empty():
+		btn("paint",640,674,541,68,false,"Change paint   •   "+ss.paint_name(),"",25)
+	else:text_at(storage_note(),640,673,744,23)
 
 func finale()->void:
 	var ss:=flow.session

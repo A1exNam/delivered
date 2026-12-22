@@ -31,6 +31,7 @@ func _ready()->void:
 	$Interface.add_child(hud)
 	game.attempt_started.connect(audio.drive)
 	game.brake_applied.connect(audio.brake)
+	game.rescued.connect(func():audio.effect("spring",1.15,-10))
 	game.star_collected.connect(func():audio.effect("rare",1.23,-10))
 	game.result_committed.connect(func(_shot:Dictionary):game.session.save_local())
 	game.impact.connect(audio.contact)
@@ -187,8 +188,12 @@ func menu_action(action:String)->void:
 			ss.equip(g.page)
 			ss.save_local()
 			if g.page in [1,5]:audio.effect("horn_double" if g.page==1 else "horn_squeak")
+		"paint":
+			ss.paint_job=(ss.paint_job+1)%(Coast.paint(ss.stars.size())+1)
+			ss.save_local()
 		"default":
 			ss.equipped=[]
+			ss.paint_job=0
 			ss.save_local()
 			audio.effect("horn")
 		"listen":audio.effect("horn_double" if g.page==1 else "horn_squeak")
@@ -225,6 +230,9 @@ func refresh()->void:
 		world.highlight_order=g.special_order()
 		world.star=g.star
 		world.picked_at=g.picked_at
+		world.age=age
+		world.kick=g.kick
+		world.celebrating=g.phase=="RESULT" and g.goal_met()
 		world.paint_job=g.session.paint_job
 		world.aiming=g.phase=="DRIVE" and g.on_tour()
 		world.lined_up=world.aiming and g.lined_up()
@@ -243,7 +251,7 @@ func refresh()->void:
 			if g.phase!="RESULT":tail=g.trace
 		var ghost:Array=g.previous if g.session.settings.ghost and g.phase!="RESULT" else []
 		world.paint(g.level,n,time,poses,info,clock,ghost,g.guide_ranges(),tail)
-	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase in ["DRIVE"] or (g.phase=="RESULT" and age<.4):
+	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or (g.phase=="FLIGHT" and g.impulse!=0 and g.sim.step_count<65) or (g.phase=="RESULT" and age<.4):
 		hud.clock=clock
 		hud.result_age=age
 		hud.render()
