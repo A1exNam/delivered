@@ -107,6 +107,10 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			pic("mech/gate",gate+6,top+h*.5 if s.shutter[3] else y-h*.5,19,maxf(h,1))
 		if poses.size()>0 and poses[0][6]==k and poses[0][1]-poses[0][3]*.5>=gate:
 			pic("room/jamb_left",gate+WINDOW_LEFT-4,r[1],10,2*(y-r[1]))
+	if not s.bus.is_empty():
+		# Wheel arches sit in front of the lower deck.
+		for x in [gate+sign_offset(s)+2,gate+WINDOW_LEFT+WINDOW_WIDTH-39]:
+			pic("mech/bus_wheel",x,569,87,87,rad_to_deg(gate/43))
 	finish_effects()
 	end()
 
@@ -182,7 +186,7 @@ func building()->void:
 		pic(path+"facade",middle,(roof+600)*.5,right-left,600-roof)
 		var height:=minf(62,eaves-4)
 		pic(path+"roof",middle,eaves-height*.5,right-left+32,height)
-		if s.rooms.size()==1:
+		if s.rooms.size()==1 and sill_y(s.rooms[0])<491:
 			for x in [left+64,right-62]:
 				pic("coast/pot",x,547,79,94)
 			pic("coast/flowers",left+182,554,209,83)
@@ -190,7 +194,6 @@ func building()->void:
 			pic("coast/flowers",left+42,eaves+4,119,46)
 	else:
 		pic("mech/bus_body",middle,(roof+580)*.5,right-left,580-roof)
-		for x in [left+66,right-67]:pic("mech/bus_wheel",x,569,87,87,rad_to_deg(gate/43))
 		pic("room/address_plate",left+67,roof+41,81,39)
 		words("BUS",left+67,roof+40,77,24,true)
 		for j in 3:

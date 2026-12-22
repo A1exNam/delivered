@@ -55,7 +55,7 @@ func street()->void:
 		"FLIGHT":
 			if flow.can_rescue():
 				var pct:=1.0-float(flow.sim.step_count)/AirMail.FIRE
-				var caption:="Tap to save!" if router.touch else "Press to save!"
+				var caption:="Tap to save!" if router.touch else ("Space to save!" if router.key_mode else "Click to save!")
 				if flow.armed:caption="Boost!"
 				paper(260,129,413,108,"button_primary" if not flow.armed else "receipt")
 				text_at(caption,260,113,380,44,not flow.armed,true)
@@ -128,7 +128,7 @@ func drive_prompt()->void:
 	var bands:=flow.guide_ranges()
 	var s:=flow.level
 	if flow.on_tour():
-		var msg:="Release" if release else ("Tap" if router.touch else "Press")
+		var msg:="Release" if release else ("Tap" if router.touch else ("Press Space" if router.key_mode else "Click"))
 		var command:=msg+" to launch"
 		var aim:=flow.lined_up()
 		if aim:command=msg+" now!"
@@ -136,7 +136,7 @@ func drive_prompt()->void:
 		if s.id=="01":goal="Line up the dots with the star"
 		if s.id=="27":goal="Bounce the duck into the top pool"
 		if s.id=="35":goal="Play a tune on the way up"
-		if s.id=="42":goal="Catch the moving pizza bus"
+		if s.id=="42":goal="Get the pizza onto the bus"
 		paper(218,61,380,82,"button_primary")
 		text_at(command,218,57,361,42 if aim else 36,true,true)
 		headline(s.goal+"   "+goal,358,134,675,32,Color("ffde47") if aim else Color.WHITE)
@@ -217,7 +217,7 @@ func result_strip()->void:
 			var unlocked:=Coast.paint(current)
 			var hint:="All stars!"
 			if unlocked<Coast.MILESTONES.size():
-				hint="%d/%d    %s paint"%[current,Coast.MILESTONES[unlocked],Coast.PAINTS[unlocked]]
+				hint="%d more for %s"%[Coast.MILESTONES[unlocked]-current,Coast.PAINTS[unlocked]]
 			paper(567,660,345,66)
 			pic("ui/star",435,656,47,47,-9,1.0 if flow.picked_at>=0 else .48)
 			text_at(hint,593,657,252,25,false,true)

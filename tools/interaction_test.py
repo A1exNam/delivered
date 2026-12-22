@@ -9,7 +9,7 @@ class Local(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-# Offline instrumentation only. Probe the spot where the dark button gives way to the road.
+# Offline instrumentation only. Probe the spot where the red button gives way to the road.
 probe = """
 window.delays=[]; window.elapsed=null;
 let gl=null;
@@ -65,7 +65,7 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             click(621,316,3000)
             snap("initial")
             for attempt in range(4):
-                click(156,630,2470 if attempt==3 else 410)
+                click(156,630,1690 if attempt==3 else 410)
                 click(652,333,3000)
                 snap("retry%d"%attempt)
             click(156,634,1050)

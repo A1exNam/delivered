@@ -24,7 +24,22 @@ const config = $GODOT_CONFIG;
 const canvas = document.getElementById("canvas");
 const message = document.getElementById("message");
 const progress = message.firstElementChild;
-config.persistentPaths = ["/userfs"];
+try {
+    config.persistentPaths = window.indexedDB ? ["/userfs"] : [];
+} catch {
+    config.persistentPaths = [];
+}
+// Godot flushes its virtual filesystem asynchronously. Commit the small
+// score sheet before drawing Next, even if the player reloads on that frame.
+const saveKey = "delivered.coast.v1";
+window.DeliveredSave = {
+    read() {
+        try {return localStorage.getItem(saveKey) ?? ""} catch {return null}
+    },
+    write(data) {
+        try {localStorage.setItem(saveKey, data); return true} catch {return false}
+    }
+};
 config.canvas = canvas;
 const engine = new Engine(config);
 canvas.addEventListener("webglcontextlost", event => {

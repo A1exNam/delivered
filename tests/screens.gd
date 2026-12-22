@@ -38,6 +38,19 @@ func render()->void:
 		issue+=1
 		push_error("Empty screen "+app.game.phase)
 
+func render_tour(g:GameFlow)->void:
+	for id in Coast.STOPS:
+		g.prepare(id)
+		render()
+		g.drive()
+		g.tick=Coast.ideal(id)
+		render()
+		g.advance(true)
+		for j in 410:
+			if g.phase=="RESULT":break
+			g.advance(false)
+		render()
+
 func test()->void:
 	app=load("res://main/Main.tscn").instantiate()
 	root.add_child(app)
@@ -48,6 +61,7 @@ func test()->void:
 		g.push(key)
 		render()
 		g.back()
+	render_tour(g)
 	g.session=SessionState.new()
 	for id in Book.LEVELS:
 		g.choose(id)
@@ -85,7 +99,8 @@ func test()->void:
 		for line in English.ORDER_GOALS[g.level.id]:
 			if line not in lines:issue+=1
 	g.special_orders=false
-	g.prepare("01")
+	# Repeat the same release points with the classic session and HUD.
+	render_tour(g)
 	g.session=SessionState.new()
 	for id in Book.LEVELS:
 		var r:=ShotSim.simulate(id,Hints.WINDOWS[id][1][0][0])

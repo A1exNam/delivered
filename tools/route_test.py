@@ -42,8 +42,8 @@ def route(browser, device, destination, delays):
                 page.wait_for_timeout(75)
                 for _ in range(4):
                     shot = page.screenshot()
-                    # The dark primary button is gone, so the new attempt is visible.
-                    if sample(shot, (42,604,80,659))>66:
+                    # The coral primary button is gone, so the new attempt is visible.
+                    if sample(shot, (42,604,80,659))<108:
                         bound=round((time.monotonic()-start)*1000)
                         break
             page.wait_for_timeout(max(0,delay-(time.monotonic()-start)*1000))
@@ -52,7 +52,7 @@ def route(browser, device, destination, delays):
             name = "%s-%02d-%d.png"%(device,address,trial)
             shot = page.screenshot(path=str(destination/name))
             # Only Next level has the white cargo tile. Retry is solid here.
-            accepted = sample(shot,(297,608,350,653))>130 and sample(shot,(46,604,78,654))<90
+            accepted = sample(shot,(299,599,350,608))>174 and 107<sample(shot,(46,604,78,654))<142
             entry = dict(frame=name, accepted=accepted, next_seen_by_ms=bound)
             records.append(entry)
             print(json.dumps(entry), flush=True)
@@ -60,13 +60,30 @@ def route(browser, device, destination, delays):
                 break
         if not accepted:
             break
+    saved = None
+    if len(delays)==5 and not errors:
+        def read_save():
+            return page.evaluate("JSON.parse(localStorage.getItem('delivered.coast.v1'))")
+        # Reload on the result screen. A deferred filesystem sync used to
+        # discard this final win when the tab closed immediately.
+        snapshot = read_save()
+        saved = sorted(snapshot["marks"])
+        assert saved == sorted(["01", "27", "42", "35", "05"]), (device, saved)
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_function('document.querySelector("#message")?.textContent==="" && !document.querySelector("progress")',timeout=90000)
+        page.wait_for_timeout(1500)
+        assert read_save()==snapshot, device
+        page.screenshot(path=str(destination/(device+"-resume.png")))
+        page.mouse.click(69,35)
+        page.wait_for_timeout(550)
+        page.screenshot(path=str(destination/(device+"-progress.png")))
     page.close()
-    return dict(device=device, attempts=records, errors=errors,
+    return dict(device=device, attempts=records, errors=errors, saved=saved,
                 completed=sum(int(r["accepted"]) for r in records))
 
 
 if __name__=="__main__":
-    delays = [2460,2700,2480,2400,2730]
+    delays = [1690,1200,2430,1110,1190]
     if "--special-orders" in sys.argv[3:]:
         delays = [2460,2700,1800,2400,2220,2470,3060]
     web = Path(sys.argv[1]).resolve()

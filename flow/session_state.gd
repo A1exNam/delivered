@@ -22,6 +22,7 @@ var coast:=false
 var stars:={}
 var paint_job:=0
 var persistent:=false
+var browser_store:JavaScriptObject
 const FILE:="user://coast-v1.json"
 
 func address(slot:int)->String:
@@ -90,17 +91,33 @@ func import_data(data:String)->void:
 			if (i is float or i is int) and i>=0 and i<14:equip(int(i))
 
 func load_local()->void:
-	persistent=OS.is_userfs_persistent()
-	if persistent and FileAccess.file_exists(FILE):
+	var disk:=OS.is_userfs_persistent()
+	persistent=disk
+	if OS.has_feature("web"):
+		browser_store=JavaScriptBridge.get_interface("DeliveredSave")
+		if browser_store!=null:
+			var data:Variant=browser_store.read()
+			if data is String:
+				persistent=true
+				if not data.is_empty():
+					import_data(data)
+					return
+			else:browser_store=null
+	# Preserve earlier Web saves and support the native project.
+	if disk and FileAccess.file_exists(FILE):
 		import_data(FileAccess.get_file_as_string(FILE))
 
 func save_local()->void:
 	if not persistent:return
+	var data:=export_data()
+	if browser_store!=null:
+		persistent=browser_store.write(data)
+		return
 	var output:=FileAccess.open(FILE,FileAccess.WRITE)
 	if output==null:
 		persistent=false
 		return
-	output.store_string(export_data())
+	output.store_string(data)
 	output.close()
 
 func can_play(id:String)->bool:
