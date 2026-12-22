@@ -24,7 +24,7 @@ func enable()->void:
 func sync()->void:
 	if not unlocked:return
 	if settings.music and not voices[0].playing and not muted:
-		_start(0,"music",-22,1.0)
+		_start(0,"music",-16,1.0)
 	if not settings.music:voices[0].stop()
 	if not settings.sound:stop_effects()
 	for player in voices:player.stream_paused=muted
@@ -57,11 +57,11 @@ func effect(key:String,pitch:=1.0,volume:=-14.0)->void:
 func drive()->void:
 	stop_effects()
 	effect("start")
-	if unlocked and settings.sound:_start(1,"drive_loop",-21,.85)
+	if unlocked and settings.sound:_start(1,"drive_loop",-25,.85)
 
 func engine(tick:int)->void:
 	if settings.sound and unlocked and not muted:
-		if not voices[1].playing:_start(1,"drive_loop",-21,1)
+		if not voices[1].playing:_start(1,"drive_loop",-25,1)
 		voices[1].pitch_scale=.84+tick*.005
 
 func brake()->void:
