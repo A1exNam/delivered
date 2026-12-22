@@ -42,6 +42,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	backdrop()
 	building()
 	for index in s.rooms.size():room(index)
+	window_trim()
 	for f in s.fixtures:fixture(f)
 	for k in s.rooms.size():address(k)
 	if not ghost.is_empty() and elapsed<.45:
@@ -72,6 +73,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		for k in range(maxi(0,tail.size()-11),tail.size(),2):
 			var sample:Array=tail[k]
 			pic("fx/trail_dot",sample[0],sample[1],14,14,0,clampf(1-(tail.size()-k)*.08,.1,.8))
+		contact_shadows(poses)
 		for k in range(poses.size()-1,-1,-1):
 			var p:Array=poses[k]
 			if p[13] or p[0]=="cup":continue
@@ -94,25 +96,41 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			if p[0]!="cup" or p[13]:continue
 			cargo_pose(p,clock,false)
 			if p[7]=="saucer":
-				pic("room/dish",p[1],p[2]+13,46,9)
 				pic("fx/glint",p[1]-16,p[2]-18,17,17)
+	finish_effects()
+	end()
+
+# This is a side view. The facade, the lip of each opening and the wheels
+# are all behind the throw plane. A missed parcel slides along the street
+# in front of the building, even when its other half is already inside.
+func window_trim()->void:
 	for k in s.rooms.size():
 		var r:Array=s.rooms[k]
 		var y:=sill_y(r)
-		pic("room/sill",gate+WINDOW_CENTER,y+5,WINDOW_WIDTH+24,16)
+		var height:=16.0
+		for lower in s.rooms:
+			if lower[1]>r[1]:height=minf(height,lintel_y(lower)-y+1)
+		pic("room/sill",gate+WINDOW_CENTER,y+height*.5-1,WINDOW_WIDTH+24,height)
 		if k==0 and not s.shutter.is_empty():
 			var edges:=s.edges(physical)
 			var top:float=r[1]-r[2]*.5
-			var h:=edges.x-top if s.shutter[3] else y-edges.y
-			pic("mech/gate",gate+6,top+h*.5 if s.shutter[3] else y-h*.5,19,maxf(h,1))
-		if poses.size()>0 and poses[0][6]==k and poses[0][1]-poses[0][3]*.5>=gate:
-			pic("room/jamb_left",gate+WINDOW_LEFT-4,r[1],10,2*(y-r[1]))
+			var low:float=r[1]+r[2]*.5
+			var h:=edges.x-top if s.shutter[3] else low-edges.y
+			pic("mech/gate",gate+6,top+h*.5 if s.shutter[3] else low-h*.5,19,maxf(h,1))
 	if not s.bus.is_empty():
-		# Wheel arches sit in front of the lower deck.
 		for x in [gate+sign_offset(s)+2,gate+WINDOW_LEFT+WINDOW_WIDTH-39]:
 			pic("mech/bus_wheel",x,569,87,87,rad_to_deg(gate/43))
-	finish_effects()
-	end()
+
+func contact_shadows(poses:Array)->void:
+	for p in poses:
+		if p[13] or p[7] in ["","water"]:continue
+		var a:=deg_to_rad(p[5])
+		var rx:float=(absf(cos(a))*p[3]+absf(sin(a))*p[4])*.5
+		var ry:float=(absf(sin(a))*p[3]+absf(cos(a))*p[4])*.5
+		if p[0]=="EG":ry=(p[3]+(p[4]-p[3])*absf(cos(a)))*.5
+		var y:float=p[2]+ry
+		if p[7]=="saucer":pic("room/dish",p[1],y+1,46,9)
+		pic("coast/shadow",p[1],y+1,rx*2.25,clampf(rx*.23,5,15),0,.68)
 
 func star_path()->void:
 	if aiming:
@@ -176,7 +194,7 @@ func backdrop()->void:
 
 func building()->void:
 	var path:String="districts/"+THEMES[s.district]+"/"
-	var top:float=s.rooms.map(func(r):return r[1]*2-sill_y(r)).min()
+	var top:float=s.rooms.map(func(r):return lintel_y(r)).min()
 	var eaves:=top-ROOF_CLEARANCE
 	var roof:=eaves-8
 	var left:=gate+sign_offset(s)-64
@@ -200,9 +218,22 @@ func building()->void:
 			pic("world/lane_mark",left+58,505+j*12,53,6,0,.8)
 		pic("van/brake_light",left+15,545,16,32)
 
-# Extra moulding room in the tall gap above 3A. The hitbox stays at r[4].
+# Sweep.fly and ContactSolver.slide place a load that misses the moving
+# cart on a second surface exactly 32 units below it. Leave room for both.
+const CART_DROP:=32.0
+
 func sill_y(r:Array)->float:
-	return r[1]+r[2]*.5+(12 if s.id=="02" and r[0]==s.goal else 0)
+	var y:float=r[1]+r[2]*.5
+	if r[0]==s.goal:
+		if not s.tray.is_empty():return maxf(y,r[4]+CART_DROP+8)
+		if s.id=="02":return y+12
+	return y
+
+func lintel_y(r:Array)->float:
+	var y:float=r[1]-r[2]*.5
+	for upper in s.rooms:
+		if upper[1]<r[1]:y=maxf(y,sill_y(upper)+12)
+	return y
 
 # Keep the numbers on a single pier. Leave space for trays and moving lifts.
 static func sign_offset(spec:LevelSpec)->float:
@@ -266,11 +297,11 @@ func people(who:String,x:float,y:float,extent:float,expression:String,bottom:flo
 
 func room(k:int) -> void:
 	var r:Array=s.rooms[k]
-	var cy:float=r[1]
-	var h:float=(sill_y(r)-cy)*2
-	var top:=cy-h*.5
+	var bottom:=sill_y(r)
+	var top:=lintel_y(r)
+	var h:=bottom-top
+	var cy:=(bottom+top)*.5
 	var floor_y:float=r[4]
-	var bottom:=cy+h*.5
 	var venue:String=r[3]
 	var open_room:bool=(s.open and k==0) or venue in ["plate2","plate3","balcony","umbrella","canopy","bench"]
 	var x:=gate+WINDOW_CENTER
@@ -299,8 +330,8 @@ func room(k:int) -> void:
 	if venue=="tank":
 		pic("room/stand",gate+105,(floor_y+70+bottom)*.5,209,bottom-floor_y-70)
 		var xx:=gate+105
-		pic("room/fish_tank",xx,floor_y+30,204,82)
-		var fish_x:=xx+9+12*sin(time*1.7)
+		pic("room/fish_tank",xx,floor_y+33,204,74)
+		var fish_x:=xx+9+(0.0 if reduced else 12*sin(time*1.7))
 		pic("room/fish",fish_x,floor_y+31,62,41)
 		if decor.get("R01",false):pic("fx/glint",xx+50,floor_y+27,21,21)
 		if state.get("stars",0)==3 and s.id=="50":pic("fx/glint",xx-42,floor_y+27,26,26)
@@ -347,7 +378,7 @@ func room(k:int) -> void:
 		var is_moving:bool=k==0 and not s.tray.is_empty()
 		# The surface starts at the simulation contact, even on the shallowest sill.
 		var depth:=bottom-floor_y
-		var cart_h:=minf(18,depth-6) if is_moving else 0.0
+		var cart_h:=CART_DROP if is_moving else 0.0
 		var base_y:=floor_y+cart_h
 		var width:float=r[6]-r[5]
 		var middle:float=gate+r[5]+width*.5
@@ -366,8 +397,8 @@ func room(k:int) -> void:
 				pic("room/bench",middle,bottom-3,width,7,0,1,.42)
 			pic("room/table",middle,(base_y+bottom)*.5,width,bottom-base_y)
 		if is_moving:
-			pic("mech/cart",aim,floor_y+cart_h*.31,153,cart_h*.63)
-			for dx in [-52,52]:pic("van/wheel",aim+dx,floor_y+cart_h-5,11,11)
+			pic("mech/cart",aim,floor_y+10,154,20)
+			for dx in [-52,52]:pic("van/wheel",aim+dx,base_y-8,16,16)
 		if k==0 and s.belt>0:
 			pic("mech/belt",middle,base_y+7,width,17)
 			for j in 5:pic("mech/belt_arrow",gate+22+fmod(j*37+physical*s.belt,180),base_y+7,17,14)
@@ -390,7 +421,7 @@ func room(k:int) -> void:
 
 func address(k:int)->void:
 	var r:Array=s.rooms[k]
-	var y:float=r[1]
+	var y:=(sill_y(r)+lintel_y(r))*.5
 	var x:=gate+sign_offset(s)
 	var target:=k==0
 	pic("room/address_plate",x,y,92,60,0,1,6.8 if target else 1.0)

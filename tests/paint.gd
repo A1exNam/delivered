@@ -73,6 +73,52 @@ func check_tray(view:WorldView,parts:Array,quantity:int,slots:int)->void:
 		push_error("Tray on %s at %s saw %s cups in %d slots"%[view.s.id,view.elapsed,counts,visible_cups])
 		failures+=1
 
+# Watch both sides of a window crossing. On a split throw, test every
+# cake part, since the heart and any detached tiers can be on different floors.
+func check_depth(view:WorldView,parts:Array)->void:
+	var trim:=0
+	var cargo:=4096
+	var deck_top:=INF
+	var cart_top:=INF
+	var sill_top:=INF
+	for i in view.next:
+		var sprite:=view.sprites[i]
+		var tex:=sprite.texture
+		var bounds:=sprite.transform*sprite.get_rect()
+		if tex in [Art.ITEMS["room/sill"][0],Art.ITEMS["room/jamb_left"][0],Art.ITEMS["mech/bus_wheel"][0],Art.ITEMS["mech/gate"][0]]:
+			trim=maxi(trim,sprite.z_index)
+		if tex==Art.ITEMS["room/sill"][0] and bounds.size.x>320:
+			sill_top=minf(sill_top,bounds.position.y)
+		if tex in [Art.ITEMS["room/table"][0],Art.ITEMS["mech/nest"][0]]:
+			deck_top=minf(deck_top,bounds.position.y)
+		if tex==Art.ITEMS["mech/cart"][0]:cart_top=bounds.position.y
+		if tex in [Art.ITEMS["cargo/cake/tier_bottom"][0],Art.ITEMS["cargo/cake/tier_middle"][0],Art.ITEMS["cargo/cake/tier_top"][0],Art.ITEMS["ui/core_heart"][0]]:
+			cargo=mini(cargo,sprite.z_index)
+	if trim==0 or trim>=cargo:
+		push_error("Facade in front of cargo "+view.s.id)
+		failures+=1
+	if view.s.tray.is_empty():return
+	if absf(cart_top-view.s.floor_y)>.01 or absf(deck_top-cart_top-32)>.01 or sill_top<deck_top+5:
+		push_error("Cart, deck or sill height "+view.s.id)
+		failures+=1
+	for p in parts:
+		if p[6]!=0 or p[13] or not p[14] or p[7]=="ground":continue
+		var contact:=cart_top if p[7]=="tray" else deck_top
+		if absf(p[2]+p[4]*.5-contact)>.01:
+			push_error("Contact at wrong height on "+view.s.id+" "+str(p))
+			failures+=1
+
+func check_crossings(view:WorldView)->void:
+	for pair in [["01",120],["01",150],["05",132],["04",134],["50",160],["42",136]]:
+		var spec:LevelSpec=Book.LEVELS[pair[0]]
+		var sim:=ShotSim.new(spec,pair[1])
+		while sim.result.is_empty():
+			sim.step()
+			if sim.core.x<spec.x-165 and sim.result.is_empty():continue
+			var parts:Array=sim.snapshot()[1]
+			view.paint(spec,sim.n,sim.t,parts,sim.result if not sim.result.is_empty() else {"facts":sim.facts},sim.t)
+			check_depth(view,parts)
+
 func check_coffee(view:WorldView)->void:
 	view.paint(Book.LEVELS["06"],0,-1,[],{},0)
 	check_tray(view,[],100,4)
@@ -106,6 +152,7 @@ func test()->void:
 	var view:=WorldView.new()
 	root.add_child(view)
 	check_coffee(view)
+	check_crossings(view)
 	var count:=0
 	for k in Book.LEVELS:
 		var s:LevelSpec=Book.LEVELS[k]
@@ -115,6 +162,7 @@ func test()->void:
 			var r:=ShotSim.simulate(k,n)
 			view.paint(s,n,r.time,r.parts,r,2.0)
 			check_addresses(view)
+			check_depth(view,r.parts)
 			count+=1
 	var shots:=0
 	for key in ["F01","F02"]:

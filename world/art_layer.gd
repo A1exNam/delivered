@@ -143,7 +143,7 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true, poses:=[]) -> void:
 		"CF":
 			coffee_tray(poses,show_core)
 			mark=Vector2(-47,19)
-		"cup":coffee_cup(0,-5,29,36)
+		"cup":coffee_cup(0,-6,29,36)
 		"group":
 			for x in [-10,10]:part("coffee/cup",x,-11,20,26)
 			pic("room/address_plate",0,4,40,22)
