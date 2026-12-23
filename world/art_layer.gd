@@ -94,10 +94,6 @@ func part(key:String,x:float,y:float,w:float,h:float,angle:=0.0)->void:
 
 func coffee_cup(x:float,y:float,w:float,h:float)->void:
 	part("coffee/cup",x,y,w,h)
-	# Raised cap and a bean on the sleeve, readable at phone size.
-	pic("room/address_plate",x,y-h*.442,w*.72,h*.154)
-	pic("ui/heart_plate",x,y+h*.045,w*.24,h*.23,32)
-	pic("room/address_plate",x,y+h*.045,w*.054,h*.21,32)
 
 func coffee_tray(poses:Array,show_count:bool)->void:
 	# Scoring includes recovered cups. Draw only what is still attached in
@@ -193,7 +189,7 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true, poses:=[]) -> void:
 			for j in units:
 				var x:=float([0,-27,27][j])+sin(3*clock+j)*2
 				part("balloons/string",x*.5,2,13,80,x*.64)
-				part("balloons/bunch",x,-41+absf(x)*.39,39,55,x*.44)
+				pic("cargo/balloons/bunch",x,-41+absf(x)*.39,39,55,x*.44).modulate=Color(["f34c42","ffbd35","1aa49c"][j])
 			part("balloons/weight",0,49,53,30)
 			mark.y=48
 		"PZ":
@@ -230,7 +226,7 @@ func van(center:float, clock:float, braking:float, moving:bool, cosmetics:Array,
 	if braking>=0 and not small_motion:
 		dip=clampf(braking/.073,0,1)*clampf((.32-braking)/.25,0,1)
 	var roll:=.9*sin(clock*12) if moving and not small_motion else 0.0
-	pic("coast/shadow",center,611,333,36,0,.85)
+	pic("coast/shadow",center,611,284,20,0,.76)
 	if braking>=0:
 		for x in [-74,74]:
 			pic("fx/skid",center+x-30,610,66,5)

@@ -17,7 +17,7 @@ const TRICK:={"27":96,"42":136,"35":81,"05":132,"07":183,"20":91,"03":107,"30":1
 const RADIUS:=24.0
 const MILESTONES:=[1,3,6,10,15,25,35,50]
 const PAINTS:=["Sunbeam","Seafoam","Berry","Lemon","Lagoon","Violet","Midnight","Aurora"]
-const COLORS:=["ff7344","ffb324","17baaa","ee4775","ffd53c","158fc4","9658df","343462","fe4391"]
+const COLORS:=["f04e38","ffad2a","25b7a7","e34472","ffdc54","297bc9","8d6acb","2a4262","e55687"]
 
 static func ideal(id:String)->int:
 	var band:Array=Hints.WINDOWS[id][1][0]

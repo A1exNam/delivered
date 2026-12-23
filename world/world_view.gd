@@ -226,7 +226,7 @@ func backdrop()->void:
 	pic("world/curb",640,601,1280,24)
 	pic("world/road",640,666,1280,108)
 	for j in 5:pic("world/lane_mark",63+289*j,689,117,6,0,.7)
-	pic("coast/shadow",gate+50,596,789,59,0,.78)
+	pic("coast/shadow",gate+51,597,642,31,0,.46)
 
 func building()->void:
 	var path:String="districts/"+THEMES[s.district]+"/"
