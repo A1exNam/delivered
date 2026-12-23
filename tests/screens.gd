@@ -78,6 +78,23 @@ func render_tour(g:GameFlow)->void:
 			g.advance(false)
 		render()
 
+func check_partial_deliveries(g:GameFlow)->void:
+	for item in [["35",104,[false,true,true]],["35",70,[true,true,false]],["05",150,[true,true,false]],["05",125,[false,true,true]],["05",160,[true,false,false]]]:
+		g.prepare(item[0])
+		g.drive()
+		g.tick=item[1]
+		g.advance(true)
+		for j in 410:
+			if g.phase=="RESULT":break
+			g.advance(false)
+		render()
+		var steps:=TourGoals.progress(g.result)
+		var heading:String=English.TOUR_PROGRESS[item[0]]%item[2].count(true)
+		var labels:Array=app.hud.labels.slice(0,app.hud.written)
+		if g.goal_met() or steps!=item[2] or not labels.any(func(label):return label.text==heading):
+			push_error("Missing or incorrect partial result on "+str(item))
+			issue+=1
+
 func test()->void:
 	app=load("res://main/Main.tscn").instantiate()
 	root.add_child(app)
@@ -90,6 +107,7 @@ func test()->void:
 		render()
 		g.back()
 	render_tour(g)
+	check_partial_deliveries(g)
 	g.session=SessionState.new()
 	for id in Book.LEVELS:
 		g.choose(id)

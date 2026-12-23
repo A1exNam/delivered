@@ -38,6 +38,20 @@ static func failure(spec:LevelSpec,shot:Dictionary)->String:
 			if not shot.facts.has("pad" if job=="bounce" else "awning"):return job
 	return ""
 
+# On a failed multi-step job show what happened, without adding partial
+# stamps to the player's record. Count a floor once even if two tiers land.
+static func progress(shot:Dictionary)->Array:
+	if shot.id=="35":
+		return [shot.facts.has("pad"),shot.facts.has("awning"),shot.reason=="melody" or shot.stars>0]
+	if shot.id=="05":
+		var floors:=[shot.reason=="tiers" or shot.stars>0,false,false]
+		for part in shot.parts:
+			if part[13] or not part[14]:continue
+			if part[7]=="plate2":floors[1]=true
+			if part[7]=="plate3":floors[2]=true
+		return floors
+	return []
+
 static func grade(spec:LevelSpec,shot:Dictionary)->Dictionary:
 	if shot.stars==0:return shot
 	var reason:=failure(spec,shot)

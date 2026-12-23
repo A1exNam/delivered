@@ -32,7 +32,9 @@ const TOUR_MISSES={
 "tiers":"Floor missed","saucer":"Cup missed","lift":"Lift missed",
 "awning":"No bounce","bounce":"Pad missed","hatch":"Unhatched",
 "duet":"Wrong tune","late_cup":"Cup missed","finale":"Rough landing"}
+const TOUR_PROGRESS={"35":"Melody steps   %d of 3","05":"Floors served   %d of 3"}
 const TOUR_STAMPS={
+"tiers":[["4B","3B","2B"],["Serve the couple.","Serve the guest.","Serve the chef."]],
 "bounce":[["Bounce","Pool","Crown"],["Bounce off the pad.","Land in the pool.","Keep the crown on the duck."]],
 "melody":[["Pad","Awning","Window"],["Start on the spring pad.","Hit the awning next.","Finish in the window."]],
 "lift":[["Lift","Window","Intact"],["Catch the moving lift.","Ride it to the window.","Keep the load intact."]],

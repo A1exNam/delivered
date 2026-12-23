@@ -154,8 +154,11 @@ func drive_prompt()->void:
 
 func brake_advice()->String:
 	var n:int=flow.result.n
-	if n<0:return English.BRAKE_AGAIN
+	if n<0:return "Tap or release to launch" if flow.on_tour() else English.BRAKE_AGAIN
 	var band:=flow.closest_band(Ballistics.wheel(n))
+	if flow.on_tour():
+		if n<band[0]:return "Launch a little later" if band[0]-n<=7 else "Launch later"
+		return "Launch a little earlier" if n-band[1]<=7 else "Launch earlier"
 	if n<band[0]:return English.SLIGHTLY_LATER if band[0]-n<=7 else English.LATER
 	return English.SLIGHTLY_EARLIER if n-band[1]<=7 else English.EARLIER
 
@@ -188,7 +191,10 @@ func result_strip()->void:
 	elif r.get("route_done",false):note=English.REWARD%Book.REWARDS[flow.session.block(flow.level)]
 	text_at(note,313,121,512,26,false,not won,true)
 	paper(313,256,536,203,"panel")
-	text_at(English.STAMP_COUNT%r.stars,313,181,492,23,false,true,true)
+	var steps:=TourGoals.progress(r) if flow.on_tour() and not won else []
+	var heading_text:=English.STAMP_COUNT%r.stars
+	if steps:heading_text=English.TOUR_PROGRESS[r.id]%steps.count(true)
+	text_at(heading_text,313,181,492,23,false,true,true)
 	var details:=stamp_details()
 	var titles:Array=details[0]
 	var goals:Array=details[1]
@@ -196,7 +202,10 @@ func result_strip()->void:
 		var y:=227+50*j
 		var age:=maxf(0,sin(clampf((result_age-.08*j)/.19,0,1)*PI))
 		var size:=37.0 if flow.session.settings.reduced else 37.0+age*14.0
-		stamp(r,j,86,y,size)
+		if steps:
+			pic("ui/heart_plate",86,y,size,size).modulate=Color.WHITE if steps[j] else Color("ffd8cd")
+			pic("ui/check" if steps[j] else "ui/close",86,y,size*.73,size*.73)
+		else:stamp(r,j,86,y,size)
 		text_at(titles[j],178,y,120,21,false,true,true)
 		text_at(goals[j],400,y,324,21,false,false,true)
 	if series:
