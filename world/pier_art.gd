@@ -12,6 +12,8 @@ const INTERIORS:={
 	"pier/sea":Rect2(710,10,680,420),
 	"pier/open_rose":Rect2(10,450,680,420),
 	"pier/open_sea":Rect2(710,450,680,420),
+	"pier/wide_rose":Rect2(10,890,680,320),
+	"pier/wide_sea":Rect2(710,890,680,320),
 }
 const DECOR:={
 	"coast/palm":Rect2(8,8,520,664),

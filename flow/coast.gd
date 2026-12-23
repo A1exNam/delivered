@@ -45,7 +45,8 @@ static func arc(spec:LevelSpec,tick:int)->PackedVector2Array:
 
 static func target(spec:LevelSpec)->Vector2:
 	var path:=arc(spec,ideal(spec.id))
-	var index:=8
+	# Keep the star in the sky beside the wider three-storey building.
+	var index:=5 if spec.id=="05" else 8
 	while index>4 and path[index].x>750:index-=1
 	return path[index]
 

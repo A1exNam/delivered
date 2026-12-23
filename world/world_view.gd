@@ -5,9 +5,12 @@ const THEMES=["suburbs","downtown","hills","construction","chaos"]
 const PEOPLE=["bride","barista","chef","mover","waiter","guest","conductor","worker","passenger","bride"]
 const ADDRESS_FONT:=33
 const SERVING_X:=81.0
-const WINDOW_LEFT:=-62.0
-const WINDOW_WIDTH:=334.0
-const WINDOW_CENTER:=WINDOW_LEFT+WINDOW_WIDTH*.5
+const WINDOW_RIGHT:=272.0
+const WEDDING_LEFT:=-190.0
+const WEDDING_PIER:=156.0
+var window_left:float
+var window_width:float
+var window_center:float
 const ROOF_CLEARANCE:=34.0
 var reduced:=false
 var highlight_order:=false
@@ -36,6 +39,10 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	elapsed=flight
 	physical=tick/60.0+maxf(0,flight)
 	gate=s.gate_x(physical)
+	# The lowest plate starts 174 units to the left of the launch gate.
+	window_left=WEDDING_LEFT if s.id=="05" else -62.0
+	window_width=WINDOW_RIGHT-window_left
+	window_center=gate+(window_left+WINDOW_RIGHT)*.5
 	state=data
 	facts=state.get("facts",{})
 	time=clock
@@ -123,7 +130,7 @@ func window_trim()->void:
 		var height:=16.0
 		for lower in s.rooms:
 			if lower[1]>r[1]:height=minf(height,lintel_y(lower)-y+1)
-		pic("room/sill",gate+WINDOW_CENTER,y+height*.5-1,WINDOW_WIDTH+24,height)
+		pic("room/sill",window_center,y+height*.5-1,window_width+24,height)
 		if k==0 and not s.shutter.is_empty():
 			var edges:=s.edges(physical)
 			var top:float=r[1]-r[2]*.5
@@ -131,7 +138,7 @@ func window_trim()->void:
 			var h:=edges.x-top if s.shutter[3] else low-edges.y
 			pic("mech/gate",gate+6,top+h*.5 if s.shutter[3] else low-h*.5,19,maxf(h,1))
 	if not s.bus.is_empty():
-		for x in [gate+sign_offset(s)+2,gate+WINDOW_LEFT+WINDOW_WIDTH-39]:
+		for x in [gate+sign_offset(s)+2,gate+WINDOW_RIGHT-39]:
 			pic("mech/bus_wheel",x,569,87,87,rad_to_deg(gate/43))
 
 # The two detached tiers collide with the street independently. Separate
@@ -235,8 +242,8 @@ func building()->void:
 	var eaves:=top-ROOF_CLEARANCE
 	var height:=minf(70,eaves-4)
 	var roof:=eaves-height*.29
-	var left:=gate+sign_offset(s)-64
-	var right:=gate+WINDOW_LEFT+WINDOW_WIDTH+28
+	var left:=gate+facade_left(s)
+	var right:=gate+WINDOW_RIGHT+28
 	var middle:=(left+right)*.5
 	if s.bus.is_empty():
 		pic(path+"facade",middle,(roof+600)*.5,right-left,600-roof)
@@ -272,8 +279,13 @@ func lintel_y(r:Array)->float:
 	return y
 
 # Keep the numbers on a single pier. Leave space for trays and moving lifts.
+static func facade_left(spec:LevelSpec)->float:
+	if spec.id=="05":return WEDDING_LEFT-WEDDING_PIER
+	return sign_offset(spec)-64
+
 static func sign_offset(spec:LevelSpec)->float:
-	if spec.id in ["05","50"]:return -237
+	if spec.id=="05":return WEDDING_LEFT-WEDDING_PIER*.5
+	if spec.id=="50":return -237
 	if spec.id=="10":return -304
 	if spec.id=="32":return -139
 	for f in spec.fixtures:
@@ -293,15 +305,16 @@ static func residents(spec:LevelSpec,k:int)->Array:
 	return ["tourist" if spec.id in ["27","30","42","12"] else "neighbor"]
 
 func furnish(k:int,cy:float,h:float,open_room:bool)->void:
-	var x:=gate+WINDOW_CENTER
+	var x:=window_center
 	if not s.bus.is_empty():
-		pic("room/interior",x,cy,WINDOW_WIDTH,h)
+		pic("room/interior",x,cy,window_width,h)
 		for j in 3:
 			pic("mech/bus_window",gate+8+96*j,cy-h*.12,83,h*.56,0,1,.66)
 		return
 	var key:="pier/open_" if open_room else "pier/"
+	if s.id=="05":key="pier/wide_"
 	key+="rose" if (s.district+k)%2==0 else "sea"
-	pic(key,x,cy,WINDOW_WIDTH,h)
+	pic(key,x,cy,window_width,h)
 
 # Every pose shares the same hat-to-hip frame. Express position in local
 # coordinates so a moving cabin translates all of its passengers together.
@@ -312,7 +325,7 @@ func people(who:String,seat:float,height:float,expression:String,bottom:float,mi
 		lean=1.6*sin(time*2+PierArt.PEOPLE.find(who))
 		if expression=="joy" and celebrating:
 			lean+=4*sin(age*14)*maxf(0,1-age*1.25)
-	var anchor:=gate+clampf(seat+lean,WINDOW_LEFT+width*.5,WINDOW_LEFT+WINDOW_WIDTH-width*.5)
+	var anchor:=gate+clampf(seat+lean,window_left+width*.5,WINDOW_RIGHT-width*.5)
 	pic("people/"+who+"/"+expression,anchor,bottom-height*.5+1,-width if mirror else width,height)
 	if not state.get("reply","").is_empty() and (who=="neighbor" or s.rooms.size()==1):
 		pic("room/phone",anchor-height*.17,bottom-height*.55,height*.13,height*.19,-14)
@@ -326,7 +339,7 @@ func room(k:int) -> void:
 	var floor_y:float=r[4]
 	var venue:String=r[3]
 	var open_room:bool=(s.open and k==0) or venue in ["plate2","plate3","balcony","umbrella","canopy","bench"]
-	var x:=gate+WINDOW_CENTER
+	var x:=window_center
 	var cast:=residents(s,k)
 	var aim:float=s.target(physical) if k==0 else gate+(r[5]+r[6])*.5
 	if venue=="plate2":aim=gate-37
@@ -339,10 +352,10 @@ func room(k:int) -> void:
 	if highlight_order and s.id=="05" and response==3:expr="joy"
 	furnish(k,cy,h,open_room)
 	for side in [-1,1]:
-		pic("room/jamb_left" if side<0 else "room/jamb_right",x+side*(WINDOW_WIDTH*.5+4),cy,10,h)
+		pic("room/jamb_left" if side<0 else "room/jamb_right",x+side*(window_width*.5+4),cy,10,h)
 	if open_room:
-		pic("room/rail",x,bottom-12,WINDOW_WIDTH,9,0,1,.64)
-	pic("room/window_top",x,top-5,WINDOW_WIDTH+18,13)
+		pic("room/rail",x,bottom-12,window_width,9,0,1,.64)
+	pic("room/window_top",x,top-5,window_width+18,13)
 	if venue=="tank":
 		people(cast[0],218,minf(154,h*.91),expr,bottom)
 		var xx:=gate+88
@@ -366,9 +379,10 @@ func room(k:int) -> void:
 		var height:=minf(184,h*.91)
 		if cast.size()==2 and s.cargo.id=="CA":
 			people(cast[1],220,height,expr,bottom)
-			people(cast[0],-6,height*.95,expr,bottom,true)
+			people(cast[0],-80 if s.id=="05" else -6,height*.95,expr,bottom,true)
 		else:
 			var seat:=148.0 if k>0 and not s.bus.is_empty() else 216.0
+			if s.id=="05":seat=aim-gate+116
 			people(cast[0],seat,height,expr,bottom)
 			if k==0 and s.order==35 and facts.has("note3"):
 				people("bride",51,height*.79,"joy",bottom)
@@ -388,19 +402,20 @@ func room(k:int) -> void:
 		var base_y:=floor_y+cart_h
 		var width:float=r[6]-r[5]
 		var middle:float=gate+r[5]+width*.5
-		if s.order==5 and k>0:middle=aim
+		if s.id=="05":
+			# Short tables step down with the three dishes. Allow for the
+			# complete contact span and keep the cloth inside the jambs.
+			var dish_x:=gate+SERVING_X if k==0 else aim
+			var start:=maxf(gate+window_left+16,minf(gate+r[5],dish_x-86))
+			var finish:=minf(gate+WINDOW_RIGHT-16,maxf(gate+r[6],dish_x+158))
+			width=finish-start
+			middle=(start+finish)*.5
 		if venue=="umbrella":middle=gate-29
 		if venue=="umbrella":
 			pic("room/umbrella",middle,floor_y+depth*.5,width,depth)
 		elif venue in ["water","net","nest"]:
 			pic("mech/"+venue,middle,base_y+(depth-cart_h)*.5,width,depth-cart_h)
 		else:
-			# Continue the two outside serving ledges through the opening.
-			if venue in ["plate2","plate3"]:
-				var left:=middle-width*.5
-				width=gate+244-left
-				middle=left+width*.5
-				pic("room/bench",middle,bottom-3,width,7,0,1,.42)
 			var thickness:=bottom-base_y
 			var cloth:="pier/ledge" if thickness<14 else ("pier/cloth" if thickness<34 else "room/table")
 			pic(cloth,middle,(base_y+bottom)*.5,width,thickness)

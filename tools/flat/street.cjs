@@ -157,9 +157,33 @@ function room(warm,open){
         })
     }
 }
-art("pier/interiors",1400,880,()=>{
+// Two wide rooms for the three-storey wedding. Leave the left side
+// of the dining room and the right side of the kitchen clear for guests.
+function reception(warm){
+    const wall=warm?"f5937e":"61bdb5", shade=warm?"ce6262":"409a9b"
+    const trim=warm?"ad5055":"247884"
+    rect(0,0,462,152,wall)
+    path("0 0H462V10H17V152H0Z M460 0L410 152H462V0",shade)
+    rect(0,105,462,47,trim)
+    rect(0,100,462,6,shade)
+    if(warm){
+        line("13 0Q122 38 231 1Q340 38 449 0",ink,2)
+        for(const x of [122,340])many(7,i=>dot(x+30*(i-3),21-13*((i-3)/3)**2,4.2,sun))
+        at(40,54,1.15,plant)
+        rect(21,68,43,6,trim,2)
+        at(263,36,.89,()=>landscape(0,0,trim,teal))
+    }else{
+        at(159,0,.98,light)
+        at(343,18,.97,()=>landscape(0,0,marine,teal))
+        rect(32,74,95,6,trim,2)
+        at(51,61,.96,plant)
+        many(5,i=>rect(72+9*i,47+4*(i%3),8,27-4*(i%3),[milk,gold,tomato,ink,milk][i],1))
+    }
+}
+art("pier/interiors",1400,1220,()=>{
     many(4,i=>cell(10+(i%2)*700,10+Math.floor(i/2)*440,680,420,334,205,()=>room(i%2==0,i>=2)))
-},[1400,880])
+    many(2,i=>cell(10+i*700,890,680,320,462,152,()=>reception(i==0)))
+},[1400,1220])
 for(const [i,dir] of dirs.entries()){
     const [wall,shade,dark]=paints[i]
     art("districts/"+dir+"/facade",500,500,()=>{

@@ -2,7 +2,7 @@ extends SceneTree
 
 var failures:=0
 var counters:=[ArtLayer.texture_for("room/table"),ArtLayer.texture_for("pier/ledge"),ArtLayer.texture_for("pier/cloth")]
-var interiors:=[Art.ITEMS["room/interior"][0],ArtLayer.texture_for("pier/rose"),ArtLayer.texture_for("pier/sea"),ArtLayer.texture_for("pier/open_rose"),ArtLayer.texture_for("pier/open_sea")]
+var interiors:=[Art.ITEMS["room/interior"][0],ArtLayer.texture_for("pier/rose"),ArtLayer.texture_for("pier/sea"),ArtLayer.texture_for("pier/open_rose"),ArtLayer.texture_for("pier/open_sea"),ArtLayer.texture_for("pier/wide_rose"),ArtLayer.texture_for("pier/wide_sea")]
 
 func check_addresses(view:WorldView,shot:="")->void:
 	var eaves:=0.0
@@ -19,6 +19,9 @@ func check_addresses(view:WorldView,shot:="")->void:
 		if sprite.texture==Art.ITEMS["mech/awning"][0]:awnings.append(bounds)
 		if sprite.texture in counters:
 			var pane:Rect2=openings.back()
+			if view.s.id=="05" and (bounds.position.x<pane.position.x+15.99 or bounds.end.x>pane.end.x-15.99):
+				push_error("Serving table outside window")
+				failures+=1
 			if absf(bounds.end.y-pane.end.y)>.01 or bounds.size.y<5:
 				push_error("Table and sill "+view.s.id)
 				failures+=1
@@ -40,6 +43,14 @@ func check_addresses(view:WorldView,shot:="")->void:
 			continue
 		var pane:Rect2=openings[k]
 		var plate:Rect2=plates[k]
+		if view.s.id=="05":
+			var margin:=plate.position.x-view.gate-WorldView.facade_left(view.s)
+			if plate.grow(45).has_point(Coast.target(view.s)):
+				push_error("Star covers number "+address)
+				failures+=1
+			if margin<30 or absf(margin-(pane.position.x-plate.end.x))>.01:
+				push_error("Unequal space around number "+address)
+				failures+=1
 		for awning in awnings:
 			if plate.intersects(awning):
 				push_error("Awning hides number "+view.s.id)
