@@ -1,0 +1,225 @@
+// Buildings, window fittings and foliage. The cutaway rooms have a quiet
+// centre. Wall art stays high enough to leave the serving counter clear.
+const {art,rect,oval,dot,path,line,group,at,many,cell,dirs,ink,marine,teal,sea,mint,
+    pink,tomato,red,gold,sun,orange,milk,white}=require("./draw.cjs")
+const paints=[
+    ["ffbd81","f89b69","d5654a"], ["77cfc1","56b8b3","287987"],
+    ["ffc765","f8a149","bc5c49"], ["ff9584","ee7168","aa4755"],
+    ["bcaef3","978fe0","505ba4"]]
+function roof(blue=false){
+    const [base,light,shade,dark]=blue?["237693","48a8b5","205777","173f60"]:["eb563b","ff8454","bf4041","9d3441"]
+    path("2 52 L37 3 H503 L538 52Z",base)
+    rect(34,0,472,9,light,4)
+    rect(18,49,504,20,dark,2)
+    rect(18,63,504,6,shade,1)
+    many(18,i=>{
+        const dx=15+30*i
+        const x=46+i*26.35
+        path((dx-14)+" 50 L"+(x-11)+" 8 h22 L"+(dx+15)+" 50Z",shade)
+        path((dx-15)+" 49 L"+(x-11)+" 8 h17 L"+(dx+8)+" 49Z",light)
+        path((dx-8)+" 51 L"+(x-6)+" 8 h13 L"+(dx+12)+" 51Z",base)
+        oval(dx,49,15,10,base)
+        oval(dx,51,11,6,dark)
+    })
+}
+function sill(){
+    rect(0,0,356,13,milk,3)
+    rect(9,9,338,7,"dc795a",1)
+    rect(0,5,356,5,"ffe2b9",1)
+}
+function leaf(x,y,scale,angle,color){
+    at(x,y,scale,()=>path("0 0 C-16 -10 -8 -34 0 -40 C16 -26 9 -8 0 0",color),angle)
+}
+function flower(x,y,r,c){
+    at(x,y,r,()=>{
+        many(5,i=>group("rotate("+i*72+")",()=>dot(0,-5,4.7,c)))
+        dot(0,0,3.4,gold)
+    })
+}
+function hedge(){
+    path("1 54 Q7 29 34 31 Q61 -4 92 32 Q116 16 150 37 Q171 10 200 25 Q237 -4 260 29 Q286 14 299 54Z","126c66")
+    many(21,i=>leaf(12+13*i,52-(i*7)%16,.55+(i%4)*.17,i%2?24:-43,i%3?"2a9874":"85c676"))
+    many(10,i=>flower(32+i*26,20+(i*17)%22,.65+i%4*.1,[tomato,milk,"ff85a0"][i%3]))
+}
+function palm(){
+    path("95 350 Q136 178 155 86 L166 86 Q128 210 131 350","9c4b3f")
+    path("95 350 Q130 194 155 86 L163 81 Q120 215 111 350","e38c52")
+    many(6,i=>at(138-i*6,139+i*29,.8+i*.1,()=>path("0 0l20 8 -22 5Z","733f47")))
+    for (const [dir,angle,z,c] of [[1,45,1,"105d61"],[-1,33,1.24,"116959"],[-1,-23,1.39,"147f63"],[1,-8,1.04,"1a876d"],[-1,5,1.41,"208862"],[1,-66,.86,"218362"],[-1,-52,.91,"289565"]]){
+        group("translate(155 96) scale("+dir+" 1) rotate("+angle+") scale("+z+")",()=>{
+            path("0 0 C14 -52 101 -46 115 23 Q105 8 85 4 L80 -11 L80 2 L63 -1 L56 -15 L56 -3 L39 -4 L36 -13 L33 -4Z",c)
+            path("0 0C17 -30 71 -43 108 9 Q62 -33 0 0","69b653")
+        })
+    }
+    dot(144,95,10,"96513f")
+    dot(161,99,9,"b76543")
+}
+function pot(){
+    for (let i=0;i<7;i++)leaf(40,60,1.22,i*18-54,i%3?teal:sea)
+    flower(18,35,1.15,tomato)
+    flower(57,28,1.2,milk)
+    flower(40,18,1.42,pink)
+    path("9 57H71L63 94H17Z","be443b")
+    path("9 57H51L47 94H18Z","f06e3b")
+    rect(5,55,70,12,tomato,4)
+}
+function bench(){
+    rect(18,22,13,33,"754047")
+    rect(217,22,13,33,"754047")
+    rect(3,0,242,25,"bb5151",4)
+    rect(0,0,248,9,"fff5d8",3)
+    rect(1,9,246,7,"f4a854")
+    many(12,i=>oval(12+i*20.4,16,10.3,8,milk))
+}
+function bowl(){
+    path("16 5H62Q92 35 60 60H18Q-11 35 16 5",milk)
+    path("13 20H65Q77 39 57 55H20Q4 42 13 20",sea)
+    rect(10,1,58,7,"b6eddf",3)
+    line("14 25Q10 35 16 42",white,3)
+}
+function brake(){
+    rect(0,0,144,32,ink,4)
+    rect(0,0,6,32,sun,2)
+    rect(138,0,6,32,sun,2)
+    many(5,i=>at(12+i*25,4,1,()=>path("0 0H11L23 12L11 24H0L12 12Z",gold)))
+}
+art("pier/facade",1120,640,()=>{
+    cell(10,10,1100,120,540,69,()=>roof(false))
+    cell(10,150,1100,120,540,69,()=>roof(true))
+    cell(10,290,1100,50,356,16,sill)
+    cell(10,360,1100,142,300,54,hedge)
+    cell(10,522,432,96,144,32,brake)
+    cell(466,522,70,96,23,24,()=>path("0 0H11L23 12L11 24H0L12 12Z",gold))
+    for(const x of [562,625])cell(x,522,39,96,12,32,()=>{
+        rect(0,0,12,32,ink,3)
+        rect(3,3,6,26,sun,2)
+    })
+},[1120,640])
+art("pier/decor",1024,944,()=>{
+    cell(8,8,520,664,275,350,palm)
+    cell(544,8,220,272,80,94,pot)
+    cell(782,8,232,180,78,60,bowl)
+    cell(8,704,984,220,248,55,bench)
+},[1024,944])
+function light(){
+    line("0 0 V33",ink,3)
+    dot(0,47,9,"fff6ba")
+    path("-19 46 Q-17 29 0 29 Q17 29 19 46",gold)
+    rect(-22,42,44,6,orange,3)
+}
+function plant(){
+    many(5,i=>leaf(0,0,i%2?.48:.64,i*28-56,i%2?"91c75c":"2d9861"))
+    path("-11 -1H11L8 13H-8Z",milk)
+    rect(-13,-3,26,6,milk,2)
+}
+function landscape(x,y,color,water){
+    group("translate("+x+" "+y+")",()=>{
+        rect(4,4,74,57,"1c28383d",1)
+        rect(0,0,74,57,color,2)
+        rect(4,4,66,49,milk)
+        rect(9,9,56,39,"ffb97c")
+        dot(45,22,8,sun)
+        path("9 19Q22 17 37 29L65 39 V48H9Z",water)
+        path("65 25 L56 25 Q51 35 9 44 V48H65Z",ink)
+        line("33 37h10",milk,2)
+    })
+}
+function room(warm,open){
+    const [wall,shade,skirt,cloth,fold,edge]=warm ?
+        ["f5937e","ce6262","ad5055","d13e45","ae3544","ff8271"] :
+        ["61bdb5","409a9b","247884","257389","1f5b7d","52b4bb"]
+    rect(0,0,334,205,wall)
+    path("0 0H334V19H23V205H0Z",shade)
+    path("312 0 H334V205H260Z",shade)
+    rect(0,145,334,60,skirt)
+    rect(0,141,334,6,shade)
+    if(warm){
+        landscape(64,45,"b54543",teal)
+        line("35 2Q167 60 300 2",ink,2)
+        many(9,i=>dot(47+30*i,35-23*Math.pow((i-4)/4,2),4.4,sun))
+        at(242,76,1.2,plant)
+        rect(221,90,47,6,"ae4b41",2)
+    }else{
+        at(175,0,1,light)
+        landscape(206,45,marine,teal)
+        rect(53,76,88,8,skirt,3)
+        at(72,63,.98,plant)
+        for(let i=0;i<4;i++)rect(94+9*i,39+5*(i%3),8,37-5*(i%3),[milk,gold,tomato,ink][i],1)
+    }
+    if(open)return
+    for(const dir of [1,-1]){
+        group("translate("+(dir==1?0:334)+" 0) scale("+dir+" 1)",()=>{
+            path("0 0H62Q57 74 24 114 Q45 151 38 205 H0Z",cloth)
+            path("6 0H23Q26 83 14 110Q23 159 18 205H6Z",fold)
+            path("42 0 H53Q45 72 24 87Q43 43 42 0",edge)
+            rect(0,108,28,10,gold,4)
+            line("22 117Q38 122 30 135",sun,3)
+        })
+    }
+}
+art("pier/interiors",1400,880,()=>{
+    many(4,i=>cell(10+(i%2)*700,10+Math.floor(i/2)*440,680,420,334,205,()=>room(i%2==0,i>=2)))
+},[1400,880])
+for(const [i,dir] of dirs.entries()){
+    const [wall,shade,dark]=paints[i]
+    art("districts/"+dir+"/facade",500,500,()=>{
+        rect(0,0,500,500,wall)
+        rect(0,0,500,38,shade)
+        rect(0,0,13,500,"ffffff39")
+        rect(486,0,14,500,shade)
+        rect(0,475,500,25,dark)
+        rect(0,462,500,13,shade)
+        path("0 38L500 38 500 68 47 68Z","1625440d")
+        if(i==2||i==4)many(14,j=>rect(28+j*35,38,5,424,"fffbea24"))
+    })
+    art("districts/"+dir+"/roof",540,69,()=>roof(i%2||i==4))
+}
+for (const id of ["window_top","jamb_left","jamb_right","sill","address_plate","table","rail","bowl","lamp","interior","stand","bench","phone","antenna","umbrella"]){
+    const tile=(w,h,fn)=>art("room/"+id,w,h,fn)
+    switch(id){
+        case "window_top": tile(352,13,()=>{
+            rect(0,0,352,13,milk,3)
+            rect(0,9,352,4,"f5d1a7")
+        });break
+        case "jamb_left":case "jamb_right":case "rail":tile(10,80,()=>rect(0,0,10,80,milk));break
+        case "sill":tile(356,16,sill);break
+        case "address_plate":tile(92,60,()=>rect(0,0,92,60,ink,14));break
+        case "table":tile(248,55,bench);break
+        case "bowl":tile(78,60,bowl);break
+        case "lamp":tile(54,90,()=>{
+            rect(24,33,6,52,ink)
+            rect(9,81,36,9,ink,4)
+            path("10 2H43L53 41H1Z",sun)
+            rect(1,39,52,7,orange,3)
+        });break
+        case "interior":tile(320,200,()=>{
+            rect(0,0,320,200,"365379")
+            rect(0,0,320,16,"243e64")
+            rect(0,137,320,63,"263b59")
+        });break
+        case "bench":case "stand":tile(160,50,()=>{
+            rect(0,0,160,50,"c86b50",3)
+            rect(0,0,160,12,"ffa56a",3)
+            rect(0,43,160,7,"9f4840")
+        });break
+        case "phone":tile(56,90,()=>{
+            rect(0,0,56,90,ink,9)
+            rect(5,6,46,69,mint,4)
+            dot(28,82,4,white)
+        });break
+        case "antenna":tile(88,80,()=>{
+            line("10 9L48 62L80 17 M10 35L37 16",ink,6)
+            dot(10,9,7,tomato)
+            dot(80,17,7,tomato)
+            path("17 80 Q45 32 73 80",ink)
+        });break
+        case "umbrella":tile(160,90,()=>{
+            line("80 5V85",ink,6)
+            path("1 57Q17 8 80 8T159 57 Q130 46 114 57Q80 48 48 57Q23 45 1 57",tomato)
+            path("48 57 Q54 15 80 8 Q106 15 114 57 Q80 48 48 57",milk)
+        })
+    }
+}
+art("coast/palm",275,350,palm,[440,560])
+art("coast/pot",80,94,pot,[160,188])
+art("coast/flowers",300,54,hedge,[600,108])

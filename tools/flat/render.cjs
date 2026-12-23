@@ -1,0 +1,5 @@
+// Run at the repository root with Node and sharp. A pattern limits the
+// output. The full render replaces all drawings, including custom copies.
+require("./bay.cjs")
+require("./street.cjs")
+require("./draw.cjs").finish()

@@ -8,18 +8,18 @@ const STREET:=preload("res://art/pier/facade.png")
 const WALLS:=preload("res://art/pier/interiors.png")
 const DETAILS:=preload("res://art/pier/decor.png")
 const INTERIORS:={
-	"pier/rose":Rect2(0,2,1254,617),
-	"pier/sea":Rect2(0,628,1254,625),
-	"pier/open_rose":Rect2(165,2,914,617),
-	"pier/open_sea":Rect2(155,628,942,625),
+	"pier/rose":Rect2(10,10,680,420),
+	"pier/sea":Rect2(710,10,680,420),
+	"pier/open_rose":Rect2(10,450,680,420),
+	"pier/open_sea":Rect2(710,450,680,420),
 }
 const DECOR:={
-	"coast/palm":Rect2(51,11,546,627),
-	"coast/pot":Rect2(623,61,610,557),
-	"room/table":Rect2(9,850,670,222),
-	"pier/cloth":Rect2(9,850,670,115),
-	"pier/ledge":Rect2(9,850,670,50),
-	"room/bowl":Rect2(695,705,515,440),
+	"coast/palm":Rect2(8,8,520,664),
+	"coast/pot":Rect2(544,8,220,272),
+	"room/table":Rect2(8,704,984,220),
+	"pier/cloth":Rect2(8,704,984,100),
+	"pier/ledge":Rect2(8,704,984,36),
+	"room/bowl":Rect2(782,8,232,180),
 }
 const FACES:={
 	"calm":preload("res://art/pier/town.png"),
@@ -37,14 +37,14 @@ const PROPS:={
 	"pier/cabinet":Rect2(522,1231,491,243),
 }
 const EXTERIOR:={
-	"pier/clay":Rect2(20,95,1214,181),
-	"pier/glaze":Rect2(20,348,1214,183),
-	"room/sill":Rect2(9,612,1236,119),
-	"pier/flowers":Rect2(10,781,1232,205),
-	"pier/brake":Rect2(25,1044,1202,172),
-	"pier/chevron":Rect2(529,1044,209,172),
-	"pier/left":Rect2(25,1044,100,172),
-	"pier/right":Rect2(1119,1044,108,172),
+	"pier/clay":Rect2(10,10,1100,120),
+	"pier/glaze":Rect2(10,150,1100,120),
+	"room/sill":Rect2(10,290,1100,50),
+	"pier/flowers":Rect2(10,360,1100,142),
+	"pier/brake":Rect2(10,522,432,96),
+	"pier/chevron":Rect2(466,522,70,96),
+	"pier/left":Rect2(562,522,39,96),
+	"pier/right":Rect2(625,522,39,96),
 }
 # Resting, startled and cheering. Align to the bottom of each bust.
 const PEOPLE:={

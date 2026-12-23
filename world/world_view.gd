@@ -211,8 +211,8 @@ func backdrop()->void:
 	pic("coast/"+horizon,705-shift-travel*.057,301,1460,612)
 	for j in 3:
 		var drift:=0.0 if reduced else fmod(time*11,1600)
-		var gx:=463.0+j*57-drift-shift
-		var gy:=103+sin(j*4.31)*23
+		var gx:=727.0+j*57-drift-shift
+		var gy:=92+sin(j*4.31)*23
 		var wing:=18.0 if reduced else 18+sin(time*3+j*.8)*6
 		pic("coast/gull",gx if gx> -20 else gx+1600,gy,41,wing,9,.8)
 	for j in 7:
@@ -302,7 +302,7 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 		return
 	var key:="pier/open_" if open_room else "pier/"
 	key+="rose" if (s.district+k)%2==0 else "sea"
-	pic(key,x,cy,WINDOW_WIDTH,h,0,1,.92)
+	pic(key,x,cy,WINDOW_WIDTH,h)
 
 func people(who:String,x:float,y:float,extent:float,expression:String,bottom:float,mirror:=false)->void:
 	# Keep the lower cut of the portrait on the inside edge of the
@@ -448,8 +448,7 @@ func address(k:int)->void:
 	var y:=(sill_y(r)+lintel_y(r))*.5
 	var x:=gate+sign_offset(s)
 	var target:=k==0
-	pic("room/address_plate",x,y,92,60,0,1,6.8 if target else 1.0)
-	pic("room/address_plate",x,y,84,52,0,1,1.0 if target else 7.5)
+	pic("room/address_plate",x,y,92,60,0,1,1.0 if target else 12.0)
 	words(r[0],x,y-1,69,ADDRESS_FONT,target)
 
 func set_dressing(x:float,y:float,floor_y:float)->void:
