@@ -1,6 +1,8 @@
 extends SceneTree
 
 var failures:=0
+var counters:=[ArtLayer.texture_for("room/table"),ArtLayer.texture_for("pier/ledge"),ArtLayer.texture_for("pier/cloth")]
+var interiors:=[Art.ITEMS["room/interior"][0],ArtLayer.texture_for("pier/rose"),ArtLayer.texture_for("pier/sea"),ArtLayer.texture_for("pier/open_rose"),ArtLayer.texture_for("pier/open_sea")]
 
 func check_addresses(view:WorldView,shot:="")->void:
 	var eaves:=0.0
@@ -11,11 +13,11 @@ func check_addresses(view:WorldView,shot:="")->void:
 	for i in view.next:
 		var sprite:=view.sprites[i]
 		var bounds:=sprite.transform*sprite.get_rect()
-		if sprite.texture==Art.ITEMS["districts/"+WorldView.THEMES[view.s.district]+"/roof"][0]:
+		if sprite.texture in [ArtLayer.texture_for("pier/clay"),ArtLayer.texture_for("pier/glaze")]:
 			eaves=bounds.end.y
-		if sprite.texture==Art.ITEMS["room/interior"][0]:openings.append(bounds)
+		if sprite.texture in interiors and bounds.size.x>=320:openings.append(bounds)
 		if sprite.texture==Art.ITEMS["mech/awning"][0]:awnings.append(bounds)
-		if sprite.texture==Art.ITEMS["room/table"][0]:
+		if sprite.texture in counters:
 			var pane:Rect2=openings.back()
 			if absf(bounds.end.y-pane.end.y)>.01 or bounds.size.y<5:
 				push_error("Table and sill "+view.s.id)
@@ -85,14 +87,14 @@ func check_depth(view:WorldView,parts:Array)->void:
 		var sprite:=view.sprites[i]
 		var tex:=sprite.texture
 		var bounds:=sprite.transform*sprite.get_rect()
-		if tex in [Art.ITEMS["room/sill"][0],Art.ITEMS["room/jamb_left"][0],Art.ITEMS["mech/bus_wheel"][0],Art.ITEMS["mech/gate"][0]]:
+		if tex in [ArtLayer.texture_for("room/sill"),Art.ITEMS["room/jamb_left"][0],Art.ITEMS["mech/bus_wheel"][0],Art.ITEMS["mech/gate"][0]]:
 			trim=maxi(trim,sprite.z_index)
-		if tex==Art.ITEMS["room/sill"][0] and bounds.size.x>320:
+		if tex==ArtLayer.texture_for("room/sill") and bounds.size.x>320:
 			sill_top=minf(sill_top,bounds.position.y)
-		if tex in [Art.ITEMS["room/table"][0],Art.ITEMS["mech/nest"][0]]:
+		if tex in counters or tex==Art.ITEMS["mech/nest"][0]:
 			deck_top=minf(deck_top,bounds.position.y)
 		if tex==Art.ITEMS["mech/cart"][0]:cart_top=bounds.position.y
-		if tex in [Art.ITEMS["cargo/cake/tier_bottom"][0],Art.ITEMS["cargo/cake/tier_middle"][0],Art.ITEMS["cargo/cake/tier_top"][0],Art.ITEMS["ui/core_heart"][0]]:
+		if tex in [ArtLayer.texture_for("cargo/cake/tier_bottom"),ArtLayer.texture_for("cargo/cake/tier_middle"),ArtLayer.texture_for("cargo/cake/tier_top"),Art.ITEMS["ui/core_heart"][0]]:
 			cargo=mini(cargo,sprite.z_index)
 	if trim==0 or trim>=cargo:
 		push_error("Facade in front of cargo "+view.s.id)
@@ -106,6 +108,44 @@ func check_depth(view:WorldView,parts:Array)->void:
 		var contact:=cart_top if p[7]=="tray" else deck_top
 		if absf(p[2]+p[4]*.5-contact)>.01:
 			push_error("Contact at wrong height on "+view.s.id+" "+str(p))
+			failures+=1
+
+func check_atlas(view:WorldView)->void:
+	for key in PierArt.TEXTURES:
+		var piece:AtlasTexture=ArtLayer.texture_for(key)
+		if not Rect2(Vector2.ZERO,piece.atlas.get_size()).encloses(piece.region) or not piece.filter_clip:
+			push_error("Atlas bounds "+key)
+			failures+=1
+	var level:LevelSpec=Book.LEVELS["01"]
+	view.paint(level,0,-1,[],{},0,[],[[128,163]])
+	var ramp:=Rect2()
+	var cake:=Rect2()
+	var road:=Rect2()
+	for i in view.next:
+		var sprite:=view.sprites[i]
+		var rect:=sprite.transform*sprite.get_rect()
+		if sprite.texture==ArtLayer.texture_for("van/ramp"):ramp=rect
+		if sprite.texture==ArtLayer.texture_for("cargo/cake/tier_bottom"):cake=rect
+		if sprite.texture==ArtLayer.texture_for("pier/brake"):road=rect
+	if ramp.position.x>cake.position.x or ramp.end.x<cake.end.x or absf(cake.end.y-level.ramp_y)>.01 or absf(ramp.position.y-cake.end.y)>4 or road.position.y<612:
+		push_error("Ramp contact or road decal")
+		failures+=1
+	for n in [98,120,150]:
+		var r:=ShotSim.simulate("01",n)
+		var original:Array=r.parts.duplicate(true)
+		view.paint(level,n,r.time,r.parts,r,2)
+		var fish:=0
+		var tiers:=[]
+		for i in view.next:
+			var sprite:=view.sprites[i]
+			if sprite.texture==ArtLayer.texture_for("room/fish"):fish+=1
+			if sprite.texture in [ArtLayer.texture_for("cargo/cake/tier_bottom"),ArtLayer.texture_for("cargo/cake/tier_middle")]:
+				tiers.append(sprite.transform*sprite.get_rect())
+		if original!=r.parts or fish!=1 or tiers.size()!=2:
+			push_error("Atlas draw count on throw "+str(n))
+			failures+=1
+		elif n==120 and (tiers[0].intersects(tiers[1]) or absf(tiers[0].end.y-612)>.01 or absf(tiers[1].end.y-612)>.01):
+			push_error("Overlapping cake tiers on the street")
 			failures+=1
 
 func check_crossings(view:WorldView)->void:
@@ -151,6 +191,7 @@ func _init()->void:
 func test()->void:
 	var view:=WorldView.new()
 	root.add_child(view)
+	check_atlas(view)
 	check_coffee(view)
 	check_crossings(view)
 	var count:=0

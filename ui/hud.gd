@@ -84,8 +84,8 @@ func ready_tour()->void:
 	star_count(281,54)
 	var fresh:=s.id=="01" and flow.session.main_count==0
 	if fresh:
-		headline("DELIVERED!",331,158,613,106,Color("ffda43"),-.053)
-		headline("Hit the star on the way to 3B",323,230,588,34,Color("fffbed"))
+		headline("DELIVERED!",331,149,613,106,Color("ffda43"),-.053)
+		headline("Hit the star on the way to 3B",323,219,588,34,Color("fffbed"))
 	else:
 		headline("#"+flow.session.number(s.id)+"   "+s.title,292,141,537,66,Color("ffda43"),-.032)
 		var goal:="Aim for "+s.goal+"  •  Grab the star"
@@ -95,7 +95,7 @@ func ready_tour()->void:
 		if s.id=="35":goal="Bounce to play three notes"
 		headline(goal,279,202,498,32,Color("fffbed"))
 	var cx:=328.0 if fresh else 240.0
-	var cy:=293.0 if fresh else 266.0
+	var cy:=281.0 if fresh else 266.0
 	paper(cx,cy,389,80,"button_primary")
 	text_at("Hold to drive" if router.touch else "Hold mouse or Space",cx,cy-4,369,34,true,true)
 

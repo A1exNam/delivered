@@ -7,13 +7,10 @@ const DISPLAY=preload("res://text/fonts/LilitaOne-Regular.ttf")
 const EXTRAS:={
 	"coast/blue":preload("res://art/coast/blue.png"),
 	"coast/burst":preload("res://art/coast/burst.png"),
-	"coast/flowers":preload("res://art/coast/flowers.png"),
 	"coast/golden":preload("res://art/coast/golden.png"),
 	"coast/gull":preload("res://art/coast/gull.png"),
 	"coast/haze":preload("res://art/coast/haze.png"),
 	"coast/noon":preload("res://art/coast/noon.png"),
-	"coast/palm":preload("res://art/coast/palm.png"),
-	"coast/pot":preload("res://art/coast/pot.png"),
 	"coast/rail":preload("res://art/coast/rail.png"),
 	"coast/ring":preload("res://art/coast/ring.png"),
 	"coast/shadow":preload("res://art/coast/shadow.png"),
@@ -39,6 +36,11 @@ func end() -> void:
 	for i in range(next,sprites.size()):sprites[i].visible=false
 	for i in range(written,labels.size()):labels[i].visible=false
 
+static func texture_for(key:String)->Texture2D:
+	if PierArt.TEXTURES.has(key):return PierArt.TEXTURES[key]
+	if EXTRAS.has(key):return EXTRAS[key]
+	return Art.ITEMS[key][0]
+
 # All dimensions are game units. Texture resolution can be replaced independently.
 func pic(key:String,x:float,y:float,w:float,h:float,deg:=0.0,alpha:=1.0,shade:=1.0) -> Sprite2D:
 	if next==sprites.size():
@@ -51,12 +53,13 @@ func pic(key:String,x:float,y:float,w:float,h:float,deg:=0.0,alpha:=1.0,shade:=1
 	order+=1
 	item.z_index=order
 	item.visible=true
-	var extra:=key.begins_with("coast/")
-	var tex:Texture2D=EXTRAS[key] if extra else Art.ITEMS[key][0]
-	if item.texture!=tex:item.texture=tex
+	var tex:=texture_for(key)
+	if item.texture!=tex:
+		item.texture=tex
+		item.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC if tex is AtlasTexture else CanvasItem.TEXTURE_FILTER_LINEAR
 	var sz:=tex.get_size()
 	var sc:=Vector2(w,h)/sz
-	if not extra and absf(sz.aspect()-Art.ITEMS[key][1].aspect())>.005:
+	if not tex is AtlasTexture and Art.ITEMS.has(key) and absf(sz.aspect()-Art.ITEMS[key][1].aspect())>.005:
 		sc=Vector2.ONE*minf(sc.x,sc.y)
 	item.transform=group*Transform2D(deg_to_rad(deg),sc,0,Vector2(x,y))
 	item.modulate=Color(shade,shade,shade,alpha)
@@ -133,12 +136,13 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true, poses:=[]) -> void:
 	var mark:=Vector2.ZERO
 	match kind:
 		"CA":
-			if units==3:part("cake/tier_bottom",0,32,112,36)
-			if units>=2:part("cake/tier_middle",0,-h/2+47,86,34)
-			part("cake/tier_top",0,-h/2+15,60,30)
-			part("cake/berry",12+sin(clock*4),-h/2-5,15,16,-14)
-			part("cake/berry",-3,-h/2-6,13,16,19)
-			mark.y=-h/2+14
+			# Each band ends at its own support. A little overlap hides the
+			# elliptical icing seam, without moving the bottom of the stack.
+			if units==3:part("cake/tier_bottom",0,h*.5-22,112,44)
+			if units>=2:part("cake/tier_middle",0,44-h*.5,86,40)
+			var berries:=16.0*maxf(0,cos(deg_to_rad(p[5])))
+			part("cake/tier_top",0,15-h*.5-berries*.5,60,30+berries)
+			mark.y=15-h*.5
 		"bottom","middle":part("cake/tier_"+kind,0,0,w,h)
 		"CF":
 			coffee_tray(poses,show_core)
@@ -168,8 +172,7 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true, poses:=[]) -> void:
 			mark=Vector2(-11,10)
 		"door":part("fridge/door",0,0,w,h)
 		"AQ":
-			part("tank/glass",0,-1,w,h)
-			part("tank/base",0,-1,w,h)
+			pic("room/fish_tank",0,0,w,h)
 			if damage:part("tank/crack",0,-2,w*.85,h*.8)
 			mark.y=19
 		"PN":
@@ -245,7 +248,14 @@ func van(center:float, clock:float, braking:float, moving:bool, cosmetics:Array,
 	pic("van/"+face,51,-64-2*int(clock<.7),46,46)
 	if braking>=0:pic("van/brake_light",-110,-35,10,13)
 	group=Transform2D.IDENTITY
-	pic("van/ramp_support",0+center,468,113,38)
-	pic("van/ramp",center-22,467,160,40)
+	# The cargo starts at center+55, with its underside at y=450.
+	# The scissor bed stays seated on the roof while the springs release.
+	var recoil:=0.0
+	if braking>=0 and braking<.25 and not small_motion:
+		recoil=sin(braking*PI/.25)*14.0
+	var bed_top:=447.0-recoil
+	var mount:=491.0+roll-5.0*dip
+	pic("van/ramp",center+24,(bed_top+mount)*.5,183,mount-bed_top)
+	if braking<0:pic("coast/shadow",center+53,450,118,11,0,.59)
 	for i in [-1,1]:
 		pic("van/wheel",center+74*i,589-(8*dip if i==-1 else 0.0),46,46,rad_to_deg((center-150)/23))
