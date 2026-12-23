@@ -148,6 +148,31 @@ func check_atlas(view:WorldView)->void:
 			push_error("Overlapping cake tiers on the street")
 			failures+=1
 
+# Track each seat relative to the cabin throughout the drive. A passenger
+# drawn with a screen-space animation phase can jitter even at constant speed.
+func check_passengers(view:WorldView,spec:LevelSpec)->void:
+	var seats:={}
+	for k in spec.rooms.size():
+		for who in WorldView.residents(spec,k):
+			seats[ArtLayer.texture_for("people/"+who+"/calm")]=null
+	for tick in spec.max_brake_tick+1:
+		view.paint(spec,tick,-1,[],{},tick/60.0)
+		var count:=0
+		for i in view.next:
+			var sprite:=view.sprites[i]
+			if not seats.has(sprite.texture):continue
+			count+=1
+			var pos:=sprite.position-Vector2(view.gate,0)
+			if tick==0:seats[sprite.texture]=pos
+			elif pos.distance_to(seats[sprite.texture])>.001:
+				push_error("Passenger moved within cabin "+spec.id+" frame "+str(tick))
+				failures+=1
+				return
+		if count!=seats.size():
+			push_error("Missing seat on "+spec.id+" frame "+str(tick))
+			failures+=1
+			return
+
 func check_crossings(view:WorldView)->void:
 	for pair in [["01",120],["01",150],["05",132],["04",134],["50",160],["42",136]]:
 		var spec:LevelSpec=Book.LEVELS[pair[0]]
@@ -199,6 +224,7 @@ func test()->void:
 		var s:LevelSpec=Book.LEVELS[k]
 		view.paint(s,0,-1,[],{},1)
 		check_addresses(view)
+		if not s.bus.is_empty():check_passengers(view,s)
 		for n in [0,98,150,184]:
 			var r:=ShotSim.simulate(k,n)
 			view.paint(s,n,r.time,r.parts,r,2.0)

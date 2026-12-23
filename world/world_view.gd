@@ -303,21 +303,19 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 	key+="rose" if (s.district+k)%2==0 else "sea"
 	pic(key,x,cy,WINDOW_WIDTH,h)
 
-func people(who:String,x:float,y:float,extent:float,expression:String,bottom:float,mirror:=false)->void:
-	# Keep the lower cut of the portrait on the inside edge of the
-	# window. The whole shoulder line stays behind the counter on a cheer.
-	var bust:=extent*1.48
-	var width:=bust*.88
-	var lean:=0.0 if reduced else 2.1*sin(2*time+x)
-	var rise:=0.0
-	if celebrating and not reduced and expression=="joy":
-		rise=10*maxf(0,sin(age*14))*maxf(0,1-age*1.25)
-	var height:=clampf(bottom-y+extent*.48,bust*.94,bust*1.14)+rise
-	var anchor:=clampf(x+lean,gate+WINDOW_LEFT+width*.5,gate+WINDOW_LEFT+WINDOW_WIDTH-width*.5)
+# Every pose shares the same hat-to-hip frame. Express position in local
+# coordinates so a moving cabin translates all of its passengers together.
+func people(who:String,seat:float,height:float,expression:String,bottom:float,mirror:=false)->void:
+	var width:=height*144.0/184.0
+	var lean:=0.0
+	if not reduced and s.bus.is_empty():
+		lean=1.6*sin(time*2+PierArt.PEOPLE.find(who))
+		if expression=="joy" and celebrating:
+			lean+=4*sin(age*14)*maxf(0,1-age*1.25)
+	var anchor:=gate+clampf(seat+lean,WINDOW_LEFT+width*.5,WINDOW_LEFT+WINDOW_WIDTH-width*.5)
 	pic("people/"+who+"/"+expression,anchor,bottom-height*.5+1,-width if mirror else width,height)
 	if not state.get("reply","").is_empty() and (who=="neighbor" or s.rooms.size()==1):
-		pic("people/arm_phone",x-40,y+21,39,39,-10)
-		pic("room/phone",x-55,y+6,23,32,-14)
+		pic("room/phone",anchor-height*.17,bottom-height*.55,height*.13,height*.19,-14)
 
 func room(k:int) -> void:
 	var r:Array=s.rooms[k]
@@ -336,7 +334,7 @@ func room(k:int) -> void:
 	var response:=state.get("stars",0) as int
 	var expr:="calm"
 	if elapsed>.45:expr="surprise"
-	if elapsed<0 and not reduced and fmod(time+float(s.order)*.21+k*2.1,6.0)<.42:expr="joy"
+	if elapsed<0 and s.bus.is_empty() and not reduced and fmod(time+float(s.order)*.21+k*2.1,6.0)<.42:expr="joy"
 	if not state.get("hash","").is_empty():expr="joy" if (k==0 and response>0) or (k!=0 and state.room==k) else "surprise"
 	if highlight_order and s.id=="05" and response==3:expr="joy"
 	furnish(k,cy,h,open_room)
@@ -346,7 +344,7 @@ func room(k:int) -> void:
 		pic("room/rail",x,bottom-12,WINDOW_WIDTH,9,0,1,.64)
 	pic("room/window_top",x,top-5,WINDOW_WIDTH+18,13)
 	if venue=="tank":
-		people(cast[0],gate+218,bottom-79,70,expr,bottom)
+		people(cast[0],218,minf(154,h*.91),expr,bottom)
 		var xx:=gate+88
 		var shelf:=bottom-21
 		pic("pier/cabinet",xx,(bottom+shelf)*.5,207,bottom-shelf+3)
@@ -365,32 +363,19 @@ func room(k:int) -> void:
 				for j in 4:
 					pic("fx/drop",gate+54+(97+53*j)*dt,floor_y-(164+32*j)*dt+627*dt*dt,12,16,19*j,1-dt*2.6)
 	else:
-		var human_size:=minf(83,h*.45)
-		if (s.cargo.id in ["CF","FR","PZ","TV","BA"] or k>0) and s.order!=50:human_size=minf(74,h*.39)
-		var face_y:=floor_y-human_size*.72
-		if k==0 and s.cargo.id=="CF":face_y=maxf(top+human_size*.55,floor_y-73)
-		var sway:=0.0 if reduced else 3*sin(time*4)
-		var gesture:float=clampf((elapsed-.55)*4,0,1)
-		if k==0 and s.id in ["28","46"] and "hiss" in facts:
-			face_y-=12*gesture
-		if k==0 and s.id in ["31","32","33","35","47"] and "note1" in facts:
-			face_y+=sway*gesture
-		if k==0 and s.id in ["07","49"] and "cup100" in facts:
-			face_y-=9*gesture
+		var height:=minf(184,h*.91)
 		if cast.size()==2 and s.cargo.id=="CA":
-			people(cast[1],gate+220,face_y-7,human_size,expr,bottom)
-			people(cast[0],gate-6,face_y+5,human_size*.94,expr,bottom,true)
+			people(cast[1],220,height,expr,bottom)
+			people(cast[0],-6,height*.95,expr,bottom,true)
 		else:
 			var seat:=148.0 if k>0 and not s.bus.is_empty() else 216.0
-			people(cast[0],gate+seat,face_y,human_size,expr,bottom)
+			people(cast[0],seat,height,expr,bottom)
 			if k==0 and s.order==35 and facts.has("note3"):
-				people("bride",gate+51,face_y+sway,50,"joy",bottom)
+				people("bride",51,height*.79,"joy",bottom)
 			if k==0 and s.order==30 and facts.has("pad"):
-				pic("room/address_plate",gate+167,face_y-34,57,38,-9)
-				words("10",gate+167,face_y-36,53,22,true)
-			if k==0 and s.order in [7,49] and facts.has("save"):
-				pic("people/arm_catch",gate+188,face_y+25,41,46,-7)
-			if cast.size()==2:people(cast[1],gate+53,face_y+6+sway,52,expr,bottom)
+				pic("room/address_plate",gate+150,bottom-height*.7,57,38,-9)
+				words("10",gate+150,bottom-height*.7-2,53,22,true)
+			if cast.size()==2:people(cast[1],53,height*.92,expr,bottom)
 		if k==0 and s.cargo.id=="AQ":
 			pic("room/bowl",gate+181,floor_y-25,64,51)
 			var fish_x:=gate+181

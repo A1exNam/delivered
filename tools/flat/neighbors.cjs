@@ -1,5 +1,5 @@
-// 100 by 118 portraits face the street. The mouth and brows change without
-// moving the neck, clothing, or the point where a portrait meets its window.
+// 144 by 184, from the top of the hat to the hips. Hands can extend
+// 22 units beyond either side of the original 100-unit face drawing.
 const {art,rect,oval,dot,path,line,group,at,cell,many,ink,marine,blue,teal,sea,mint,
     pink,tomato,red,gold,sun,orange,milk,white,plum}=require("./draw.cjs")
 const peach="ffb689", tan="e78654", cocoa="98503c", copper="bc613e", curls="392942"
@@ -9,48 +9,64 @@ const cast=[
     ["conductor",peach,"f7efdb",ink],["worker",cocoa,curls,"ff9d23"],["passenger",tan,"843140","c73451"],["tourist",peach,ink,sea]
 ]
 function costume(name,skin,shirt){
-    path("8 118C9 88 27 79 51 79Q94 77 96 118",shirt)
+    const dress=name=="bride"||name=="guest"||name=="neighbor"
+    path("15 135H84L91 184H8Z",dress?shirt:ink)
+    path("15 153L12 107Q11 79 48 79Q88 79 88 104L82 155Q51 162 15 153Z",shirt)
+    path("18 106L28 137L77 133L84 106L83 153Q50 159 15 153Z",plum+"25")
+    rect(14,145,70,10,dress?milk:ink,4)
+    rect(42,145,14,10,gold,2)
     if(["waiter","groom","conductor"].includes(name)){
-        path("27 85L38 118H54L67 83Z",white)
-        path("19 88L32 80L34 113Z M79 84L61 81L51 114Z",name=="groom"?ink:marine)
+        path("27 85L45 133L67 83Z",white)
+        path("19 88L32 80L45 133L21 103L28 97Z M79 84L61 81L45 133L73 103L65 95Z",name=="groom"?ink:marine)
     }
     path("35 66H58V87Q48 101 35 88",skin)
     path("35 76H58V83Q50 88 35 88",plum+"54")
     switch(name){
         case "bride":
             path("23 85Q42 105 65 84L72 105L56 116H28Z",skin)
-            path("21 118L22 100Q37 94 46 107Q59 94 72 101L74 118",white)
+            path("15 152L19 100Q37 94 46 107Q59 94 79 101L83 152L91 184H8Z",white)
+            rect(15,143,69,9,"ffd9d9",4)
             many(7,i=>dot(29+i*5.7,91+7*Math.sin(i*Math.PI/6),2.5,white))
             break
         case "groom":case "waiter":case "conductor":
             path("29 88Q26 97 29 103L43 97L57 103Q61 96 57 88L44 94Z",tomato)
             dot(43,96,4,red)
-            rect(69,102,13,5,milk,2)
+            rect(67,102,12,5,milk,2)
+            dot(45,136,3,gold)
             break
         case "neighbor":
             path("22 86Q23 110 44 96Q64 110 70 84L60 82Q46 102 32 83",milk)
-            dot(44,99,4,gold)
+            dot(44,99,4,gold);dot(44,115,3,milk);dot(44,130,3,milk)
             break
         case "chef":
             path("31 82Q44 95 62 82L54 99L43 96L39 110L32 108L34 94Z",tomato)
-            dot(56,110,3,ink)
+            for(const x of [37,56])many(3,i=>dot(x,110+13*i,2.7,ink))
             break
         case "barista":
             line("27 86V113M65 85V113",sun,6)
-            rect(22,100,48,22,gold,6)
+            path("23 100H69L84 173H12Z",gold)
+            oval(47,116,8,10,plum)
+            line("51 108Q44 111 47 125",gold,2.4)
+            rect(29,134,36,19,orange,5)
             break
         case "mover":case "worker":
             line("23 88L31 123M73 88L60 123",ink,10)
-            rect(23,106,49,12,marine,4)
+            path("23 106H72L79 148H17Z",marine)
+            path("35 117H58V132L47 137L35 132Z",blue)
             dot(32,110,2.5,gold);dot(62,110,2.5,gold)
             break
         case "passenger":
-            line("20 96L71 114M23 112L74 95",sun,8)
+            path("54 96Q57 115 73 123L59 130L44 100",orange)
+            line("26 87Q42 105 69 87",sun,12)
             break
         default:
             path("27 82L44 97L33 103L24 87 M66 82 L44 97 L57 104 L72 89",milk)
             dot(45,110,3,milk)
-            if(name=="tourist")line("22 89L54 117",ink,8)
+            if(name=="tourist"){
+                line("22 89L46 130L72 88",ink,5)
+                rect(27,119,41,26,ink,5)
+                rect(32,115,12,5,milk,1);dot(50,132,9,milk);dot(50,132,6,marine)
+            }
     }
 }
 function rose(x,y,c){
@@ -59,11 +75,44 @@ function rose(x,y,c){
         dot(0,0,3.5,gold)
     })
 }
-function portrait([name,skin,hair,shirt],mood){
+// Draw the far and near arms in the same local coordinates. Bent elbows
+// keep the forearms above the counter even in the downstairs bus seats.
+function arm(name,skin,shirt,pose){
+    const bare=["bride","guest"].includes(name)
+    const cuff=["groom","waiter","conductor"].includes(name)?gold:milk
+    const lift=pose=="wave"||pose=="cheer"
+    const startled=pose=="gasp"
+    const elbow=lift?"1 111":"6 131"
+    const sleeve="24 96Q12 97 "+elbow
+    line(sleeve,plum+"35",26)
+    line(sleeve,bare?skin:shirt,23)
+    if(!bare)line(lift?"4 101L15 109":"0 117L17 122",cuff,5)
+    let [x,y,angle]=({wave:[-6,75,-12],cheer:[-8,78,-18],gasp:[18,94,15],
+                      fold:[38,134,84],ready:[31,117,43],hold:[23,131,75]})[pose]
+    line(elbow+" L"+x+" "+y,skin,16)
+    at(x,y,1,()=>{
+        if(pose=="wave"||startled){
+            rect(-10,-9,21,21,skin,8)
+            for(const [a,b] of [[-8,-13],[-2,-19],[4,-17],[10,-12]])
+                line(a*.75+" -3L"+a+" "+b,skin,5)
+            line("6 5L14 -4",skin,6)
+        }else{
+            rect(-10,-11,22,22,skin,8)
+            line("6 3L12 "+(pose=="ready"?"-12":"-5"),skin,7)
+            line("-5 -5L-5 0M0 -7L0 -2",plum+"45",1.9)
+        }
+    },angle)
+    if(["bride","neighbor","passenger"].includes(name))
+        line(lift?"-12 94L3 91":startled?"4 106L20 111":"11 121L17 134",gold,4)
+}
+function portrait(actor,mood){
+    at(22,0,1,()=>resident(actor,mood))
+}
+function resident([name,skin,hair,shirt],mood){
     const shock=mood==1,joy=mood==2
     const bun=name=="neighbor"||name=="bride", afro=name=="guest"||name=="barista"
     const blush=skin==cocoa?"c75b4d":"ef735b"
-    if(name=="bride")path("58 10Q93 15 99 117H25Q29 30 58 10",milk)
+    if(name=="bride")path("58 10Q97 16 103 184H42Q29 30 58 10",milk)
     if(afro)many(10,i=>dot(51+Math.cos(i*.63)*29,44+Math.sin(i*.63)*28,15+i%4,hair))
     if(bun){
         dot(73,24,21,hair)
@@ -77,6 +126,15 @@ function portrait([name,skin,hair,shirt],mood){
     if(name=="worker")dot(78,62,20,hair)
     dot(50,42,36,hair)
     costume(name,skin,shirt)
+    const greeting=["neighbor","mover","passenger","worker","waiter"].includes(name)
+    const left=joy?"cheer":shock?"gasp":greeting?"wave":name=="tourist"?"hold":"ready"
+    const right=joy?"wave":shock?"gasp":name=="bride"||name=="tourist"?"hold":"fold"
+    arm(name,skin,shirt,left)
+    group("translate(100 0) scale(-1 1)",()=>arm(name,skin,shirt,right))
+    if(name=="bride"&&!mood){
+        path("39 121Q11 113 20 94Q36 98 43 114Q53 96 72 99Q67 120 46 124L54 143L44 144Z",teal)
+        rose(31,113,tomato);rose(47,104,pink);rose(54,118,red);rose(41,122,milk)
+    }
     // Turn the chin slightly towards the van. The nose is off centre.
     path("20 38 Q26 17 51 21 Q78 22 77 52 Q74 82 44 82 Q15 82 15 54 Q15 45 20 38",skin)
     dot(72,58,10,skin)
@@ -159,11 +217,11 @@ function portrait([name,skin,hair,shirt],mood){
 }
 for(const [mood,title] of ["town","shock","laugh"].entries()){
     art("pier/"+title,1024,900,()=>{
-        cast.forEach((actor,i)=>cell((i%4)*256+8,Math.floor(i/4)*300+8,240,284,100,118,()=>portrait(actor,mood)))
+        cast.forEach((actor,i)=>cell((i%4)*256+8,Math.floor(i/4)*300+8,240,284,144,184,()=>portrait(actor,mood)))
     },[1024,900])
     for(const actor of cast.slice(0,-1)){
-        art("people/"+actor[0]+"/"+["calm","surprise","joy"][mood],100,118,()=>portrait(actor,mood))
-        if(!mood)art("people/"+actor[0]+"/body",100,118,()=>portrait(actor,0))
+        art("people/"+actor[0]+"/"+["calm","surprise","joy"][mood],144,184,()=>portrait(actor,mood))
+        if(!mood)art("people/"+actor[0]+"/body",144,184,()=>portrait(actor,0))
     }
 }
 for(const key of ["arm_catch","arm_phone"]){
