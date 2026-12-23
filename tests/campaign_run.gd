@@ -148,6 +148,11 @@ func check_tempo()->void:
 	require(longest<=5,"A single delay should not carry the player beyond a district")
 
 func check_coast()->void:
+	require(not SessionState.should_persist(true, PackedStringArray()),"Editor playtest starts clean")
+	require(SessionState.should_persist(true, PackedStringArray(["--keep-progress"])),"Editor can test a saved profile")
+	require(SessionState.should_persist(false, PackedStringArray()),"Exports keep progress by default")
+	require(not SessionState.should_persist(false, PackedStringArray(["--fresh"])),"Isolated export")
+	require(not SessionState.should_persist(true, PackedStringArray(["--keep-progress","--fresh"])),"Fresh launch takes precedence")
 	check_tempo()
 	f=GameFlow.new()
 	f.session.coast=true

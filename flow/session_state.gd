@@ -90,7 +90,13 @@ func import_data(data:String)->void:
 		for i in items:
 			if (i is float or i is int) and i>=0 and i<14:equip(int(i))
 
+# Editor playtests start clean. Only the normal storage path can enable
+# save_local(), so an isolated run cannot overwrite the existing profile.
+static func should_persist(editor_build:bool, args:PackedStringArray)->bool:
+	return "--fresh" not in args and (not editor_build or "--keep-progress" in args)
+
 func load_local()->void:
+	if not should_persist(OS.has_feature("editor"),OS.get_cmdline_user_args()):return
 	var disk:=OS.is_userfs_persistent()
 	persistent=disk
 	if OS.has_feature("web"):

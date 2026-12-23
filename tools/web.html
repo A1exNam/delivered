@@ -24,22 +24,29 @@ const config = $GODOT_CONFIG;
 const canvas = document.getElementById("canvas");
 const message = document.getElementById("message");
 const progress = message.firstElementChild;
-try {
-    config.persistentPaths = window.indexedDB ? ["/userfs"] : [];
-} catch {
+const fresh = document.documentElement.hasAttribute("data-fresh") ||
+    new URLSearchParams(location.search).get("fresh") === "1";
+if (fresh) {
+    // Keep the entire playtest in memory, even on a site with an older save.
+    config.args.push("--", "--fresh");
     config.persistentPaths = [];
-}
-// Godot flushes its virtual filesystem asynchronously. Commit the small
-// score sheet before drawing Next, even if the player reloads on that frame.
-const saveKey = "delivered.coast.v1";
-window.DeliveredSave = {
-    read() {
-        try {return localStorage.getItem(saveKey) ?? ""} catch {return null}
-    },
-    write(data) {
-        try {localStorage.setItem(saveKey, data); return true} catch {return false}
+} else {
+    try {
+        config.persistentPaths = window.indexedDB ? ["/userfs"] : [];
+    } catch {
+        config.persistentPaths = [];
     }
-};
+    // Commit before a reload, without waiting for a filesystem sync.
+    const saveKey = "delivered.coast.v1";
+    window.DeliveredSave = {
+        read() {
+            try {return localStorage.getItem(saveKey) ?? ""} catch {return null}
+        },
+        write(data) {
+            try {localStorage.setItem(saveKey, data); return true} catch {return false}
+        }
+    };
+}
 config.canvas = canvas;
 const engine = new Engine(config);
 canvas.addEventListener("webglcontextlost", event => {
@@ -62,7 +69,10 @@ if (Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED}).length) {
 } else {
     engine.startGame({onProgress:(got,total) => {
         if (total > 0) {progress.max=total; progress.value=got}
-    }}).then(() => {message.textContent = ""}).catch(error => {
+    }}).then(() => {
+        message.textContent = "";
+        if (fresh) document.title += " · Playtest";
+    }).catch(error => {
         console.error(error);
         message.textContent="The delivery van could not start. Check the game files and reload.";
     });
