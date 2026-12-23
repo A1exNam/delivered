@@ -14,6 +14,7 @@ var window_center:float
 const ROOF_CLEARANCE:=34.0
 var reduced:=false
 var highlight_order:=false
+var tour_task:=""
 var skins:=[]
 var decor:={}
 var age:=0.0
@@ -59,7 +60,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			pic("fx/trail_dot",g[0],g[1],6,6,0,opacity)
 		pic("ui/arrow_right",ghost[0][0]+19,633,26,26,-90,opacity)
 	if elapsed<0:
-		if highlight_order:order_markers()
+		if highlight_order or tour_task!="":order_markers()
 		if s.id=="27":
 			pic("ui/heart_plate",807,366,42,42)
 			pic("ui/arrow_right",807,366,35,35,90)
@@ -196,6 +197,11 @@ func star_path()->void:
 			var loc:=star+ray*sqrt(f)*103
 			pic("fx/glint",loc.x,loc.y,31,31,200*f,1-f)
 
+const MARK_FIXTURES:={
+	"melody":["pad","awning"],"duet":["awning"],"bounce":["pad"],"bank":["awning"],
+	"awning":["awning"],"lift":["lift"],"hatch":["edge"]
+}
+
 func order_markers()->void:
 	var points:=[]
 	match s.id:
@@ -205,11 +211,17 @@ func order_markers()->void:
 		"05":
 			points=[Vector2(gate+SERVING_X,s.floor_y),Vector2(gate-37,s.rooms[1][4]),Vector2(gate-94,s.rooms[2][4])]
 		"07":points=[Vector2(gate+202,s.floor_y)]
+	if points.is_empty():
+		for f in s.fixtures:
+			if f[0] in MARK_FIXTURES.get(tour_task,[]):points.append(Mechanisms.pos(f,physical))
+		if tour_task in ["melody","duet"]:points.append(Vector2(s.target(physical),s.floor_y))
+		if tour_task=="late_cup":points.append(Vector2(gate+202,s.floor_y))
 	var rise:=0.0 if reduced else 4.0*sin(time*5)
 	for point in points:
 		var mark_y:float=point.y-37+rise
 		pic("ui/heart_plate",point.x,mark_y,37,37)
-		pic("ui/arrow_right",point.x,mark_y,30,30,90)
+		if tour_task in ["melody","duet"]:pic("fx/note",point.x,mark_y,24,24)
+		else:pic("ui/arrow_right",point.x,mark_y,30,30,90)
 
 func backdrop()->void:
 	var hour:=Coast.hour(s.id)
@@ -430,7 +442,14 @@ func room(k:int) -> void:
 			pic("room/dish",gate+SERVING_X,floor_y+1,156,17)
 		elif k==0 or venue in ["plate2","plate3"]:
 			pic("room/dish" if venue!="water" else "mech/ring",aim,floor_y+1,132,19)
-			for side in [-1,1]:pic("world/lane_mark",aim+side*s.tolerance,floor_y-5,4,15,0,1,1.32)
+			if tour_task in ["target","bank"]:
+				var radius:=TourGoals.radius(s)
+				pic("world/lane_mark",aim,floor_y-4,radius*2,6).modulate=Color("007977")
+				for side in [-1,1]:
+					pic("world/lane_mark",aim+side*radius,floor_y-9,11,21)
+					pic("world/lane_mark",aim+side*radius,floor_y-9,6,16).modulate=Color("007977")
+			else:
+				for side in [-1,1]:pic("world/lane_mark",aim+side*s.tolerance,floor_y-5,4,15,0,1,1.32)
 		if k==0 and s.id in ["07","49","R02"]:
 			pic("room/dish",gate+202,base_y-1,59,12)
 			pic("mech/lip",gate+165,base_y-7,37,8,18)

@@ -228,6 +228,7 @@ func refresh()->void:
 		world.decor=g.session.solved if g.mode!="series" else {}
 		world.reduced=g.session.settings.reduced
 		world.highlight_order=g.special_order()
+		world.tour_task=TourGoals.task(g.level.id) if g.on_tour() else ""
 		world.star=g.star
 		world.picked_at=g.picked_at
 		world.age=age

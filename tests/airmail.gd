@@ -12,11 +12,14 @@ func _init():
 		g.guide=0
 		var bands:=g.goal_bands()
 		var jobs:=[]
+		var learning:=TourGoals.task(id)=="learn"
+		var early:=38 if learning else 16
+		var late:=24 if learning else 16
 		for n in range(45,199):
 			var impulse:=AirMail.power(id,n)
 			if not baking and not impulse:continue
 			var band:=g.closest_band(Ballistics.wheel(n))
-			if baking and (n<band[0]-38 or n>band[1]+24 or bands.any(func(b):return n>=b[0] and n<=b[1])):continue
+			if baking and (n<band[0]-early or n>band[1]+late or bands.any(func(b):return n>=b[0] and n<=b[1])):continue
 			if not baking:
 				assert(g.grade_order(ShotSim.simulate(id,n)).stars==0)
 			var success:=false

@@ -83,7 +83,7 @@ def route(browser, device, destination, delays):
 
 
 if __name__=="__main__":
-    delays = [1690,1200,2430,1110,1190]
+    delays = [1690,1200,2430,1550,2390]
     if "--special-orders" in sys.argv[3:]:
         delays = [2460,2700,1800,2400,2220,2470,3060]
     web = Path(sys.argv[1]).resolve()

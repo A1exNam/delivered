@@ -122,6 +122,7 @@ func check_tempo()->void:
 	var total:={}
 	var longest:=0
 	var most:=0
+	var widths:=[]
 	for id in Coast.STOPS:
 		tour.prepare(id)
 		tour.guide=0
@@ -142,10 +143,47 @@ func check_tempo()->void:
 			if frame%2 and Coast.focus_time(id,n):continue
 			n+=Coast.pace(tour.level,n)
 		require(not streaks.is_empty() and ideal_reachable,"Reachable "+id)
+		widths.append(streaks.size())
+		if widths.size() in [4,5,6,7]:
+			require(streaks.size()>=14 and streaks.size()<=26,"First contracts have readable timing "+id)
+			require(streaks.keys().all(func(frame):return not last.has(frame)),"Change rhythm after the tutorial "+id)
 		last=streaks
 		if id==Coast.STOPS[2]:require(longest<3,"First three deliveries need different timing")
 	print("Coast fixed delay: consecutive=",longest," total=",most)
-	require(longest<=5,"A single delay should not carry the player beyond a district")
+	require(longest<=3 and most<=18,"One fixed delay bypasses too many orders")
+	var first:=widths.slice(3,10)
+	var last_ten:=widths.slice(40)
+	first.sort()
+	last_ten.sort()
+	require(first[3]>=20 and last_ten[5]<=16,"Narrower median release window at the end")
+	print("Playable frames per stop ",widths)
+
+func check_tour_goals()->void:
+	f=GameFlow.new()
+	f.session.coast=true
+	for id in ["01","27","42"]:
+		f.prepare(id)
+		shoot(Coast.ideal(id))
+	f.primary()
+	require(not f.assisted() and f.guide_ranges().is_empty(),"First melody by eye")
+	for n in [94,167]:
+		var failed:=shoot(n)
+		require(failed.reason=="melody" and not f.goal_met() and not f.session.can_play("05"),"Bypassing a note must not unlock #05")
+		require(f.sim.result.stars==3 and failed.stars==0 and failed.score[0]==0,"Keep physical score separate")
+		f.primary()
+		require(f.guide_ranges()==[[75,86]] and f.assisted()==(n==167),"Escalating timing assistance")
+	require(shoot(81).stars==3,"Pad, awning, window")
+	f.primary()
+	require(not f.assisted() and f.guide_ranges().is_empty(),"Assistance resets at the next stop")
+	require(shoot(150).reason=="tiers" and not f.session.can_play("36"),"Partial cake blocks #06")
+	f.primary()
+	require(shoot(132).stars==3 and f.session.can_play("36"),"All three floors open #06")
+	for sample in [["36",120,"off_target"],["07",150,"saucer"],["20",155,"lift"],["24",195,"hatch"],["49",170,"late_cup"],["50",160,"finale"]]:
+		f.prepare(sample[0])
+		var failed:=shoot(sample[1])
+		require(f.sim.result.stars>0 and failed.reason==sample[2] and not f.goal_met(),"Wrong delivery "+sample[0])
+		f.retry()
+		require(shoot(Coast.ideal(sample[0])).stars>0,"Complete contract "+sample[0])
 
 func check_coast()->void:
 	require(not SessionState.should_persist(true, PackedStringArray()),"Editor playtest starts clean")
@@ -154,6 +192,7 @@ func check_coast()->void:
 	require(not SessionState.should_persist(false, PackedStringArray(["--fresh"])),"Isolated export")
 	require(not SessionState.should_persist(true, PackedStringArray(["--keep-progress","--fresh"])),"Fresh launch takes precedence")
 	check_tempo()
+	check_tour_goals()
 	f=GameFlow.new()
 	f.session.coast=true
 	f.prepare("01")

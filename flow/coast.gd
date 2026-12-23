@@ -13,7 +13,7 @@ const NAMES:=["Postcard Bay","Market Street","Marina Club","Golden Mile","Sunset
 	"Rooftop Gardens","Boardwalk","The Heights","Night Market","Grand Tour"]
 # Aim *through* the trampoline, lift etc., even where a direct shot works too.
 const TRICK:={"27":96,"42":136,"35":81,"05":132,"07":183,"20":91,"03":107,"30":125,"47":108,
-	"24":121,"21":116,"18":86,"32":111,"15":97,"34":101,"40":92,"49":193,"48":75}
+	"24":121,"21":116,"18":86,"32":111,"15":97,"34":116,"40":92,"49":193,"48":61}
 const RADIUS:=24.0
 const MILESTONES:=[1,3,6,10,15,25,35,50]
 const PAINTS:=["Sunbeam","Seafoam","Berry","Lemon","Lagoon","Violet","Midnight","Aurora"]
@@ -58,7 +58,7 @@ static func touches(path:PackedVector2Array,star:Vector2)->bool:
 # Let moving buses cross the street at natural speed. Selected tall or
 # fragile loads and the finale also get the full approach. Never change
 # the pace between retries or skip a viable brake point.
-const FULL_APPROACH:=["23","08","02","09","13","25","06","22","17","50"]
+const FULL_APPROACH:=["35","05","23","08","02","09","13","25","06","22","17","50"]
 
 # Get to the interesting part faster. Approach each launch window at normal
 # speed (half speed near narrow tricks). Keep every winning tick reachable.
@@ -71,7 +71,12 @@ static func pace(spec:LevelSpec,tick:int)->int:
 	return 1
 
 static func focus_time(id:String,tick:int)->bool:
-	return id in TRICK and absi(tick-ideal(id))<=11
+	if absi(tick-ideal(id))>11:return false
+	if id in ["27","42","35","05"]:return true
+	# Keep short windows playable on a touch screen. Wide tricks like
+	# the lift and awning no longer give a second automatic cue.
+	var band:Array=TourWindows.BANDS[id][0][0]
+	return band[1]-band[0]<10
 
 static func paint(total:int)->int:
 	return MILESTONES.filter(func(bound):return total>=bound).size()

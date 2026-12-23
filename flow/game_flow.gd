@@ -66,7 +66,7 @@ func prepare(id:String,immediate:=false)->void:
 	kick=Vector2.ZERO
 	picked_at=-1.0
 	star=Coast.target(level) if on_tour() else Vector2.ZERO
-	var teach_order:bool=special_order() and session.best.get(id,{}).get("stars",0)==0
+	var teach_order:bool=not on_tour() and special_order() and session.best.get(id,{}).get("stars",0)==0
 	guide=hints.get(level.id,int(session.settings.help or teach_order)) if mode!="series" else 0
 	if immediate:drive()
 
@@ -80,7 +80,13 @@ func predicted()->PackedVector2Array:
 		preview=Coast.arc(level,tick)
 	return preview
 
+# First try after the introduction is by eye. A miss reveals the
+# brake zone, a second miss restores the exact cue and midair rescue.
+func assisted()->bool:
+	return guide>0 or TourGoals.task(level.id)=="learn" or session.misses.get(level.id,0)>=2
+
 func lined_up()->bool:
+	if not assisted():return false
 	return absi(Coast.ideal(level.id)-tick)<=18 and Coast.touches(predicted(),star) and goal_bands().any(func(b):return tick>=b[0] and tick<=b[1])
 
 func special_order()->bool:
@@ -89,6 +95,7 @@ func special_order()->bool:
 # Keep the physics result and replay hash intact. Session progression, sound,
 # review, and best attempts must all see the same campaign score.
 func grade_order(shot:Dictionary)->Dictionary:
+	if on_tour():return TourGoals.grade(level,shot)
 	if not special_order() or shot.stars==0:return shot
 	var graded:=shot.duplicate()
 	graded.score=shot.score.duplicate()
@@ -132,7 +139,7 @@ func advance(pressed:bool)->void:
 				phase="FLIGHT"
 				if pressed:
 					trace=[[sim.core.x,sim.core.y]]
-					if on_tour():impulse=AirMail.power(level.id,tick)
+					if on_tour() and assisted():impulse=AirMail.power(level.id,tick)
 					brake_applied.emit()
 				else:commit()
 			else:tick+=1
@@ -263,6 +270,7 @@ func end_series()->void:
 	backup={}
 
 func goal_bands(perfect:=false)->Array:
+	if on_tour():return TourWindows.BANDS[level.id][1 if perfect or guide==2 else 0]
 	if special_order():
 		var event_bands:Array=Hints.PHOTO_WINDOWS[ORDER_EVENTS[level.id]]
 		if level.id=="03":

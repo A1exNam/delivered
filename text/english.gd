@@ -15,6 +15,57 @@ const ORDER_GOALS={
 "03":["Bounce into 3C.","Keep all three tiers together.","Land upright on the dish."],
 "05":["Land the top tier in 4B.","Split the cake.","One tier on each plate."],
 "07":["Land the tray in 3A.","Deliver all 100 cups.","Catch a cup on the saucer."]}
+const TOUR_PROMPTS={
+"melody":"Play three notes • Pad, awning, window",
+"tiers":"Serve one tier on each floor",
+"saucer":"Catch the last cup on the saucer",
+"lift":"Ride the lift and deliver intact",
+"awning":"Bounce off the awning into the window",
+"bounce":"Bounce off the pad into the pool",
+"hatch":"Hatch the egg before it lands",
+"duet":"Play two notes • Awning, window",
+"bank":"Bounce off the awning onto the mark",
+"late_cup":"Catch the last cup on the moving tray",
+"finale":"Land all three tiers cleanly on the cart"}
+const TOUR_MISSES={
+"off_target":"Off target","damaged":"Damaged","melody":"Wrong tune",
+"tiers":"Floor missed","saucer":"Cup missed","lift":"Lift missed",
+"awning":"No bounce","bounce":"Pad missed","hatch":"Unhatched",
+"duet":"Wrong tune","late_cup":"Cup missed","finale":"Rough landing"}
+const TOUR_STAMPS={
+"bounce":[["Bounce","Pool","Crown"],["Bounce off the pad.","Land in the pool.","Keep the crown on the duck."]],
+"melody":[["Pad","Awning","Window"],["Start on the spring pad.","Hit the awning next.","Finish in the window."]],
+"lift":[["Lift","Window","Intact"],["Catch the moving lift.","Ride it to the window.","Keep the load intact."]],
+"duet":[["Awning","Two notes","Window"],["Bounce off the awning.","Play the second note.","Land in the window."]],
+"hatch":[["Shell","Hatch","Nest"],["Crack the shell.","Hatch before entering.","Land in the nest."]],
+"late_cup":[["Tray","Last cup","Intact"],["Reach the moving tray.","Catch the trailing cup.","Deliver all 100 cups."]],
+"finale":[["Clean","Intact","On target"],["Clear the wall and awning.","Keep all three tiers together.","Land upright on the cart."]]}
+const TOUR_WINS={"melody":"Three notes in a row!","duet":"Both notes in tune!","hatch":"The chick made it home!","lift":"A smooth ride all the way up!","late_cup":"Last cup caught!  100 of 100"}
+
+static func tour_prompt(s:LevelSpec)->String:
+	var job:=TourGoals.task(s.id)
+	if job=="target":
+		if s.cargo.id=="CF":return "Center all 100 cups on the mark"
+		if s.cargo.id=="EG":return "Land the egg intact on the mark"
+		if s.cargo.id=="BA":return "Center the weight with all balloons"
+		if s.cargo.id=="PO":return "Fully inflate the pool on the mark"
+		if not s.bus.is_empty():return "Land intact on the moving mark"
+		return "Land intact between the marks"
+	return TOUR_PROMPTS.get(job,drive_goal(s))
+
+# The pause sheet and the receipt describe the same task as the street.
+static func tour_stamps(s:LevelSpec)->Array:
+	var job:=TourGoals.task(s.id)
+	if job in TOUR_STAMPS:return TOUR_STAMPS[job]
+	if s.id in ORDER_LABELS:return [ORDER_LABELS[s.id],ORDER_GOALS[s.id]]
+	var titles:=STAMP_LABELS.duplicate()
+	var goals:=stamp_goals(s)
+	if job in ["awning","bank"]:
+		titles[0]="Bounce"
+		goals[0]="Bounce off the awning." if job=="awning" else "Bounce onto the mark."
+	if job=="target":goals[0]="Land between the marks."
+	return [titles,goals]
+
 const NO_BOUNCE="No bounce"
 const HIT_AWNING="Brake earlier to hit the awning."
 const THREE_FLOORS="A slice for every floor!"

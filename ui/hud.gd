@@ -82,10 +82,9 @@ func ready_tour()->void:
 	else:
 		street_line("#"+flow.session.number(s.id)+"   "+s.title,31,141,554,59,true)
 		var goal:="Aim for "+s.goal+"  •  Grab the star"
-		if flow.special_order():goal=English.ORDER_PROMPT[s.id]
+		if TourGoals.task(s.id)!="learn":goal=English.tour_prompt(s)
 		if s.id=="27":goal="Bounce into the upper pool"
 		if s.id=="42":goal="Catch the moving bus"
-		if s.id=="35":goal="Bounce to play three notes"
 		street_line(goal,34,197,528,31)
 	var touch:=router.touch
 	var w:=272.0 if touch else 367.0
@@ -128,10 +127,9 @@ func drive_prompt()->void:
 		var command:=msg+" to launch"
 		var aim:=flow.lined_up()
 		if aim:command=msg+" now!"
-		var goal:String=English.ORDER_PROMPT[s.id] if flow.special_order() else English.drive_goal(s)
+		var goal:=English.tour_prompt(s)
 		if s.id=="01":goal="Line up the dots with the star"
 		if s.id=="27":goal="Bounce the duck into the top pool"
-		if s.id=="35":goal="Play a tune on the way up"
 		if s.id=="42":goal="Get the pizza onto the bus"
 		paper(218,61,380,82,"button_primary")
 		text_at(command,218,60,350,41 if aim else 36,true,true)
@@ -170,6 +168,7 @@ func result_strip()->void:
 	for skin in r.skins:
 		if skin>=10:paper(313,199,574,352,["frame_corners","frame_perforated","frame_double","frame_ribbon"][skin-10])
 	var verdict:=English.DELIVERED if won else English.MISSED
+	if flow.on_tour():verdict=English.TOUR_MISSES.get(r.reason,verdict)
 	if r.reason=="no_bounce":verdict=English.NO_BOUNCE
 	if r.stars==3:verdict="Perfect!"
 	text_at(verdict,172,72,234,45,false,true,true).add_theme_color_override("font_color",Color("007e79") if won else Color("ce3245"))
@@ -181,6 +180,7 @@ func result_strip()->void:
 	elif flow.armed and won:note="Saved in midair!"
 	elif r.reason=="no_bounce":note=English.HIT_AWNING
 	elif not won and not series:note=brake_advice()
+	elif flow.on_tour() and TourGoals.task(r.id) in English.TOUR_WINS:note=English.TOUR_WINS[TourGoals.task(r.id)]
 	elif flow.special_order() and r.id=="05" and r.stars==3:note=English.THREE_FLOORS
 	elif flow.special_order() and r.id=="07" and r.stars==3:note=English.CUP_SAVED
 	elif flow.level.cargo.id=="CF":note=English.fact(r,true)
@@ -189,8 +189,9 @@ func result_strip()->void:
 	text_at(note,313,121,512,26,false,not won,true)
 	paper(313,256,536,203,"panel")
 	text_at(English.STAMP_COUNT%r.stars,313,181,492,23,false,true,true)
-	var goals:=English.stamp_goals(flow.level,flow.special_order())
-	var titles:Array=English.ORDER_LABELS[r.id] if flow.special_order() else English.STAMP_LABELS
+	var details:=stamp_details()
+	var titles:Array=details[0]
+	var goals:Array=details[1]
 	for j in 3:
 		var y:=227+50*j
 		var age:=maxf(0,sin(clampf((result_age-.08*j)/.19,0,1)*PI))
@@ -243,13 +244,18 @@ func settings()->void:
 		btn("toggle_"+key,640,205+97*i,532,81,selected,English.OPTIONS[key]+(English.OPTION_ON if selected else English.OPTION_OFF))
 		i+=1
 
+func stamp_details()->Array:
+	if flow.on_tour():return English.tour_stamps(flow.level)
+	var titles:Array=English.ORDER_LABELS[flow.level.id] if flow.special_order() else English.STAMP_LABELS
+	return [titles,English.stamp_goals(flow.level,flow.special_order())]
+
 func order_sheet()->void:
 	var s:=flow.level
 	heading("#"+flow.session.number(s.id)+"   "+s.title,flow.session.route_name(flow.session.block(s)))
 	paper(640,354,1050,361)
 	cargo_icon(s.cargo,306,337,217)
 	text_at(s.cargo.title+"   →   "+s.goal,792,255,620,40,false,true)
-	var goals:=English.stamp_goals(s,flow.special_order())
+	var goals:Array=stamp_details()[1]
 	for j in 3:
 		stamp({"stars":3,"skins":flow.session.equipped},j,486,326+65*j,48)
 		text_at(goals[j],813,326+65*j,580,28,false,false,true)
