@@ -65,29 +65,23 @@ func check_addresses(view:WorldView,shot:="")->void:
 				push_error("Cake hidden by lower sign "+shot)
 				failures+=1
 
-func check_tray(view:WorldView,parts:Array,quantity:int,slots:int)->void:
-	var visible_cups:=0
-	var counts:=[]
+func check_tray(view:WorldView,parts:Array,slots:int)->void:
+	var cups:=0
+	var trays:=0
 	for i in view.written:
-		var label:=view.labels[i]
-		if label.text.is_valid_int():counts.append(int(label.text))
+		if view.labels[i].text.is_valid_int():
+			push_error("Unexpected cargo counter")
+			failures+=1
 	for i in view.next:
 		var tex:=view.sprites[i].texture
-		if tex==Art.ITEMS["cargo/coffee/cup"][0]:visible_cups+=1
-		if tex==Art.ITEMS["cargo/coffee/tray"][0] or tex==Art.ITEMS["cargo/coffee/cup_row"][0]:
-			push_error("Static coffee artwork on "+view.s.id)
-			failures+=1
-	# Count tray positions separately from the flying cup and the marked bundle.
+		if tex==Art.ITEMS["cargo/coffee/cup"][0]:cups+=1
+		if tex==Art.ITEMS["cargo/coffee/tray"][0]:trays+=1
 	for p in parts:
-		if p[13]:continue
-		if p[0]=="cup":visible_cups-=1
-		elif p[0]=="group":visible_cups-=2
-	if quantity not in counts or visible_cups!=slots:
-		push_error("Tray on %s at %s saw %s cups in %d slots"%[view.s.id,view.elapsed,counts,visible_cups])
+		if p[0]=="cup" and not p[13]:cups-=1
+	if trays!=1 or cups!=slots or (not parts.is_empty() and parts[0][8]!=slots):
+		push_error("Cup slots on "+view.s.id+" at "+str(view.elapsed))
 		failures+=1
 
-# Watch both sides of a window crossing. On a split throw, test every
-# cake part, since the heart and any detached tiers can be on different floors.
 func check_depth(view:WorldView,parts:Array)->void:
 	var trim:=0
 	var cargo:=4096
@@ -197,29 +191,29 @@ func check_crossings(view:WorldView)->void:
 
 func check_coffee(view:WorldView)->void:
 	view.paint(Book.LEVELS["06"],0,-1,[],{},0)
-	check_tray(view,[],100,4)
-	for sample in [["06",124,100,4],["07",132,99,3],["07",183,69,2],["49",187,69,2],["06",79,9,1]]:
+	check_tray(view,[],4)
+	for sample in [["06",124,4],["07",132,3],["07",152,3],["49",187,3],["06",79,3]]:
 		var s:LevelSpec=Book.LEVELS[sample[0]]
 		var model:=ShotSim.new(s,sample[1],true)
 		var r:=model.run()
 		var original:Array=r.parts.duplicate(true)
 		view.paint(s,r.n,r.time,r.parts,r,2)
-		check_tray(view,r.parts,sample[2],sample[3])
+		check_tray(view,r.parts,sample[2])
 		if original!=r.parts or r.cups[0]!=sample[2] or (r.stars>0 and r.count!=r.cups[0]+r.cups[2]):
 			push_error("Cup totals diverged on "+s.id)
 			failures+=1
-		if not r.facts.has("cup100"):continue
+		if not r.facts.has("loose_cup"):continue
 		for delta in [-.05,.05]:
-			var t:float=r.facts.cup100+delta
+			var t:float=r.facts.loose_cup+delta
 			var parts:=GameFlow.poses_at(model,t)
 			view.paint(s,r.n,t,parts,{"events":r.events,"facts":r.facts},t)
-			if delta<0:check_tray(view,parts,100,4)
-			else:check_tray(view,parts,sample[2],sample[3])
+			if delta<0:check_tray(view,parts,4)
+			else:check_tray(view,parts,sample[2])
 		# Lost bodies remain in snapshots, even after they leave the screen.
 		for p in original:
-			if p[0] in ["cup","group"]:p[13]=true
+			if p[0]=="cup":p[13]=true
 		view.paint(s,r.n,r.time,original,r,2)
-		check_tray(view,original,sample[2],sample[3])
+		check_tray(view,original,sample[2])
 
 func _init()->void:
 	call_deferred("test")

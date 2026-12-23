@@ -22,7 +22,12 @@ part("coffee/spill",70,35,()=>{
     oval(46,20,18,9,"944737")
     dot(64,5,4,"944737")
 })
-part("coffee/tray",126,68,()=>rect(0,43,126,25,ink,6))
+part("coffee/tray",126,68,()=>{
+    path("1 44H125L120 64Q119 68 114 68H12Q7 68 6 64Z","ae5533")
+    rect(0,42,126,7,sun,3)
+    path("2 49H124L120 63H6Z","e8964a")
+    many(4,i=>rect(5+i*31,49,22,10,"ffbb66",4))
+})
 part("coffee/cup_row",120,50,()=>many(4,i=>at(30*i,2,.6,coffee)))
 part("tv/body",124,72,()=>{
     rect(0,0,124,72,ink,8)

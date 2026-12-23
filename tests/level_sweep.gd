@@ -27,7 +27,7 @@ func _init() -> void:
 			total+=1
 			if tick!=-2:print(JSON.stringify(r))
 			var row:=[id,n,r.stars,r.room,r.path,r.photos,r.reply,r.hash,r.reason,snappedf(r.time,.001),r.parts,r.facts,r.limits,r.cups]
-			if r.invalid or r.limits or r.cups.reduce(func(a,b):return a+b)!=100:failures+=1
+			if r.invalid or r.limits or r.cups.reduce(func(a,b):return a+b)!=(4 if r.parts[0][0]=="CF" else 0):failures+=1
 			if out:out.store_line(JSON.stringify(row))
 			rows.append(row)
 		print(id," ",rows.size()," attempts / ",rows.filter(func(a):return a[2]==3).size()," perfect")

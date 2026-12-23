@@ -36,8 +36,10 @@ func unlock_through(last:int)->void:
 					tick=n
 					break
 			if tick>=0:break
+		# Every Last Cup delivery now either loses a cup or catches it.
+		if tick<0 and id=="07":tick=Coast.ideal(id)
 		var r:=shoot(tick)
-		require(r.stars>0,"Ordinary delivery "+id)
+		require(r.stars>0,"Delivery "+id)
 
 func check_ratings()->void:
 	for sample in [["01",0,1],["02",100,2],["01",120,3],["03",150,4],["06",150,5]]:
@@ -67,10 +69,10 @@ func check_special_orders()->void:
 	f.primary()
 	shoot(150)
 	f.primary()
-	require(f.level.id=="07" and f.guide_ranges()==[[180,187]],"Late cup")
-	var coffee:=shoot(183)
+	require(f.level.id=="07" and f.guide_ranges()==[[146,156]],"Late cup")
+	var coffee:=shoot(152)
 	require(coffee.stars==3 and coffee.score[0]==3 and f.session.can_play("08"),"Catch cup")
-	for item in [["03",83,1],["05",170,1],["05",150,2],["07",150,2]]:
+	for item in [["03",83,1],["05",170,1],["05",150,2],["07",141,1]]:
 		f.choose(item[0])
 		var delivered:=shoot(item[1])
 		require(delivered.stars==item[2] and f.goal_met(),"Alternative "+str(item))
@@ -178,7 +180,7 @@ func check_tour_goals()->void:
 	require(shoot(150).reason=="tiers" and not f.session.can_play("36"),"Partial cake blocks #06")
 	f.primary()
 	require(shoot(132).stars==3 and f.session.can_play("36"),"All three floors open #06")
-	for sample in [["36",120,"off_target"],["07",150,"saucer"],["20",155,"lift"],["24",195,"hatch"],["49",170,"late_cup"],["50",160,"finale"]]:
+	for sample in [["36",120,"off_target"],["07",163,"saucer"],["20",155,"lift"],["24",195,"hatch"],["49",170,"late_cup"],["50",160,"finale"]]:
 		f.prepare(sample[0])
 		var failed:=shoot(sample[1])
 		require(f.sim.result.stars>0 and failed.reason==sample[2] and not f.goal_met(),"Wrong delivery "+sample[0])

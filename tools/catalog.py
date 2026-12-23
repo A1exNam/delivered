@@ -13,14 +13,14 @@ def save(file,typ,data,cargo=''):
     p.write_text(s+''.join('%s = %s\n'%(k,q(v)) for k,v in data.items()))
 profiles={
 'CA':['Wedding Cake',112,100,1,1,1,10,3,0,150,'tier_top',6,'icing',['tier_bottom','tier_middle','tier_top']],
-'CF':['100 Coffees',126,68,1.01,.99,1,8,100,0,150,'tray',9,'paper',['tray','cup_row','cup']],
+'CF':['Four Coffees',126,68,1.01,.99,1,8,4,0,150,'tray',9,'paper',['tray','cup_row','cup']],
 'TV':['Big Screen',124,76,1.02,1,1,12,2,.65,150,'body',12,'glass',['body','stand']],
 'FR':['Refrigerator',76,128,.97,1.03,1,9,2,1.1,153,'body',28,'metal',['body','door']],
 'AQ':['Empty Aquarium',110,80,.99,1.01,1,8,2,0,150,'base',11,'glass',['base','spring']],
 'PN':['Grand Piano',136,96,.96,1.04,1,10,4,0,150,'body',44,'wood',['body','lid','leg','leg']],
 'SO':['Sofa',152,76,1.01,1,1,12,3,.9,148,'body',22,'fabric',['body','cushion','cushion']],
 'BA':['Balloon Bouquet',96,128,.93,.87,.82,13,3,0,150,'weight',1,'rubber',['weight','bunch','bunch','bunch']],
-'PZ':['50 Pizzas',110,106,1.02,1,1,10,50,0,150,'box',8,'paper',['bundle']*5],
+'PZ':['Five Pizzas',110,106,1.02,1,1,10,5,0,150,'box',8,'paper',['bundle']*5],
 'EG':['Giant Egg',70,92,1,.99,1,18,1,0,150,'capsule',6,'shell',['whole','chick']],
 'DU':['Rubber Duck',104,90,1,.98,.98,15,2,0,150,'body',2,'rubber',['body','crown']],
 'PO':['Inflatable Pool',96,62,1,1.01,1,12,2,0,150,'valve',4,'rubber',['valve','left','right']]}
@@ -28,7 +28,7 @@ for c,v in profiles.items():save('cargo/'+c,'CargoSpec',dict(id=c,**dict(zip('ti
 routes=['Wedding Run','Morning Rush','Dinner & TV','Moving In','Handle With Care','Pool Party','Heavy Notes','Up in the Air','In Transit','The Penthouse']
 districts=['Happy Suburbs','Downtown','Rich Hills','Construction Site','Absolute Chaos']
 rewards=['Heart decal','Double horn','Pizza decal','Window stamp','Racing stripe','Squeaky horn','Music stamp','Balloon decal','Checkered wrap','Wing stamp','Corner frame','Perforated frame','Double frame','Ribbon frame']
-hints=['Give the fish a taste.','Find the other couple.','Bounce off the awning.','One tier on every plate.','Lose just one cup.','Catch the last cup.','Share exactly ten downstairs.','Crack the screen and deliver.','Leave the door outside.','Cover the lamp upside down.','Ride the lift into the room.','Park on the umbrella.','Hatch before the nest.','Keep the crown downstairs.','Inflate against the arch.','Play three different notes.','Land with one bunch.','Catch a bus moving away.','Send the last cup late.','Perfect. No detours.']
+hints=['Give the fish a taste.','Find the other couple.','Bounce off the awning.','One tier on every plate.','Lose just one cup.','Catch the last cup.','Send one box downstairs.','Crack the screen and deliver.','Leave the door outside.','Cover the lamp upside down.','Ride the lift into the room.','Park on the umbrella.','Hatch before the nest.','Keep the crown downstairs.','Inflate against the arch.','Play three different notes.','Land with one bunch.','Catch a bus moving away.','Send the last cup late.','Perfect. No detours.']
 daily='03 07 F03 13 16 R01 21 24 27 F05 29 31 R05 35 36 F11 40 42 45 R09 47 F08 49 50 05 F14 19 30 43 F20'.split()
 # Room arrays contain address, center, opening, surface, top, start and end relative to the portal.
 lower={1:[['2B',490,170,'tank',483,14,240]],2:[['3A',422,160,'balcony',480,0,235]],5:[['3B',365,145,'plate2',421,-65,110],['2B',518,145,'plate3',568,-174,20]],8:[['3C',460,160,'net',512,0,220]],10:[['2B',460,156,'cloth',514,8,224]],12:[['3P',431,178,'balcony',495,-89,180]],13:[['2T',473,168,'antenna',518,12,224]],21:[['2S',477,162,'umbrella',511,-61,169]],27:[['2D',479,166,'water',529,-21,230]],32:[['2G',461,164,'canopy',499,-50,199]],40:[['3S',454,190,'net',518,0,220]],42:[['S2',503,160,'bench',550,0,205]],50:[['3B',372,142,'balcony',416,0,224],['2B',523,144,'tank',508,14,240]],51:[['3B',253,180,'cloth',320,14,210]]}
@@ -84,11 +84,11 @@ Path('content/book.gd').write_text('class_name Book\nextends RefCounted\n\nconst
 # Document the same scoring predicates used by sim/outcome_resolver.gd.
 intact={
 'CA':'3 яруса без разрыва швов',
-'CF':'100 стаканов на месте, включая пойманные',
+'CF':'4 стакана на месте, включая пойманные',
 'TV':'Целый экран и стойка','FR':'Корпус с дверью, угол двери ≤10°',
 'AQ':'Обе части без повреждения','PN':'4 части, обе ножки целы',
 'SO':'Диван и 2 подушки в целевой комнате','BA':'Все 3 связки',
-'PZ':'Все 50 коробок на месте','EG':'Целая скорлупа',
+'PZ':'Все 5 коробок на месте','EG':'Целая скорлупа',
 'DU':'Утка с короной','PO':'Полное раскрытие, оба борта целы'}
 extra={'PN':'крышка закрыта','SO':'обе подушки на диване',
        'PZ':'стопка целая, сдвиг ≤10 px','BA':'есть зазор до потолка'}

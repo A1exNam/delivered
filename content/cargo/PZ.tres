@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1")
 id = "PZ"
-title = "50 Pizzas"
+title = "Five Pizzas"
 w = 110
 h = 106
 kx = 1.02
 ky = 1
 kg = 1
 angle_limit = 10
-units = 50
+units = 5
 spin = 0
 neutral = 150
 core = "box"

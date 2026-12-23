@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1")
 id = "CF"
-title = "100 Coffees"
+title = "Four Coffees"
 w = 126
 h = 68
 kx = 1.01
 ky = 0.99
 kg = 1
 angle_limit = 8
-units = 100
+units = 4
 spin = 0
 neutral = 150
 core = "tray"

@@ -39,8 +39,8 @@ def build(db):
         stats=collections.defaultdict(list)
         for r in rows:
             _,n,stars,room,path,spec,reply,signature,reason,elapsed,parts,facts,cap,cups=r
-            assert cap==0 and 'timeout' not in facts and sum(cups)==100,(id,n,cap,facts)
-            if cargo=='PZ':assert sum(a[8] for a in parts)==50
+            assert cap==0 and 'timeout' not in facts and sum(cups)==(4 if cargo=='CF' else 0),(id,n,cap,facts)
+            if cargo in ('PZ','CF'):assert sum(a[8] for a in parts)==(5 if cargo=='PZ' else 4)
             tally[cargo].add(stars)
             if stars:
                 stats['delivered'].append(n);stats[path].append(n)

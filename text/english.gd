@@ -14,11 +14,11 @@ const ORDER_LABELS={
 const ORDER_GOALS={
 "03":["Bounce into 3C.","Keep all three tiers together.","Land upright on the dish."],
 "05":["Land the top tier in 4B.","Split the cake.","One tier on each plate."],
-"07":["Land the tray in 3A.","Deliver all 100 cups.","Catch a cup on the saucer."]}
+"07":["Land the tray in 3A.","Deliver all four cups.","Catch a cup on the saucer."]}
 const TOUR_PROMPTS={
 "melody":"Play three notes • Pad, awning, window",
 "tiers":"Serve one tier on each floor",
-"saucer":"Catch the last cup on the saucer",
+"saucer":"Deliver all 4 cups • Catch the last one",
 "lift":"Ride the lift and deliver intact",
 "awning":"Bounce off the awning into the window",
 "bounce":"Bounce off the pad into the pool",
@@ -40,14 +40,14 @@ const TOUR_STAMPS={
 "lift":[["Lift","Window","Intact"],["Catch the moving lift.","Ride it to the window.","Keep the load intact."]],
 "duet":[["Awning","Two notes","Window"],["Bounce off the awning.","Play the second note.","Land in the window."]],
 "hatch":[["Shell","Hatch","Nest"],["Crack the shell.","Hatch before entering.","Land in the nest."]],
-"late_cup":[["Tray","Last cup","Intact"],["Reach the moving tray.","Catch the trailing cup.","Deliver all 100 cups."]],
+"late_cup":[["Tray","Last cup","Intact"],["Reach the moving tray.","Catch the trailing cup.","Deliver all four cups."]],
 "finale":[["Clean","Intact","On target"],["Clear the wall and awning.","Keep all three tiers together.","Land upright on the cart."]]}
-const TOUR_WINS={"melody":"Three notes in a row!","duet":"Both notes in tune!","hatch":"The chick made it home!","lift":"A smooth ride all the way up!","late_cup":"Last cup caught!  100 of 100"}
+const TOUR_WINS={"melody":"Three notes in a row!","duet":"Both notes in tune!","hatch":"The chick made it home!","lift":"A smooth ride all the way up!","late_cup":"Last cup caught!  4 of 4"}
 
 static func tour_prompt(s:LevelSpec)->String:
 	var job:=TourGoals.task(s.id)
 	if job=="target":
-		if s.cargo.id=="CF":return "Center all 100 cups on the mark"
+		if s.cargo.id=="CF":return "Center all four cups on the mark"
 		if s.cargo.id=="EG":return "Land the egg intact on the mark"
 		if s.cargo.id=="BA":return "Center the weight with all balloons"
 		if s.cargo.id=="PO":return "Fully inflate the pool on the mark"
@@ -71,14 +71,14 @@ static func tour_stamps(s:LevelSpec)->Array:
 const NO_BOUNCE="No bounce"
 const HIT_AWNING="Brake earlier to hit the awning."
 const THREE_FLOORS="A slice for every floor!"
-const CUP_SAVED="Last cup caught!  100 of 100"
+const CUP_SAVED="Last cup caught!  4 of 4"
 const DRIVE_GOALS={
 "01":"Watch the front wheel. Brake on the stripes.",
 "02":"Aim high. The lower wedding is a decoy.",
 "03":"Bounce off the awning or fly over it.",
 "04":"Time your landing on the moving dish.",
 "05":"Keep the cake together for the top floor.",
-"06":"Keep all 100 cups on the tray.",
+"06":"Keep all four cups on the tray.",
 "07":"Watch the last cup. It can land separately.",
 "08":"Use the gust to reach the top floor.",
 "09":"The belt keeps moving after you land.",
@@ -116,14 +116,14 @@ const SLIGHTLY_LATER="Brake a little later"
 const BRAKE_AGAIN="Press again to brake"
 const INTACT_GOALS={
 "CA":"Keep all three tiers together.",
-"CF":"Deliver all 100 cups.",
+"CF":"Deliver all four cups.",
 "TV":"Keep the screen and stand intact.",
 "FR":"Keep the door on and closed.",
 "AQ":"Keep the glass in one piece.",
 "PN":"Keep the piano in one piece.",
 "SO":"Deliver the sofa and both cushions.",
 "BA":"Keep all three bunches.",
-"PZ":"Get all 50 pizzas inside.",
+"PZ":"Get all five pizzas inside.",
 "EG":"Keep the shell intact.",
 "DU":"Keep the crown on the duck.",
 "PO":"Inflate fully without a puncture."}
@@ -144,14 +144,14 @@ const RANK=["Trainee","Courier","Specialist","Express","Ace","Legend"]
 const NOTE="This session only · Reload resets progress"
 const TASKS={
 "CA":"Keep all three tiers upright on the dish.",
-"CF":"Keep 100 cups and center the tray.",
+"CF":"Keep four cups and center the tray.",
 "TV":"Stand the unbroken screen on its base.",
 "FR":"Land upright with the door closed.",
 "AQ":"Land the empty tank upright on its feet.",
 "PN":"Close the lid and land on both legs.",
 "SO":"Both cushions must stay on the sofa.",
 "BA":"Keep three bunches clear of the ceiling.",
-"PZ":"Stack all 50 with at most 10 px of slip.",
+"PZ":"Stack all five with at most 10 px of slip.",
 "EG":"Seat the uncracked egg upright in the nest.",
 "DU":"Keep the crown and float inside the ring.",
 "PO":"Inflate both sides on the marked mat."}
@@ -163,7 +163,7 @@ const REVIEWS={"F01":"The fish didn’t order dessert.","F02":"Wrong wedding. Ri
 "F15":"We have a balcony?","F16":"One more time!","F17":"One string left!",
 "F18":"Next stop, lunch.","F19":"We waited for you.","F20":"All three tiers made it!"}
 const QUIPS={"CA":"Our cake made it!","CF":"All accounted for.","TV":"Great reception.","FR":"Cool.","AQ":"The fish approves.","PN":"Perfect pitch.","SO":"Make yourself at home.","BA":"High expectations.","PZ":"Still hot!","EG":"Breakfast is served.","DU":"Long live the king.","PO":"Everybody in!"}
-const GAGS={"02":"lip","03":"awning","04":"cloth","05":"detach","06":"cup100","07":"spill","08":"cup100","09":"spill","10":"entry1","11":"cloth","12":"slice","13":"antenna","14":"crack","15":"detach","16":"swing","17":"door","18":"sign","19":"flip","20":"lift","21":"umbrella","22":"lip","23":"crack","24":"hatch","25":"tray","26":"detach","27":"entry1","28":"hiss","29":"jam","30":"pad","31":"note1","32":"canopy","33":"arm","34":"dock","35":"note3","36":"ceiling","37":"pop","38":"needles","39":"entry0","40":"detach","41":"entry0","42":"bench","43":"hatch","44":"gate","45":"entry0","46":"hiss","47":"note2","48":"door","49":"save","50":"tank"}
+const GAGS={"02":"lip","03":"awning","04":"cloth","05":"detach","06":"loose_cup","07":"spill","08":"loose_cup","09":"spill","10":"entry1","11":"cloth","12":"slice","13":"antenna","14":"crack","15":"detach","16":"swing","17":"door","18":"sign","19":"flip","20":"lift","21":"umbrella","22":"lip","23":"crack","24":"hatch","25":"tray","26":"detach","27":"entry1","28":"hiss","29":"jam","30":"pad","31":"note1","32":"canopy","33":"arm","34":"dock","35":"note3","36":"ceiling","37":"pop","38":"needles","39":"entry0","40":"detach","41":"entry0","42":"bench","43":"hatch","44":"gate","45":"entry0","46":"hiss","47":"note2","48":"door","49":"save","50":"tank"}
 const FAILURE={"no_bounce":"Missed the awning","roof":"No brake applied","wall":"Hit the frame","floor":"Wrong floor","outside":"Outside the window","exit":"Fell back out","timeout":"Still moving"}
 const FINALE={"campaign":"All 50 delivered!","perfect":"180 stamps · Legend"}
 const WHY=["Best delivery","More stamps","More intact cargo","Closer to the mark","Better angle","Equal deliveries"]
@@ -265,7 +265,7 @@ static func reaction(r:Dictionary)->String:
 	if r.reason=="roof":return "Still on the roof."
 	if r.stars and level.letter:return level.letter
 	if r.id=="01" and r.stars==1:return "We’ll cut smaller slices."
-	if cargo=="CF" and r.parts[0][8]==99:return REVIEWS.F05
+	if cargo=="CF" and r.count==3:return REVIEWS.F05
 	if r.id in GAGS and GAGS[r.id] in r.facts:return level.reaction
 	if cargo=="FR" and r.parts[0][8]==1:return "Open-plan kitchen."
 	if cargo=="TV" and r.angle>100:return "Great sound."
@@ -282,9 +282,9 @@ static func fact(r:Dictionary,details:=false)->String:
 	if r.stars==0:return FAILURE[r.reason]
 	if c=="CF":
 		if details and r.cups[2]>0:return "%d on the tray + %d caught = %d cups"%[r.cups[0],r.cups[2],r.count]
-		return "All 100 cups" if r.count==100 else "%d of 100 cups"%r.count
+		return "All four cups" if r.count==4 else "%d of 4 cups"%r.count
 	if c=="CA":return "%d of 3 tiers"%r.count
-	if c=="PZ":return "%d/50 pizzas"%r.count
+	if c=="PZ":return "%d/5 pizzas"%r.count
 	if c=="FR" and r.parts[0][8]<2:return "Door outside"
 	if c=="FR" and r.parts[0][10]>10:return "Door open"
 	if c=="BA":return "%d/3 bunches"%r.count

@@ -73,7 +73,7 @@ func brake()->void:
 func contact(ev:Array)->void:
 	var sound:String={
 		"note1":"piano_1","note2":"piano_2","note3":"piano_3","awning":"spring","pad":"spring",
-		"crack":"glass","swing":"door","door":"door","jam":"hiss","hiss":"hiss","cup100":"cup_roll",
+		"crack":"glass","swing":"door","door":"door","jam":"hiss","hiss":"hiss","loose_cup":"cup_roll",
 		"spill":"cup_fall","save":"glass","hatch":"egg_crack","shell":"egg_crack","ground":"wood",
 		"tank":"icing","detach":"icing","water":"water","pop":"string_pop","cloth":"fabric",
 		"tray":"fabric","wall":"metal","gate":"metal","lift":"metal","back":"wood","ceiling":"wood",

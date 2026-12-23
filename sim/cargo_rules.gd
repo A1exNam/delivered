@@ -25,7 +25,7 @@ var lift_ride := false
 var loose := 0
 var recovered := 0
 var lost_cups := 0
-var secured := 100
+var secured := 0
 var max_slide := 0.0
 
 func snapshot() -> Array:
@@ -66,17 +66,13 @@ func split_cake(b: BodyState, impulse: float, edge: bool) -> void:
 	if not edge and first and impulse>=365: split_cake(b,impulse*.9,false)
 
 func release_cup(b: BodyState, j: float) -> void:
-	if facts.has("cup100"):return
+	if facts.has("loose_cup"):return
 	secured-=1
+	b.units=secured
 	loose+=1
 	var cup := spawn(b,"cup",43,-21,16,24,b.vx*.57,-clampf(j*.39,104,235))
 	cup.spin=85
-	emit("cup100",cup)
-	if j>=285:
-		var count:=mini(secured,10*(1+int((j-285)/45)))
-		secured-=count
-		loose+=count
-		spawn(b,"group",-44,-14,29,24,-86,-124,count)
+	emit("loose_cup",cup)
 
 func detach_door(b: BodyState) -> void:
 	if b.units==1: return
@@ -112,7 +108,7 @@ func impact(b: BodyState, surface: String, j: float, side:=false) -> void:
 		"CA":
 			if side and j>=275: split_cake(b,j,false)
 		"CF":
-			if j>=225: release_cup(b,j)
+			if j>=225 or (spec.order==7 and surface=="cloth"):release_cup(b,j)
 		"TV":
 			if j>=300:
 				b.damage=1
@@ -148,9 +144,9 @@ func impact(b: BodyState, surface: String, j: float, side:=false) -> void:
 		"PZ":
 			b.offset+=j*(.135 if side else .021)
 			max_slide=maxf(max_slide,b.offset)
-			if b.offset>38.5 and b.units>=20:
-				spawn(b,"bundle",0,-b.h*.4,110,21,-45,60,10)
-				b.units-=10
+			if b.offset>38.5 and b.units>1:
+				spawn(b,"bundle",0,-b.h*.4,110,21,-45,60)
+				b.units-=1
 				b.offset=0
 				b.h-=21
 				b.y+=10.5

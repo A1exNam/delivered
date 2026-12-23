@@ -13,6 +13,7 @@ static func resolve(m: CargoRules) -> Dictionary:
 		var width:=minf(b.x+b.rx(),x+s.backstop-12)-maxf(b.x-b.rx(),x+12)
 		delivered=width>=1.10*b.rx()
 	var count:=b.units if delivered else 0
+	if delivered and b.kind=="CF":count+=m.recovered
 	var separated:={}
 	for a in m.bodies:
 		if a==b:continue
@@ -27,7 +28,7 @@ static func resolve(m: CargoRules) -> Dictionary:
 	var precision:bool=intact and d<=s.tolerance and angle<=m.cargo.angle_limit and (s.tray.is_empty() or b.support=="tray")
 	if b.kind=="PN":precision=precision and b.stage==1
 	if b.kind=="SO":precision=precision and b.units==3
-	if b.kind=="PZ":precision=precision and m.max_slide<=10 and b.units==50
+	if b.kind=="PZ":precision=precision and m.max_slide<=10 and b.units==m.cargo.units
 	if b.kind=="BA":precision=precision and b.y-b.ry()>s.edges(now).x
 	var stars:=int(delivered)+int(intact)+int(precision)
 	var photos:=[]
@@ -47,10 +48,10 @@ static func resolve(m: CargoRules) -> Dictionary:
 		5:
 			if delivered and b.units==1 and separated.has("middle") and separated.middle.resting and separated.bottom.resting and separated.middle.support=="plate2" and separated.bottom.support=="plate3":photos.append("F04")
 		7:
-			if delivered and b.units==99 and m.lost_cups==1:photos.append("F05")
+			if delivered and count==m.cargo.units-1 and m.lost_cups==1:photos.append("F05")
 			if intact and cup!=null and cup.support=="saucer":photos.append("F06")
 		12:
-			if delivered and count==40 and part!=null and part.room==1 and part.resting:photos.append("F07")
+			if delivered and count==m.cargo.units-1 and part!=null and part.room==1 and part.resting:photos.append("F07")
 		14:
 			if delivered and b.damage>0:photos.append("F08")
 		17:

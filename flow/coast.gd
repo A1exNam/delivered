@@ -12,7 +12,7 @@ const STOPS:=[
 const NAMES:=["Postcard Bay","Market Street","Marina Club","Golden Mile","Sunset Strip",
 	"Rooftop Gardens","Boardwalk","The Heights","Night Market","Grand Tour"]
 # Aim *through* the trampoline, lift etc., even where a direct shot works too.
-const TRICK:={"27":96,"42":136,"35":81,"05":132,"07":183,"20":91,"03":107,"30":125,"47":108,
+const TRICK:={"27":96,"42":136,"35":81,"05":132,"07":152,"20":91,"03":107,"30":125,"47":108,
 	"24":121,"21":116,"18":86,"32":111,"15":97,"34":116,"40":92,"49":193,"48":61}
 const RADIUS:=24.0
 const MILESTONES:=[1,3,6,10,15,25,35,50]
@@ -72,7 +72,7 @@ static func pace(spec:LevelSpec,tick:int)->int:
 
 static func focus_time(id:String,tick:int)->bool:
 	if absi(tick-ideal(id))>11:return false
-	if id in ["27","42","35","05"]:return true
+	if id in ["27","42","35","05","07"]:return true
 	# Keep short windows playable on a touch screen. Wide tricks like
 	# the lift and awning no longer give a second automatic cue.
 	var band:Array=TourWindows.BANDS[id][0][0]

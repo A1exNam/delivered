@@ -128,7 +128,7 @@ func test()->void:
 		for line in English.stamp_goals(g.level):
 			if line not in labels:issue+=1
 	g.special_orders=true
-	for pair in [["03",150],["03",112],["05",132],["07",183]]:
+	for pair in [["03",150],["03",112],["05",132],["07",152]]:
 		g.prepare(pair[0])
 		render()
 		g.push("ORDER")

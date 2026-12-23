@@ -104,7 +104,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 				water_pose[2]+=6*sin(seconds*19)*exp(-seconds*3.4)
 				cargo_pose(water_pose,clock,k==0)
 				pic("mech/ripple",p[1],p[2]+38,134,14,0,.68)
-			else:cargo_pose(p,clock,k==0,poses)
+			else:cargo_pose(p,clock,k==0)
 			if p[0]=="AQ" and p[14] and absf(p[5])>150 and s.order==19:
 				pic("room/lamp",s.tx,s.floor_y-26,33,53)
 			if p[0]=="AQ" and s.order in [19,20,51] and state.get("stars",0)==3:
@@ -210,7 +210,7 @@ func order_markers()->void:
 				if f[0]=="awning":points.append(Mechanisms.pos(f,physical))
 		"05":
 			points=[Vector2(gate+SERVING_X,s.floor_y),Vector2(gate-37,s.rooms[1][4]),Vector2(gate-94,s.rooms[2][4])]
-		"07":points=[Vector2(gate+202,s.floor_y)]
+		"07":points=[Vector2(gate+ContactSolver.SAUCER_X,s.floor_y)]
 	if points.is_empty():
 		for f in s.fixtures:
 			if f[0] in MARK_FIXTURES.get(tour_task,[]):points.append(Mechanisms.pos(f,physical))
@@ -451,7 +451,8 @@ func room(k:int) -> void:
 			else:
 				for side in [-1,1]:pic("world/lane_mark",aim+side*s.tolerance,floor_y-5,4,15,0,1,1.32)
 		if k==0 and s.id in ["07","49","R02"]:
-			pic("room/dish",gate+202,base_y-1,59,12)
+			var saucer_x:=ContactSolver.SAUCER_X if s.id=="07" else 202.0
+			pic("room/dish",gate+saucer_x,base_y-1,59,12)
 			pic("mech/lip",gate+165,base_y-7,37,8,18)
 		if k==0 and s.order==5 and not highlight_order:pic("room/dish",gate+53,floor_y,88,14)
 		if s.order==51 and k==1:
@@ -606,7 +607,7 @@ func finish_effects()->void:
 				pic("cargo/egg/shell_"+("left" if j<0 else "right"),ev[2]+j*(19+130*dt),ev[3]-149*dt+400*dt*dt,35,34,j*268*dt,1-dt*2.35)
 		if ev[1]=="swing" or ev[1]=="door":
 			pic("cargo/fridge/magnet",ev[2]-120*dt,ev[3]+429*dt*dt,25,25,490*dt)
-		if ev[1]=="cup100":pic("cargo/coffee/lid",ev[2]+83*dt,ev[3]-161*dt+435*dt*dt,21,6,290*dt)
+		if ev[1]=="loose_cup":pic("cargo/coffee/lid",ev[2]+83*dt,ev[3]-161*dt+435*dt*dt,21,6,290*dt)
 		if ev[4]<75 and ev[1] not in ["pop","detach","hatch"]:continue
 		var key:="fx/crumb" if s.cargo.id=="CA" else "fx/impact_ray"
 		if ev[1]=="water":key="fx/splash"

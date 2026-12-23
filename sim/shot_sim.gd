@@ -12,6 +12,7 @@ func _init(level: LevelSpec, tick:int, capture:=false) -> void:
 	core=BodyState.new(cargo.id,Ballistics.van(actual,spec.start_x)+55,spec.ramp_y-cargo.h*.5,cargo.w,cargo.h,v*cargo.kx,-.96*v*cargo.ky)
 	core.spin=clampf(cargo.spin*(actual-cargo.neutral),-75,75)
 	core.units=cargo.units
+	if cargo.id=="CF":secured=cargo.units
 	bodies.append(core)
 	if capture: frames.append(snapshot())
 	if tick<0:
@@ -43,7 +44,7 @@ func step() -> void:
 			if b.lost or (b.resting and b.room!=0):lost_cups+=b.units
 			elif b.room==0 and b.resting:recovered+=b.units
 			else:loose+=b.units
-		core.units=secured+recovered
+		core.units=secured
 	var d:=Vector2(core.x-spec.target(start+t),core.y+core.ry()-spec.floor_y).length()
 	if d<closest:
 		closest=d

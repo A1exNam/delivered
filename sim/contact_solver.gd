@@ -1,6 +1,8 @@
 class_name ContactSolver
 extends CargoRules
 
+const SAUCER_X:=195.0
+const SAUCER_RADIUS:=25.0
 const EPS := Ballistics.EPS
 const G := Ballistics.G
 const H := Ballistics.H
@@ -9,11 +11,13 @@ func stop_on(b: BodyState, surface: String, y: float, base_speed: float, surface
 	var cfg: Array = Mechanisms.MATERIALS[surface]
 	var rel:=maxf(0,b.vy-surface_y_speed)
 	if b.kind=="cup" and b.room==0:
-		if b.x >= spec.gate_x(start+t)+166 and b.x<=spec.gate_x(start+t)+244:
+		var local:=b.x-spec.gate_x(start+t)
+		var catchable:=absf(local-SAUCER_X)<=SAUCER_RADIUS if spec.order==7 else local>=166 and local<=244
+		if catchable:
 			surface="saucer"
 			cfg=Mechanisms.MATERIALS.saucer
 			emit("save",b)
-		elif not spec.letter and (facts.has("rail") or not spec.tray.is_empty()):
+		elif not spec.letter and (spec.order==7 or facts.has("rail") or not spec.tray.is_empty()):
 			emit("spill",b)
 			b.lost=true
 			return
@@ -196,10 +200,10 @@ func fixture_event(b: BodyState, f:Array) -> void:
 			b.vx*=.91
 		"slice":
 			emit(kind,b)
-			spawn(b,"bundle",-31,-b.h*.4,110,21,25,-20,10)
+			spawn(b,"bundle",-31,-b.h*.4,110,21,25,-20)
 			b.h-=21
 			b.y+=10.5
-			b.units-=10
+			b.units-=1
 			b.vy-=205
 			b.vx*=.93
 		"flip":

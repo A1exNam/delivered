@@ -85,7 +85,7 @@ def route(browser, device, destination, delays):
 if __name__=="__main__":
     delays = [1690,1200,2430,1550,2390]
     if "--special-orders" in sys.argv[3:]:
-        delays = [2460,2700,1800,2400,2220,2470,3060]
+        delays = [2460,2700,1800,2400,2220,2470,2530]
     web = Path(sys.argv[1]).resolve()
     out = Path(sys.argv[2]).resolve()
     out.mkdir(exist_ok=True,parents=True)

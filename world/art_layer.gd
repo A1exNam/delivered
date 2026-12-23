@@ -18,7 +18,6 @@ const EXTRAS:={
 	"coast/star":preload("res://art/coast/star.png"),
 	"coast/trim":preload("res://art/coast/trim.png"),
 }
-const COFFEE=preload("res://content/cargo/CF.tres")
 var sprites:Array[Sprite2D]=[]
 var labels:Array[Label]=[]
 var next:=0
@@ -95,32 +94,12 @@ func part(key:String,x:float,y:float,w:float,h:float,angle:=0.0)->void:
 func coffee_cup(x:float,y:float,w:float,h:float)->void:
 	part("coffee/cup",x,y,w,h)
 
-func coffee_tray(poses:Array,show_count:bool)->void:
-	# Scoring includes recovered cups. Draw only what is still attached in
-	# this frame, even if a released cup was caught or left the screen.
-	var units:int=COFFEE.units
-	var count_x:=-4.0
-	for p in poses:
-		if p[0] not in ["cup","group"]:continue
-		units-=int(p[8])
-		if p[0]=="cup" and not p[13]:
-			var tray:Array=poses[0]
-			var offset:=Vector2(p[1]-tray[1],p[2]-tray[2]).rotated(-deg_to_rad(tray[5]))
-			if absf(offset.x-count_x)<29 and absf(offset.y-20)<32:count_x=39.0
-	# One loose cup on the right. The other slots empty from the left as
-	# bundles of ten detach, leaving up to 30, 30 and 39 cups respectively.
-	if units==COFFEE.units:coffee_cup(48,-13,28,45)
-	var remaining:=units
-	for col in 3:
-		if remaining<=0:break
-		var slot:=mini(remaining,39 if col==0 else 30)
-		remaining-=slot
-		var h:=32.0+floori(slot/10.0)*4
-		coffee_cup(16-32*col,10-h*.5,28,h)
-	pic("room/address_plate",0,21,126,26)
-	if show_count:words(str(units),count_x,20,56,23,true)
+func coffee_tray(units:int)->void:
+	# The rightmost cup can fly off. Recovered cups stay on the saucer.
+	for slot in units:coffee_cup(-46.5+slot*31,-10,30,48)
+	part("coffee/tray",0,0,126,68)
 
-func cargo_pose(p:Array, clock:=0.0, show_core:=true, poses:=[]) -> void:
+func cargo_pose(p:Array, clock:=0.0, show_core:=true) -> void:
 	var save:=group
 	var kind:String=p[0]
 	var w:float=p[3]
@@ -141,13 +120,9 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true, poses:=[]) -> void:
 			mark.y=15-h*.5
 		"bottom","middle":part("cake/tier_"+kind,0,0,w,h)
 		"CF":
-			coffee_tray(poses,show_core)
-			mark=Vector2(-47,19)
+			coffee_tray(units)
+			mark=Vector2(0,21)
 		"cup":coffee_cup(0,-6,29,36)
-		"group":
-			for x in [-10,10]:part("coffee/cup",x,-11,20,26)
-			pic("room/address_plate",0,4,40,22)
-			words(str(units),0,3,40,18,true)
 		"TV":
 			if units==2:part("tv/stand",0,29,60,19)
 			part("tv/body",0,-3,w,h-4)
@@ -193,7 +168,7 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true, poses:=[]) -> void:
 			part("balloons/weight",0,49,53,30)
 			mark.y=48
 		"PZ":
-			for j in int(units/10.0):
+			for j in units:
 				part("pizza/bundle",p[12]*j*.25,h*.5-10.6-j*21.2,w,21.2)
 			mark.y=h*.5-15
 		"bundle":part("pizza/bundle",0,0,w,h)

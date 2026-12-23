@@ -5,7 +5,7 @@ level,cargo,delivered,intact,perfect,widest_delivery,widest_perfect,longest_shot
 04,CA,57,42,11,57,11,2.467,outside
 05,CA,72,30,6,72,6,2.392,outside
 06,CF,55,55,12,55,12,2.892,wall
-07,CF,70,62,9,70,9,2.867,wall
+07,CF,70,11,5,70,5,2.867,wall
 08,CF,71,71,11,71,11,3.008,outside
 09,CF,50,50,50,50,50,3.317,wall
 10,CF,68,63,22,63,14,2.908,wall
