@@ -1,5 +1,6 @@
 // Run at the repository root with Node and sharp. A pattern limits the
 // output. The full render replaces all drawings, including custom copies.
+// Use --check to compare the checked-in illustrations without writing.
 require("./bay.cjs")
 require("./street.cjs")
 require("./neighbors.cjs")
@@ -8,4 +9,5 @@ require("./courier.cjs")
 require("./cargo.cjs")
 require("./platforms.cjs")
 require("./scenery.cjs")
+require("./interface.cjs")
 require("./draw.cjs").finish()

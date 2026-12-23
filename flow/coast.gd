@@ -19,6 +19,11 @@ const MILESTONES:=[1,3,6,10,15,25,35,50]
 const PAINTS:=["Sunbeam","Seafoam","Berry","Lemon","Lagoon","Violet","Midnight","Aurora"]
 const COLORS:=["f04e38","ffad2a","25b7a7","e34472","ffdc54","297bc9","8d6acb","2a4262","e55687"]
 
+# The street and the text above it must agree on sky contrast, including
+# letter deliveries and the alternative order of the original levels.
+static func hour(id:String)->int:
+	return [0,1,2,0,1,0,2,1,0,2][maxi(0,STOPS.find(id))%10]
+
 static func ideal(id:String)->int:
 	var band:Array=Hints.WINDOWS[id][1][0]
 	return TRICK.get(id,(band[0]+band[1])>>1)

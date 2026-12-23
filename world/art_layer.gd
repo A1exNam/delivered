@@ -1,10 +1,11 @@
 class_name ArtLayer
 extends Node2D
 
-const BOLD=preload("res://text/fonts/OpenSans-ExtraBold.ttf")
-const INK:=Color("252440")
-const DISPLAY=preload("res://text/fonts/LilitaOne-Regular.ttf")
+const BOLD=preload("res://text/fonts/Outfit-ExtraBold.ttf")
+const INK:=Color("182e4b")
+const DISPLAY=preload("res://text/fonts/Outfit-Black.ttf")
 const EXTRAS:={
+	"coast/title":preload("res://art/coast/title.png"),
 	"coast/blue":preload("res://art/coast/blue.png"),
 	"coast/burst":preload("res://art/coast/burst.png"),
 	"coast/golden":preload("res://art/coast/golden.png"),

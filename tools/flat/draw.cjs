@@ -13,7 +13,8 @@ const ink="182e4b", marine="245492", blue="3474da", teal="087d80", sea="32bcb3",
 const dirs = ["suburbs","downtown","hills","construction","chaos"]
 let svg="", serial=0
 const keys = new Set(), jobs=[]
-const filter = new RegExp(process.argv[2] || ".*")
+const check = process.argv[2] === "--check"
+const filter = new RegExp(check ? ".*" : (process.argv[2] || ".*"))
 function art(key,w,h,draw,res=catalog.get(key)) {
     if (keys.has(key)) throw Error("Duplicate drawing " + key)
     keys.add(key)
@@ -24,7 +25,12 @@ function art(key,w,h,draw,res=catalog.get(key)) {
     if (!svg || /NaN|undefined/.test(svg)) throw Error("Invalid drawing " + key)
     const xml='<svg xmlns="http://www.w3.org/2000/svg" width="'+res[0]+'" height="'+res[1]+
         '" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" stroke-linejoin="round" stroke-linecap="round">'+svg+'</svg>'
-    jobs.push(sharp(Buffer.from(xml)).ensureAlpha().png({compressionLevel:9}).toFile("art/"+key+".png"))
+    const file="art/"+key+".png"
+    const image=sharp(Buffer.from(xml)).ensureAlpha().png({compressionLevel:9})
+    if(check) jobs.push(image.toBuffer().then(bytes=>{
+        if(!fs.readFileSync(file).equals(bytes)) throw Error("Modified drawing: "+file)
+    }))
+    else jobs.push(image.toFile(file))
 }
 function paint(c,k,s){
     return ' fill="'+(c?"#"+c:"none")+'"'+(s?' stroke="#'+k+'" stroke-width="'+s+'"':"")
@@ -73,7 +79,8 @@ function wheel(){
 async function finish(){
     await Promise.all(jobs)
     if (!jobs.length) throw Error("No matching art keys")
-    console.log("Rendered", jobs.length, "sprites and sheets")
+    for(const key of catalog.keys()) if(!keys.has(key))throw Error("Missing drawing "+key)
+    console.log(check?"Verified":"Rendered", jobs.length, "sprites and sheets")
 }
 module.exports={art,rect,oval,dot,path,line,group,at,cell,star,heart,glint,many,wheel,dirs,finish,
     ink,marine,blue,teal,sea,mint,pink,tomato,red,gold,sun,orange,milk,white,plum}

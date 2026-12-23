@@ -1,7 +1,7 @@
 class_name Paper
 extends ArtLayer
 
-const UI_FONT=preload("res://text/fonts/OpenSans-Bold.ttf")
+const UI_FONT=preload("res://text/fonts/Outfit-SemiBold.ttf")
 var patches:Array[NinePatchRect]=[]
 var used:=0
 var router:InputRouter
@@ -40,17 +40,13 @@ func paper(x:float,y:float,w:float,h:float,skin:="receipt",opacity:=1.0,amount:=
 	patch.modulate=Color(amount,amount,amount,opacity)
 	return patch
 
-func text_at(value:String,x:float,y:float,w:float,fs:=27,light:=false,heavy:=false,left:=false)->Label:
+func text_at(value:String,x:float,y:float,w:float,fs:=27,light:=false,heavy:=false,left:=false,face:Font=null)->Label:
 	words(value,x,y,w,fs,light)
 	var l:=labels[written-1]
-	l.remove_theme_constant_override("outline_size")
-	l.remove_theme_color_override("font_outline_color")
-	l.remove_theme_color_override("font_shadow_color")
-	l.remove_theme_constant_override("shadow_offset_y")
 	l.modulate=Color.WHITE
 	l.pivot_offset=Vector2.ZERO
 	l.scale=Vector2.ONE
-	var ft:Font=DISPLAY if heavy else UI_FONT
+	var ft:Font=face if face!=null else (BOLD if heavy else UI_FONT)
 	if l.get_theme_font("font")!=ft:l.add_theme_font_override("font",ft)
 	while fs>17 and ft.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w:
 		fs-=1
@@ -80,11 +76,11 @@ func btn(action:String,x:float,y:float,w:float,h:=78.0,primary:=false,caption:="
 	var title:String=caption if caption!="" else ("" if icon!="" else English.COPY.get(action,action))
 	button_base(action,x,y,w,h,primary)
 	if icon!="":
-		var size:=minf(57,h*.62)
-		pic("ui/"+icon,x if title=="" else x-w/2+34,y-3,size,size,0,1,7.5 if primary else 1.0)
+		var size:=minf(42,h*.51)
+		pic("ui/"+icon,x if title=="" else x-w/2+34,y,size,size,0,1,7.5 if primary else 1.0)
 	if title!="":
 		var offset:=25 if icon!="" else 0
-		text_at(title,x+offset,y-3,w-19-2*offset,fs+3,primary,true)
+		text_at(title,x+offset,y-1,w-22-2*offset,fs+2,primary,true)
 
 func heading(title:String,subtitle:="")->void:
 	paper(640,360,1380,820,"panel")

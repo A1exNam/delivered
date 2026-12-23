@@ -172,14 +172,15 @@ func star_path()->void:
 	if aiming:
 		for i in range(3,preview.size()):
 			var dot:=preview[i]
-			pic("ui/heart_plate",dot.x,dot.y,15,15,0,.87,.23)
-			pic("ui/heart_plate",dot.x,dot.y,10,10).modulate=Color("ffcb24") if lined_up else Color.WHITE
+			var dark:=Coast.hour(s.id)==2
+			pic("ui/heart_plate",dot.x,dot.y,15,15).modulate=INK if dark or lined_up else Color.WHITE
+			pic("ui/heart_plate",dot.x,dot.y,11,11).modulate=Color("ffcf39") if lined_up else (Color.WHITE if dark else INK)
 	if picked_at<0:
-		var size:=64.0 if lined_up else 52.0
+		var size:=68.0 if lined_up else 57.0
 		var tilt:=0.0 if reduced else 7*sin(time*4)
 		var pulse:=1.0 if reduced else 1.0+sin(time*4.5)*.08
-		pic("coast/haze",star.x,star.y,118*pulse,118*pulse,0,.79)
-		pic("coast/ring",star.x,star.y,size*1.22*pulse,size*1.22*pulse,0,.96 if lined_up else .46)
+		pic("coast/haze",star.x,star.y,106*pulse,106*pulse,0,1)
+		pic("coast/ring",star.x,star.y,size*1.22*pulse,size*1.22*pulse,0,1.0 if lined_up else .52)
 		pic("coast/star",star.x,star.y,size,size,tilt)
 	elif elapsed-picked_at<.42 and not reduced:
 		var f:=(elapsed-picked_at)/.42
@@ -204,7 +205,7 @@ func order_markers()->void:
 		pic("ui/arrow_right",point.x,mark_y,30,30,90)
 
 func backdrop()->void:
-	var hour:int=[0,1,2,0,1,0,2,1,0,2][maxi(0,Coast.STOPS.find(s.id))%10]
+	var hour:=Coast.hour(s.id)
 	var horizon:String=["noon","golden","blue"][hour]
 	var travel:=Ballistics.van(run_tick)-150.0
 	var shift:=float(s.order%3)*44.0
@@ -212,7 +213,7 @@ func backdrop()->void:
 	for j in 3:
 		var drift:=0.0 if reduced else fmod(time*11,1600)
 		var gx:=727.0+j*57-drift-shift
-		var gy:=92+sin(j*4.31)*23
+		var gy:=68+sin(j*4.31)*18
 		var wing:=18.0 if reduced else 18+sin(time*3+j*.8)*6
 		pic("coast/gull",gx if gx> -20 else gx+1600,gy,41,wing,9,.8)
 	for j in 7:
