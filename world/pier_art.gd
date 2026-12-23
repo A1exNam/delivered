@@ -27,14 +27,14 @@ const FACES:={
 	"joy":preload("res://art/pier/laugh.png"),
 }
 const PROPS:={
-	"cargo/cake/tier_bottom":Rect2(12,122,493,217),
-	"cargo/cake/tier_middle":Rect2(552,132,437,205),
-	"cargo/cake/tier_top":Rect2(94,442,342,295),
-	"room/fish":Rect2(548,407,461,337),
-	"room/fish_tank":Rect2(10,862,489,222),
-	"room/dish":Rect2(527,931,485,83),
-	"van/ramp":Rect2(11,1261,490,189),
-	"pier/cabinet":Rect2(522,1231,491,243),
+	"cargo/cake/tier_bottom":Rect2(8,8,496,240),
+	"cargo/cake/tier_middle":Rect2(520,8,496,240),
+	"cargo/cake/tier_top":Rect2(8,264,496,240),
+	"room/fish":Rect2(520,264,496,240),
+	"room/fish_tank":Rect2(8,520,496,240),
+	"room/dish":Rect2(520,520,496,240),
+	"van/ramp":Rect2(8,776,496,240),
+	"pier/cabinet":Rect2(520,776,496,240),
 }
 const EXTERIOR:={
 	"pier/clay":Rect2(10,10,1100,120),
@@ -46,22 +46,8 @@ const EXTERIOR:={
 	"pier/left":Rect2(562,522,39,96),
 	"pier/right":Rect2(625,522,39,96),
 }
-# Resting, startled and cheering. Align to the bottom of each bust.
-const PEOPLE:={
-	"bride":[Rect2(11,4,343,352),Rect2(48,29,300,320),Rect2(26,13,325,342)],
-	"groom":[Rect2(367,6,341,350),Rect2(395,34,306,315),Rect2(378,13,315,342)],
-	"neighbor":[Rect2(720,15,347,341),Rect2(750,30,300,319),Rect2(726,25,324,330)],
-	"barista":[Rect2(1100,4,334,352),Rect2(1122,15,278,334),Rect2(1099,12,314,343)],
-	"chef":[Rect2(1,364,348,355),Rect2(26,375,322,334),Rect2(16,372,324,345)],
-	"mover":[Rect2(361,369,361,350),Rect2(384,378,333,331),Rect2(363,375,349,342)],
-	"waiter":[Rect2(740,372,315,347),Rect2(753,388,297,321),Rect2(744,375,297,342)],
-	"guest":[Rect2(1104,368,328,351),Rect2(1107,376,314,333),Rect2(1104,376,316,341)],
-	"conductor":[Rect2(3,729,336,355),Rect2(29,744,303,325),Rect2(23,728,309,345)],
-	"worker":[Rect2(369,727,315,357),Rect2(397,739,280,330),Rect2(382,728,302,345)],
-	"passenger":[Rect2(721,736,354,348),Rect2(734,745,325,324),Rect2(728,743,333,330)],
-	"tourist":[Rect2(1102,737,337,347),Rect2(1122,749,297,320),Rect2(1111,738,318,335)],
-}
-
+# Four columns and three rows. The three sheets share one registration.
+const PEOPLE:=["bride","groom","neighbor","barista","chef","mover","waiter","guest","conductor","worker","passenger","tourist"]
 static var TEXTURES:=make_atlas()
 
 static func region(sheet:Texture2D,bounds:Rect2)->AtlasTexture:
@@ -77,9 +63,8 @@ static func make_atlas()->Dictionary:
 	for key in EXTERIOR:result[key]=region(STREET,EXTERIOR[key])
 	for key in DECOR:result[key]=region(DETAILS,DECOR[key])
 	for key in INTERIORS:result[key]=region(WALLS,INTERIORS[key])
-	for name in PEOPLE:
-		var i:=0
-		for emotion in ["calm","surprise","joy"]:
-			result["people/"+name+"/"+emotion]=region(FACES[emotion],PEOPLE[name][i])
-			i+=1
+	for i in PEOPLE.size():
+		var bounds:=Rect2(i%4*256+8,floori(i/4.0)*300+8,240,284)
+		for emotion in FACES:
+			result["people/"+PEOPLE[i]+"/"+emotion]=region(FACES[emotion],bounds)
 	return result

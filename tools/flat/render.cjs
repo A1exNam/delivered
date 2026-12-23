@@ -2,4 +2,6 @@
 // output. The full render replaces all drawings, including custom copies.
 require("./bay.cjs")
 require("./street.cjs")
+require("./neighbors.cjs")
+require("./kit.cjs")
 require("./draw.cjs").finish()
