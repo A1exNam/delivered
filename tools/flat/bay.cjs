@@ -78,10 +78,13 @@ for(const [hour,sky,fog,disk,far,hills,near,water,foam] of hours){
     art("coast/"+hour,1460,612,()=>{
         rect(0,0,1460,612,sky)
         if(night) {
-            many(43,i=>glint(22+i*37%1460,30+i*i*9%302,i%3?5:11,"ffeacc"))
-            dot(636,219,64,disk)
-            dot(609,202,57,sky)
-        } else dot(fair?501:603,fair?401:388,fair?131:84,disk)
+            many(43,i=>{
+                const x=22+i*37%1460,y=30+i*i*9%302
+                if(x>692 || y>238 || y<90)glint(x,y,i%3?5:11,"ffeacc")
+            })
+            dot(530,64,39,disk)
+            dot(512,51,35,sky)
+        } else dot(fair?537:559,fair?435:413,fair?99:76,disk)
         for(const [x,y,s] of [[-110,367,.96],[305,358,.5],[709,185,.61],[962,276,1.35],[1304,103,.64]]){
             group("translate("+x+" "+y+") scale("+s+")",()=>{
                 cloud()
@@ -93,17 +96,17 @@ for(const [hour,sky,fog,disk,far,hills,near,water,foam] of hours){
         path("0 342 C148 311 272 449 416 443 S583 454 694 404 S917 391 1115 442 L1460 379 V509 H0Z",hills)
         if(night){
             many(36,i=>{
-                let x=i*38,y=324+i*i*13%131
+                let x=i*38,y=340+i*i*13%112
                 if(i>9&&i<16)y+=77
                 rect(x,y,39,490-y,"2d416a")
                 if(i%5==0)line(x+24+" "+y+"v-23","2d416a",3)
                 for(let row=y+9;row<480;row+=14)
                     for(let j=0;j<3;j++)if((row+i+j)%4<2)rect(x+6+j*10,row,5,6,i%5?fog:sun)
             })
-            viaduct()
+            group("translate(0 94) scale(1 .8)",viaduct)
         } else if(fair) {
-            at(628,381,.86,wheel)
-            for(const x of [96,236,433,695,755]){
+            at(428,398,.84,wheel)
+            for(const x of [96,221,325,596,686]){
                 path(x+" 451 l42 -47 42 47Z",milk)
                 path(x+" 451 l42 -47 -12 47Z m42 -47 14 47 h28Z",tomato)
                 rect(x,451,85,32,"dc645a")

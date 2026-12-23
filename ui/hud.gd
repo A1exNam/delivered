@@ -224,8 +224,8 @@ func next_button(item:LevelSpec)->void:
 	button_base("primary",201,632,342,108,true)
 	paper(90,632,72,72)
 	cargo_icon(item.cargo,90,632,51)
-	text_at("Next #"+flow.session.number(item.id),231,615,176,32,true,true,true)
-	text_at(item.title,231,649,176,22,true,false,true)
+	text_at("Next #"+flow.session.number(item.id),224,615,162,32,true,true,true)
+	text_at(item.title,224,649,162,22,true,false,true)
 	pic("ui/arrow_right",336,632,35,35,0,1,12)
 
 func pause_menu()->void:
@@ -278,7 +278,7 @@ func route_map()->void:
 			var display:=ss.number(id)
 			var x:=178+231*j
 			if not ss.can_play(id):
-				paper(x,y,215,140,"receipt",1,.81)
+				paper(x,y,215,140,"pressed")
 				text_at(display,x,y-21,180,35,false,true)
 				text_at(English.LOCKED if archive else English.FINISH_LEVEL%(int(display)-1),x,y+26,189,22)
 				continue
@@ -287,10 +287,10 @@ func route_map()->void:
 			var selected:=id==ss.recommended or (archive and id in ss.replies and not id in ss.solved)
 			paper(x,y,215,140,"button_secondary",1,.83 if over==action or active==action else 1.0)
 			if selected:paper(x,y,217,144,"frame")
-			cargo_icon(item.cargo,x+39,y-20,72)
+			cargo_icon(item.cargo,x+32,y-20,67)
 			text_at(display,x-49,y-29,87,37,false,true)
 			stamps(ss.best.get(id,{}),x-44,y+8,26)
-			if id in ss.stars:pic("ui/star",x+81,y-47,38,38)
+			if id in ss.stars:pic("ui/star",x+84,y-47,31,31)
 			var name_text:=item.title
 			if archive and id in ss.replies and not id in ss.solved:
 				name_text=English.DISPATCHER_PICK if ss.replies[id]=="" else English.NEW_FROM+ss.number(ss.replies[id])

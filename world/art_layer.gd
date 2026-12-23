@@ -46,7 +46,6 @@ static func texture_for(key:String)->Texture2D:
 func pic(key:String,x:float,y:float,w:float,h:float,deg:=0.0,alpha:=1.0,shade:=1.0) -> Sprite2D:
 	if next==sprites.size():
 		var created:=Sprite2D.new()
-		created.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 		sprites.append(created)
 		add_child(created)
 	var item:=sprites[next]
@@ -57,7 +56,7 @@ func pic(key:String,x:float,y:float,w:float,h:float,deg:=0.0,alpha:=1.0,shade:=1
 	var tex:=texture_for(key)
 	if item.texture!=tex:
 		item.texture=tex
-		item.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC if tex is AtlasTexture else CanvasItem.TEXTURE_FILTER_LINEAR
+		item.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC if tex is AtlasTexture else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var sz:=tex.get_size()
 	var sc:=Vector2(w,h)/sz
 	if not tex is AtlasTexture and Art.ITEMS.has(key) and absf(sz.aspect()-Art.ITEMS[key][1].aspect())>.005:

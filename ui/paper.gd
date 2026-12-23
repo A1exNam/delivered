@@ -69,7 +69,8 @@ func button_base(action:String,x:float,y:float,w:float,h:float,primary:=false)->
 	var shade:=1.0
 	if over==action and not router.touch:shade=1.16 if primary else .96
 	if highlight:shade=.84
-	paper(x,y,w,h,"button_primary" if primary else "button_secondary",1,shade)
+	var secondary:="hover" if action in ["choose","solo","duel"] or (flow.phase=="GARAGE" and action.ends_with("_page")) else "button_secondary"
+	paper(x,y,w,h,"button_primary" if primary else secondary,1,shade)
 	area(action,x,y,w,h)
 
 func btn(action:String,x:float,y:float,w:float,h:=78.0,primary:=false,caption:="",icon:="",fs:=27)->void:

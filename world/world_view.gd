@@ -170,9 +170,9 @@ func contact_shadows(poses:Array)->void:
 
 func star_path()->void:
 	if aiming:
+		var dark:=Coast.hour(s.id)==2
 		for i in range(3,preview.size()):
 			var dot:=preview[i]
-			var dark:=Coast.hour(s.id)==2
 			pic("ui/heart_plate",dot.x,dot.y,15,15).modulate=INK if dark or lined_up else Color.WHITE
 			pic("ui/heart_plate",dot.x,dot.y,11,11).modulate=Color("ffcf39") if lined_up else (Color.WHITE if dark else INK)
 	if picked_at<0:
@@ -222,7 +222,7 @@ func backdrop()->void:
 	for j in 7:
 		pic("coast/rail",-112+j*274-travel*.21,549,275,85)
 	var tint:=1.0 if hour<2 else .69
-	pic("coast/palm",10-travel*.31,423,275,350,0,1,tint)
+	pic("coast/palm",10-travel*.31,449,247,291,0,1,tint)
 	pic("pier/flowers",39-travel*.31,568,294,62,0,1,tint)
 	pic("world/curb",640,601,1280,24)
 	pic("world/road",640,666,1280,108)
@@ -246,8 +246,6 @@ func building()->void:
 			for x in [left+64,right-62]:
 				pic("coast/pot",x,547,79,94)
 			pic("pier/flowers",left+185,569,251,57)
-		if s.id not in ["05","50","10"]:
-			pic("pier/flowers",left+51,eaves+4,137,32)
 	else:
 		pic("mech/bus_body",middle,(roof+580)*.5,right-left,580-roof)
 		pic("room/address_plate",left+67,roof+41,81,39)

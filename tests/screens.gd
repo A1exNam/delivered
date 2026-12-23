@@ -48,6 +48,11 @@ func check_next_button()->void:
 		var tile:Rect2=hud.patches[hud.used-1].get_rect()
 		var first:=hud.labels[0]
 		var second:=hud.labels[1]
+		var arrow:=hud.sprites[hud.next-1]
+		var arrow_box:=arrow.transform*arrow.get_rect()
+		if arrow.texture!=ArtLayer.texture_for("ui/arrow_right") or not target.grow(-14).encloses(arrow_box):
+			issue+=1
+			push_error("Next arrow "+id)
 		var gap:=first.position.x-tile.end.x
 		if not target.grow(-14).encloses(tile) or gap<12 or gap>22 or first.position.x!=second.position.x:
 			issue+=1
@@ -56,7 +61,7 @@ func check_next_button()->void:
 			var size:int=line.get_theme_font_size("font_size")
 			var span:float=line.get_theme_font("font").get_string_size(line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 			var ink:=Rect2(line.position.x,line.get_rect().get_center().y-size*.5,span,size)
-			if line.horizontal_alignment!=HORIZONTAL_ALIGNMENT_LEFT or not target.grow(-15).encloses(ink) or span>line.size.x+1:
+			if line.horizontal_alignment!=HORIZONTAL_ALIGNMENT_LEFT or not target.grow(-15).encloses(ink) or span>line.size.x+1 or ink.end.x>arrow_box.position.x-10:
 				issue+=1
 				push_error("Next padding "+id)
 

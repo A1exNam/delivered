@@ -106,8 +106,8 @@ for (const key of ["1","2","3","window","note","wings"])ui("stamp_"+key,()=>{
     if(key=="wings")at(17,32,1,letter)
 })
 // Nine-patch corners stay within the 24 px fixed inset, even on a 58 px badge.
-for(const [key,color] of Object.entries({button_primary:button,button_secondary:card,
-    receipt:card,panel:"e1f0ec",hover:"edf7f5",pressed:"bcdad9"})){
+for(const [key,color] of Object.entries({button_primary:button,button_secondary:"ffffff",
+    receipt:card,panel:"e1f0ec",hover:"cde5e5",pressed:"ccdedc"})){
     art("ui/"+key,112,112,()=>rect(0,0,112,112,color,22))
 }
 for(const key of ["frame","frame_corners","frame_perforated","frame_double","frame_ribbon","focus"]){
