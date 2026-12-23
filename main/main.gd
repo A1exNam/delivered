@@ -133,7 +133,10 @@ func changed()->void:
 
 func toggle(which:String)->void:
 	game.session.settings[which]=not game.session.settings[which]
-	if which=="help" and game.mode!="series":game.guide=int(game.session.settings.help)
+	if which=="help" and game.mode!="series":
+		# Cached retry settings from earlier stops must follow the new default.
+		if game.session.coast:game.hints.clear()
+		game.guide=int(game.session.settings.help)
 	game.session.save_local()
 	audio.sync()
 

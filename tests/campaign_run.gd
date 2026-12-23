@@ -185,6 +185,45 @@ func check_tour_goals()->void:
 		f.retry()
 		require(shoot(Coast.ideal(sample[0])).stars>0,"Complete contract "+sample[0])
 
+func check_tour_guidance()->void:
+	f=GameFlow.new()
+	f.session.coast=true
+	f.prepare("03") # Coast #10, two different approaches via the awning.
+	for attempt in 2:
+		require(shoot(91).stars==0,"Miss between two timing windows")
+		require(f.closest_band(Ballistics.wheel(91))==[80,86],"Advise the earlier bounce")
+		f.primary()
+		require(f.guide_ranges()==[[80,86]],"The retry marks must agree with the advice")
+		f.tick=83
+		require(f.launch_cue()==(attempt==1) and f.lined_up()==(attempt==1),"Escalate help on the earlier bounce")
+		f.tick=107
+		require(not f.launch_cue(),"Do not prompt a second conflicting release")
+		f.tick=0
+	require(shoot(83).stars>0 and f.session.stars.has("03"),"The earlier bounce crosses the star too")
+	f.prepare("27")
+	require(shoot(138).stars==0,"Miss just short of the direct route")
+	f.primary()
+	f.tick=170
+	require(f.launch_cue() and not f.lined_up(),"Cue a direct delivery without highlighting the star")
+	f.tick=0
+	require(shoot(170).stars>0 and not f.session.stars.has("27"),"Direct route earns delivery only")
+	for id in Coast.STOPS:
+		f.prepare(id)
+		for mode in [1,2]:
+			f.guide=mode
+			for band in f.goal_bands():
+				# Exercise every alternate window, even when it misses the star.
+				var middle:int=(band[0]+band[1])>>1
+				f.previous=[[Ballistics.wheel(middle)-19.0,0.0]]
+				require(f.guide_ranges()==[band],"Road marks "+id+" "+str(band))
+				var cues:=0
+				for n in range(band[0]-1,band[1]+2):
+					f.tick=n
+					if f.launch_cue():
+						require(n>=band[0] and n<=band[1],"Cue outside marks "+id)
+						cues+=1
+				require(cues>0,"Missing launch cue "+id+" "+str(band))
+
 func check_coast()->void:
 	require(not SessionState.should_persist(true, PackedStringArray()),"Editor playtest starts clean")
 	require(SessionState.should_persist(true, PackedStringArray(["--keep-progress"])),"Editor can test a saved profile")
@@ -193,6 +232,7 @@ func check_coast()->void:
 	require(not SessionState.should_persist(true, PackedStringArray(["--keep-progress","--fresh"])),"Fresh launch takes precedence")
 	check_tempo()
 	check_tour_goals()
+	check_tour_guidance()
 	f=GameFlow.new()
 	f.session.coast=true
 	f.prepare("01")

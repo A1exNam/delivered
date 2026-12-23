@@ -125,7 +125,7 @@ func drive_prompt()->void:
 	if flow.on_tour():
 		var msg:="Release" if release else ("Tap" if router.touch else ("Press Space" if router.key_mode else "Click"))
 		var command:=msg+" to launch"
-		var aim:=flow.lined_up()
+		var aim:=flow.launch_cue()
 		if aim:command=msg+" now!"
 		var goal:=English.tour_prompt(s)
 		if s.id=="01":goal="Line up the dots with the star"

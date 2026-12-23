@@ -87,7 +87,22 @@ func assisted()->bool:
 
 func lined_up()->bool:
 	if not assisted():return false
-	return absi(Coast.ideal(level.id)-tick)<=18 and Coast.touches(predicted(),star) and goal_bands().any(func(b):return tick>=b[0] and tick<=b[1])
+	return goal_bands().any(func(b):return tick>=b[0] and tick<=b[1]) and Coast.touches(predicted(),star)
+
+# The advice, road marks and launch cue must refer to the same approach.
+# The trace starts at the payload, 19 px behind the front wheel.
+func tour_band()->Array:
+	var wheel_x:=Ballistics.wheel(Coast.ideal(level.id)) if previous.is_empty() else float(previous[0][0])+19.0
+	return closest_band(wheel_x)
+
+func launch_cue()->bool:
+	if not assisted():return false
+	var band:=tour_band()
+	if tick<band[0] or tick>band[1]:return false
+	# An alternate route can deliver without passing through the gold star.
+	# Keep the star highlight tied to the actual trajectory.
+	var ideal:=Coast.ideal(level.id)
+	return ideal<band[0] or ideal>band[1] or lined_up()
 
 func special_order()->bool:
 	return (special_orders or on_tour()) and mode=="campaign" and level.id in ORDER_EVENTS
@@ -299,10 +314,11 @@ func closest_band(x:float,perfect:=false)->Array:
 
 func guide_ranges()->Array:
 	if mode=="series" or phase not in ["READY","DRIVE"]:return []
-	if on_tour() and guide==0:
-		if level.id=="01" and session.main_count==0:return [[128,163]]
-		if session.misses.get(level.id,0)==0:return []
-		return [goal_bands()[0]]
+	if on_tour():
+		if guide==0:
+			if level.id=="01" and session.main_count==0:return [[128,163]]
+			if session.misses.get(level.id,0)==0:return []
+		return [tour_band()]
 	var learning:bool=level.id=="01" and session.best.get("01",{}).get("stars",0)==0
 	var edges_only:=level.id=="02" and guide==0
 	if guide==0 and not learning and not edges_only:return []
