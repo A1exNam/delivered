@@ -167,11 +167,11 @@ const GAGS={"02":"lip","03":"awning","04":"cloth","05":"detach","06":"loose_cup"
 const FAILURE={"no_bounce":"Missed the awning","roof":"No brake applied","wall":"Hit the frame","floor":"Wrong floor","outside":"Outside the window","exit":"Fell back out","timeout":"Still moving"}
 const FINALE={"campaign":"All 50 delivered!","perfect":"180 stamps · Legend"}
 const WHY=["Best delivery","More stamps","More intact cargo","Closer to the mark","Better angle","Equal deliveries"]
-const OPTIONS={"sound":"Sound","music":"Music","reduced":"Reduced motion","ghost":"Last flight path","help":"Help"}
+
 const COPY={
 "routes":"Levels","garage":"Garage","pause":"Pause","settings":"Settings","challenge":"Challenges",
 "resume":"Resume","back":"Back","order":"Order","retry":"Retry","restart":"Restart","next":"Next level","drive":"Drive",
-"hint":"Show hint","no_hint":"Hide hint","perfect_hint":"Spot on hint",
+"hint":"Show hint",
 "daily":"Daily","duel":"Pass & Play","solo":"Solo",
 "launch":"Start","choose":"Choose","neighbors":"Neighbors",
 "equip":"Equip","default":"Default","listen":"Listen","stop":"Finish early","new":"New series","summary":"Summary",
@@ -202,8 +202,7 @@ const CUSTOMER_RATING = "Customer rating"
 const PASS = "Pass"
 const PAUSED = "Paused"
 const SESSION = "This session only"
-const OPTION_ON = "    ON"
-const OPTION_OFF = "    OFF"
+
 const STAMP_COUNT = "Delivery stamps   %d of 3"
 const TRAY_GOAL = "Land upright on the moving tray."
 const RETURN_DELIVERIES = "10 return deliveries"

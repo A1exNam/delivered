@@ -17,6 +17,7 @@ var age:=0.0
 var active:=false
 var drive_frames:=0
 var hold_launch:=false
+var last_volume:=100
 
 func _ready()->void:
 	if not game.special_orders:
@@ -24,6 +25,7 @@ func _ready()->void:
 		if get_tree().current_scene==self:game.session.load_local()
 		game.prepare(game.session.recommended)
 	add_child(input)
+	input.volume_input.connect(set_volume)
 	audio.settings=game.session.settings
 	add_child(audio)
 	hud.router=input
@@ -86,7 +88,7 @@ func _physics_process(_dt:float)->void:
 		audio.enable()
 		dirty=true
 	if shortcut!="":
-		if shortcut=="sound":toggle("sound")
+		if shortcut=="sound":set_volume(0 if game.session.settings.volume else last_volume,true)
 		elif game.phase=="PAUSED":dispatch("resume")
 		elif game.phase in ["READY","DRIVE","FLIGHT","SETTLE","RESULT"]:game.pause()
 		else:dispatch("back")
@@ -131,14 +133,15 @@ func changed()->void:
 	else:world.visible=false
 	hud.render()
 
-func toggle(which:String)->void:
-	game.session.settings[which]=not game.session.settings[which]
-	if which=="help" and game.mode!="series":
-		# Cached retry settings from earlier stops must follow the new default.
-		if game.session.coast:game.hints.clear()
-		game.guide=int(game.session.settings.help)
-	game.session.save_local()
+func set_volume(value:int,finished:bool)->void:
+	var prefs:=game.session.settings
+	if prefs.volume>0:last_volume=prefs.volume
+	prefs.volume=clampi(value,0,100)
+	audio.settings=prefs
+	audio.enable()
 	audio.sync()
+	dirty=true
+	if finished:game.session.save_local()
 
 func dispatch(action:String)->void:
 	var g:=game
@@ -146,10 +149,8 @@ func dispatch(action:String)->void:
 	if action.begins_with("choose_"):
 		g.choose(action.trim_prefix("choose_"))
 		return
-	if action.begins_with("toggle_"):
-		toggle(action.trim_prefix("toggle_"))
-		return
 	match action:
+		"quieter","louder":set_volume(g.session.settings.volume+(-5 if action=="quieter" else 5),true)
 		"pause":g.pause()
 		"back","resume","back_order","cancel","exit_series":
 			if g.phase in ["PASS","SCORE"] or (g.phase=="SUMMARY" and g.stack.is_empty()):g.end_series()
@@ -165,8 +166,8 @@ func dispatch(action:String)->void:
 			g.push("CHALLENGE")
 		"primary":g.primary()
 		"retry","restart":g.retry(action=="retry")
-		"hint","no_hint","perfect_hint":
-			g.guide=2 if action=="perfect_hint" else (0 if g.guide or action=="no_hint" else 1)
+		"hint":
+			g.guide=1
 			if g.phase=="PAUSED":g.back()
 		"next_page","prev_page":
 			g.page=posmod(g.page+(1 if action=="next_page" else -1),hud.pages)
@@ -229,7 +230,6 @@ func refresh()->void:
 	if world.visible:
 		world.skins=g.session.equipped
 		world.decor=g.session.solved if g.mode!="series" else {}
-		world.reduced=g.session.settings.reduced
 		world.highlight_order=g.special_order()
 		world.tour_task=TourGoals.task(g.level.id) if g.on_tour() else ""
 		world.star=g.star
@@ -253,8 +253,7 @@ func refresh()->void:
 			time=g.sim.t
 			poses=g.sim.snapshot()[1]
 			if g.phase!="RESULT":tail=g.trace
-		var ghost:Array=g.previous if g.session.settings.ghost and g.phase!="RESULT" else []
-		world.paint(g.level,n,time,poses,info,clock,ghost,g.guide_ranges(),tail)
+		world.paint(g.level,n,time,poses,info,clock,g.guide_ranges(),tail)
 	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or (g.phase=="FLIGHT" and g.impulse!=0 and g.sim.step_count<65) or (g.phase=="RESULT" and age<.4):
 		hud.clock=clock
 		hud.result_age=age

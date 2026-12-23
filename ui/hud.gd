@@ -48,6 +48,12 @@ func competition()->void:
 		"SCORE":scoreboard()
 
 func street()->void:
+	if flow.phase in ["READY","DRIVE"]:
+		var marks:=flow.guide_ranges()
+		if not marks.is_empty():
+			var band:Array=marks[0]
+			var x:=(Ballistics.wheel(band[0])+Ballistics.wheel(band[1]))*.5
+			text_at("Front wheel",clampf(x,95,1185),674,178,23,true,true).modulate=Color("ffdf75")
 	btn("pause",1215,57,66,66,false,"","pause")
 	match flow.phase:
 		"READY":ready_street()
@@ -146,7 +152,7 @@ func drive_prompt()->void:
 		if flow.tick>=a[0] and flow.tick<=a[1] and a.size()==2:prompt=English.BRAKE
 		if flow.tick<=a[1] and a.size()==2:
 			var fs:=32
-			if prompt==English.BRAKE and not flow.session.settings.reduced:fs+=roundi(5*sin(PI*(flow.tick-a[0])/maxf(1,a[1]-a[0])))
+			if prompt==English.BRAKE:fs+=roundi(5*sin(PI*(flow.tick-a[0])/maxf(1,a[1]-a[0])))
 			paper(263,120,419,77,"button_primary")
 			text_at(prompt,263,120,388,fs,true,true)
 	if series:
@@ -201,7 +207,7 @@ func result_strip()->void:
 	for j in 3:
 		var y:=227+50*j
 		var age:=maxf(0,sin(clampf((result_age-.08*j)/.19,0,1)*PI))
-		var size:=37.0 if flow.session.settings.reduced else 37.0+age*14.0
+		var size:=37.0+age*14.0
 		if steps:
 			pic("ui/heart_plate",86,y,size,size).modulate=Color.WHITE if steps[j] else Color("ffd8cd")
 			pic("ui/check" if steps[j] else "ui/close",86,y,size*.73,size*.73)
@@ -240,18 +246,31 @@ func next_button(item:LevelSpec)->void:
 
 func pause_menu()->void:
 	heading(English.PAUSED,"#"+flow.session.number(flow.level.id)+"   ·   "+flow.level.title+"   /   "+flow.level.cargo.title)
-	var choices:=["resume","order","restart","settings","routes","garage","no_hint" if flow.guide else "hint","perfect_hint"]
-	if flow.mode=="series":choices=["resume","order","series_restart","settings","stop"]
+	var choices:=["resume","restart","hint","settings","routes","garage"]
+	if flow.mode=="series":choices=["resume","series_restart","settings","stop"]
+	elif flow.guide or flow.stack.is_empty() or flow.stack.back()[0] not in ["READY","DRIVE"]:
+		choices[2]=""
 	for i in choices.size():
-		btn(choices[i],447+(i%2)*386,199+floori(i/2.0)*101,366,83,i==0)
+		if choices[i]=="":continue
+		var x:=640 if i==3 and choices[2]=="" else 447+(i%2)*386
+		btn(choices[i],x,199+floori(i/2.0)*101,366,83,i==0)
 
 func settings()->void:
 	heading(English.COPY.settings,storage_note())
-	var i:=0
-	for key in English.OPTIONS:
-		var selected:bool=flow.session.settings[key]
-		btn("toggle_"+key,640,205+97*i,532,81,selected,English.OPTIONS[key]+(English.OPTION_ON if selected else English.OPTION_OFF))
-		i+=1
+	var value:int=flow.session.settings.volume
+	var track:=InputRouter.SLIDER
+	var mid:=track.get_center()
+	var x:=lerpf(track.position.x,track.end.x,value*.01)
+	paper(640,307,738,231)
+	pic("ui/music",364,251,45,45)
+	text_at("Volume",509,251,220,38,false,true,true)
+	text_at(str(value)+"%",868,250,146,42,false,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	area("volume",mid.x,mid.y,track.size.x,track.size.y)
+	pic("world/lane_mark",mid.x,mid.y,track.size.x,14).modulate=Color("c5dcdb")
+	if value>0:pic("world/lane_mark",(track.position.x+x)*.5,mid.y,x-track.position.x,14).modulate=Color("008984")
+	var size:=52 if focus=="volume" or active=="volume" or over=="volume" else 45
+	pic("ui/heart_plate",x,mid.y,size,size).modulate=INK
+	pic("ui/heart_plate",x,mid.y,size-10,size-10).modulate=Color("ffcf39")
 
 func stamp_details()->Array:
 	if flow.on_tour():return English.tour_stamps(flow.level)

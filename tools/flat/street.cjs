@@ -81,7 +81,7 @@ function brake(){
     rect(0,0,144,32,ink,4)
     rect(0,0,6,32,sun,2)
     rect(138,0,6,32,sun,2)
-    many(5,i=>at(12+i*25,4,1,()=>path("0 0H11L23 12L11 24H0L12 12Z",gold)))
+    many(6,i=>at(9+i*21,4,1,()=>path("0 0H12L21 24H9Z",gold)))
 }
 art("pier/facade",1120,640,()=>{
     cell(10,10,1100,120,540,69,()=>roof(false))
@@ -89,7 +89,7 @@ art("pier/facade",1120,640,()=>{
     cell(10,290,1100,50,356,16,sill)
     cell(10,360,1100,142,300,54,hedge)
     cell(10,522,432,96,144,32,brake)
-    cell(466,522,70,96,23,24,()=>path("0 0H11L23 12L11 24H0L12 12Z",gold))
+    cell(466,522,70,96,23,24,()=>rect(0,0,23,24,gold,2))
     for(const x of [562,625])cell(x,522,39,96,12,32,()=>{
         rect(0,0,12,32,ink,3)
         rect(3,3,6,26,sun,2)

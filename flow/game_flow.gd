@@ -26,7 +26,6 @@ var result:={}
 var previous:=[]
 var trace:=[]
 var guide:=0
-var hints:={}
 var preview:=PackedVector2Array()
 var preview_tick:=-1
 var preview_id:=""
@@ -67,7 +66,7 @@ func prepare(id:String,immediate:=false)->void:
 	picked_at=-1.0
 	star=Coast.target(level) if on_tour() else Vector2.ZERO
 	var teach_order:bool=not on_tour() and special_order() and session.best.get(id,{}).get("stars",0)==0
-	guide=hints.get(level.id,int(session.settings.help or teach_order)) if mode!="series" else 0
+	guide=int(teach_order and mode!="series")
 	if immediate:drive()
 
 func on_tour()->bool:
@@ -131,8 +130,9 @@ func goal_met()->bool:
 	return result.stars>0
 
 func retry(immediate:=true)->void:
-	if mode=="campaign":hints[level.id]=guide
+	var assistance:=guide
 	prepare(level.id,immediate)
+	if mode=="campaign":guide=assistance
 
 func drive()->void:
 	if phase!="READY":return
@@ -187,7 +187,6 @@ func commit()->void:
 	result=grade_order(sim.result)
 	result.mode=mode
 	result.number=attempt_id
-	if mode=="campaign":hints[level.id]=guide
 	result.skins=session.equipped.duplicate()
 	result.decor=session.solved.duplicate() if mode!="series" else {}
 	result.ending=""

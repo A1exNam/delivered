@@ -1,6 +1,9 @@
 class_name InputRouter
 extends Node
 
+signal volume_input(value:int,finished:bool)
+const SLIDER:=Rect2(340,300,600,80)
+
 var items:Array=[]
 var touch:=false
 var held:=false
@@ -62,6 +65,10 @@ func navigate(key:InputEventKey)->void:
 			found=i
 	focus_index=found
 
+func slide(x:float,finished:=false)->void:
+	var level:=clampf((x-SLIDER.position.x)/SLIDER.size.x,0,1)
+	volume_input.emit(roundi(level*100),finished)
+
 func _input(e:InputEvent)->void:
 	var viewport:=get_viewport()
 	if e is InputEventKey:
@@ -70,6 +77,10 @@ func _input(e:InputEvent)->void:
 			if e.keycode==KEY_SPACE:
 				block_space=false
 				held=false
+			return
+		if focus_id()=="volume" and e.keycode in [KEY_LEFT,KEY_RIGHT]:
+			pending="quieter" if e.keycode==KEY_LEFT else "louder"
+			viewport.set_input_as_handled()
 			return
 		if e.echo:return
 		key_mode=true
@@ -89,7 +100,8 @@ func _input(e:InputEvent)->void:
 		if e is InputEventScreenDrag and e.index!=pointer:return
 		if e is InputEventMouseMotion and pointer>=0:return
 		hover=hit(e.position)
-		if capture!="" and hover!=capture:capture=""
+		if capture=="volume":slide(e.position.x)
+		elif capture!="" and hover!=capture:capture=""
 		return
 	if not (e is InputEventMouseButton or e is InputEventScreenTouch):return
 	var finger:=e is InputEventScreenTouch
@@ -108,9 +120,11 @@ func _input(e:InputEvent)->void:
 		touch=finger
 		pointer=id
 		capture=item
+		if item=="volume":slide(e.position.x)
 		if capture!="":viewport.set_input_as_handled()
 	elif pointer==id:
-		if not e.canceled and capture!="" and capture==item:pending=capture
+		if capture=="volume":slide(e.position.x,true)
+		elif not e.canceled and capture!="" and capture==item:pending=capture
 		pointer=-1
 		capture=""
 		held=false

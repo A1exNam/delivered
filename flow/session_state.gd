@@ -1,7 +1,7 @@
 class_name SessionState
 extends RefCounted
 
-var settings:={"sound":true,"music":true,"reduced":false,"ghost":true,"help":false}
+var settings:={"volume":100}
 var best:={}
 var replies:={}
 var solved:={}
@@ -65,8 +65,9 @@ func import_data(data:String)->void:
 	if not raw is Dictionary or not raw.get("marks") is Dictionary:return
 	var prefs=raw.get("settings")
 	if prefs is Dictionary:
-		for k in settings:
-			if prefs.get(k) is bool:settings[k]=prefs[k]
+		var value=prefs.get("volume")
+		if value is int or value is float:settings.volume=clampi(roundi(value),0,100)
+		elif prefs.get("music",true)==false and prefs.get("sound",true)==false:settings.volume=0
 	var links=raw.get("replies")
 	if links is Dictionary:
 		for k in links:

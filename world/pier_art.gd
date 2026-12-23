@@ -44,7 +44,7 @@ const EXTERIOR:={
 	"room/sill":Rect2(10,290,1100,50),
 	"pier/flowers":Rect2(10,360,1100,142),
 	"pier/brake":Rect2(10,522,432,96),
-	"pier/chevron":Rect2(466,522,70,96),
+	"pier/stripe":Rect2(466,522,70,96),
 	"pier/left":Rect2(562,522,39,96),
 	"pier/right":Rect2(625,522,39,96),
 }

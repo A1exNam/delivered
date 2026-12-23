@@ -122,7 +122,7 @@ func check_atlas(view:WorldView)->void:
 			push_error("Atlas bounds "+key)
 			failures+=1
 	var level:LevelSpec=Book.LEVELS["01"]
-	view.paint(level,0,-1,[],{},0,[],[[128,163]])
+	view.paint(level,0,-1,[],{},0,[[128,163]])
 	var ramp:=Rect2()
 	var cake:=Rect2()
 	var road:=Rect2()

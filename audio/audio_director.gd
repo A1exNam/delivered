@@ -22,11 +22,15 @@ func enable()->void:
 	sync()
 
 func sync()->void:
+	var level:float=settings.volume*.01
+	AudioServer.set_bus_mute(0,level<=0)
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.001,level)))
 	if not unlocked:return
-	if settings.music and not voices[0].playing and not muted:
+	if level>0 and not voices[0].playing and not muted:
 		_start(0,"music",-16,1.0)
-	if not settings.music:voices[0].stop()
-	if not settings.sound:stop_effects()
+	if level<=0:
+		voices[0].stop()
+		stop_effects()
 	for player in voices:player.stream_paused=muted
 
 func focus(on:bool)->void:
@@ -47,7 +51,7 @@ func _start(i:int, key:String, volume:float, pitch:float)->void:
 	v.play()
 
 func effect(key:String,pitch:=1.0,volume:=-14.0)->void:
-	if muted or not unlocked or not settings.sound:return
+	if muted or not unlocked or settings.volume==0:return
 	var now:=Time.get_ticks_msec()
 	if now-since.get(key,-1000)<45:return
 	since[key]=now
@@ -57,10 +61,10 @@ func effect(key:String,pitch:=1.0,volume:=-14.0)->void:
 func drive()->void:
 	stop_effects()
 	effect("start")
-	if unlocked and settings.sound:_start(1,"drive_loop",-25,.85)
+	if unlocked and settings.volume>0:_start(1,"drive_loop",-25,.85)
 
 func engine(tick:int)->void:
-	if settings.sound and unlocked and not muted:
+	if settings.volume>0 and unlocked and not muted:
 		if not voices[1].playing:_start(1,"drive_loop",-25,1)
 		voices[1].pitch_scale=.84+tick*.005
 

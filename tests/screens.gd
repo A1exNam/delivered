@@ -25,7 +25,9 @@ func render()->void:
 			push_error("Bad target "+e[0]+" "+app.game.phase)
 			issue+=1
 		ids[e[0]]=true
-		if e[0] in ["watch","code","album","proof","toggle_frame","best_play","options","trick"]:issue+=1
+		if app.game.phase=="PAUSED" and e[0]=="order":issue+=1
+		if app.game.phase=="SETTINGS" and e[0] not in ["back","volume"]:issue+=1
+		if e[0] in ["no_hint","perfect_hint","watch","code","album","proof","toggle_frame","best_play","options","trick"]:issue+=1
 		if e[0].begins_with("choose_") or e[0].begins_with("try_") or e[0].begins_with("pick_"):
 			if not app.game.session.can_play(e[0].get_slice("_",1)):
 				push_error("Locked target "+e[0])

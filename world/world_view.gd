@@ -12,7 +12,6 @@ var window_left:float
 var window_width:float
 var window_center:float
 const ROOF_CLEARANCE:=34.0
-var reduced:=false
 var highlight_order:=false
 var tour_task:=""
 var skins:=[]
@@ -33,7 +32,7 @@ var s:LevelSpec
 var gate:=0.0
 var run_tick:=0.0
 var elapsed:=-1.0
-func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,ghost:=[],guide:=[],tail:=[]) -> void:
+func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,guide:=[],tail:=[]) -> void:
 	begin()
 	s=spec
 	run_tick=tick
@@ -53,12 +52,6 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	window_trim()
 	for f in s.fixtures:fixture(f)
 	for k in s.rooms.size():address(k)
-	if not ghost.is_empty() and elapsed<.45:
-		var opacity:=clampf(1-elapsed/.45,0,1)*.43
-		for i in range(0,ghost.size(),3):
-			var g:Array=ghost[i]
-			pic("fx/trail_dot",g[0],g[1],6,6,0,opacity)
-		pic("ui/arrow_right",ghost[0][0]+19,633,26,26,-90,opacity)
 	if elapsed<0:
 		if highlight_order or tour_task!="":order_markers()
 		if s.id=="27":
@@ -77,15 +70,15 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 				basis.y.x=-.43*basis.y.y
 				mark.transform=basis
 			else:
-				# Keep precise bands readable without squeezing five arrows
+				# Keep precise bands readable without squeezing the hatch pattern
 				# into a few pixels. The inside of each bracket marks the edge.
 				pic("pier/left",start-5,634,12,29)
 				pic("pier/right",finish+5,634,12,29)
-				if interval.size()==2:pic("pier/chevron",middle,634,maxf(span,3),29)
+				if interval.size()==2:pic("pier/stripe",middle,634,maxf(span,3),29)
 	if star!=Vector2.ZERO:star_path()
 	var center:=Ballistics.van(tick)
 	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
-	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,skins,reduced)
+	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,skins,false)
 	if elapsed<0 or poses.is_empty():
 		var c:=s.cargo
 		cargo_pose([c.id,center+55,450-c.h*.5,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],clock)
@@ -98,7 +91,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		for k in range(poses.size()-1,-1,-1):
 			var p:Array=poses[k]
 			if p[13] or p[0]=="cup":continue
-			if p[0]=="DU" and p[7]=="water" and not reduced:
+			if p[0]=="DU" and p[7]=="water":
 				var water_pose:Array=p.duplicate()
 				var seconds:float=elapsed-facts.get("water",elapsed)
 				water_pose[2]+=6*sin(seconds*19)*exp(-seconds*3.4)
@@ -156,7 +149,7 @@ func fallen_tiers(poses:Array)->Array:
 	var impact:=0.0
 	for event in state.get("events",[]):
 		if event[1]=="ground" and event[5] in ["bottom","middle"]:impact=event[0]
-	var slide:=1.0 if reduced else smoothstep(0.0,.16,elapsed-impact)
+	var slide:=smoothstep(0.0,.16,elapsed-impact)
 	var offset:=overlap*slide*.5*(-1 if gap<0 else 1)
 	var display:=poses.duplicate()
 	display[1]=base.duplicate()
@@ -185,12 +178,12 @@ func star_path()->void:
 			pic("ui/heart_plate",dot.x,dot.y,11,11).modulate=Color("ffcf39") if lined_up else (Color.WHITE if dark else INK)
 	if picked_at<0:
 		var size:=68.0 if lined_up else 57.0
-		var tilt:=0.0 if reduced else 7*sin(time*4)
-		var pulse:=1.0 if reduced else 1.0+sin(time*4.5)*.08
+		var tilt:=7*sin(time*4)
+		var pulse:=1.0+sin(time*4.5)*.08
 		pic("coast/haze",star.x,star.y,106*pulse,106*pulse,0,1)
 		pic("coast/ring",star.x,star.y,size*1.22*pulse,size*1.22*pulse,0,1.0 if lined_up else .52)
 		pic("coast/star",star.x,star.y,size,size,tilt)
-	elif elapsed-picked_at<.42 and not reduced:
+	elif elapsed-picked_at<.42:
 		var f:=(elapsed-picked_at)/.42
 		for j in 11:
 			var ray:=Vector2.from_angle(j*TAU/11)
@@ -216,7 +209,7 @@ func order_markers()->void:
 			if f[0] in MARK_FIXTURES.get(tour_task,[]):points.append(Mechanisms.pos(f,physical))
 		if tour_task in ["melody","duet"]:points.append(Vector2(s.target(physical),s.floor_y))
 		if tour_task=="late_cup":points.append(Vector2(gate+202,s.floor_y))
-	var rise:=0.0 if reduced else 4.0*sin(time*5)
+	var rise:=4.0*sin(time*5)
 	for point in points:
 		var mark_y:float=point.y-37+rise
 		pic("ui/heart_plate",point.x,mark_y,37,37)
@@ -230,13 +223,13 @@ func backdrop()->void:
 	var shift:=float(s.order%3)*44.0
 	pic("coast/"+horizon,705-shift-travel*.057,301,1460,612)
 	for j in 3:
-		var drift:=0.0 if reduced else fmod(time*11,1600)
+		var drift:=fmod(time*11,1600)
 		var gx:=727.0+j*57-drift-shift
 		var gy:=68+sin(j*4.31)*18
-		var wing:=18.0 if reduced else 18+sin(time*3+j*.8)*6
+		var wing:=18+sin(time*3+j*.8)*6
 		pic("coast/gull",gx if gx> -20 else gx+1600,gy,41,wing,9,.8)
 	for j in 7:
-		var sparkle:=.5 if reduced else .15+.55*absf(sin(time*1.5+j*5.3))
+		var sparkle:=.15+.55*absf(sin(time*1.5+j*5.3))
 		pic("fx/trail_dot",float(72+j*175)-shift,516+j*19%43,28,3,0,sparkle)
 	for j in 7:
 		pic("coast/rail",-112+j*274-travel*.21,549,275,85)
@@ -333,7 +326,7 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 func people(who:String,seat:float,height:float,expression:String,bottom:float,mirror:=false)->void:
 	var width:=height*144.0/184.0
 	var lean:=0.0
-	if not reduced and s.bus.is_empty():
+	if s.bus.is_empty():
 		lean=1.6*sin(time*2+PierArt.PEOPLE.find(who))
 		if expression=="joy" and celebrating:
 			lean+=4*sin(age*14)*maxf(0,1-age*1.25)
@@ -359,7 +352,7 @@ func room(k:int) -> void:
 	var response:=state.get("stars",0) as int
 	var expr:="calm"
 	if elapsed>.45:expr="surprise"
-	if elapsed<0 and s.bus.is_empty() and not reduced and fmod(time+float(s.order)*.21+k*2.1,6.0)<.42:expr="joy"
+	if elapsed<0 and s.bus.is_empty() and fmod(time+float(s.order)*.21+k*2.1,6.0)<.42:expr="joy"
 	if not state.get("hash","").is_empty():expr="joy" if (k==0 and response>0) or (k!=0 and state.room==k) else "surprise"
 	if highlight_order and s.id=="05" and response==3:expr="joy"
 	furnish(k,cy,h,open_room)
@@ -374,17 +367,17 @@ func room(k:int) -> void:
 		var shelf:=bottom-21
 		pic("pier/cabinet",xx,(bottom+shelf)*.5,207,bottom-shelf+3)
 		pic("room/fish_tank",xx,(floor_y-3+shelf)*.5,197,shelf-floor_y+5)
-		var wave:=0.0 if reduced else sin(time*1.7)
+		var wave:=sin(time*1.7)
 		var fish_x:=xx+7+wave*15
 		pic("room/fish",fish_x,floor_y+31+wave*3,66,47,-wave*4)
 		if decor.get("R01",false):pic("fx/glint",xx+50,floor_y+27,21,21)
 		if state.get("stars",0)==3 and s.id=="50":pic("fx/glint",xx-42,floor_y+27,26,26)
 		if facts.has("tank") and elapsed>=facts.tank:
 			var dt:float=elapsed-facts.tank
-			var progress:=1.0 if reduced else clampf(dt/.22,0,1)
+			var progress:=clampf(dt/.22,0,1)
 			pic("fx/cream",gate+63,floor_y-3,85,19)
 			pic("fx/cream",lerpf(gate+55,fish_x-18,progress),floor_y+14+wave*3-25*sin(PI*progress),24,13,-9)
-			if not reduced and dt<.38:
+			if dt<.38:
 				for j in 4:
 					pic("fx/drop",gate+54+(97+53*j)*dt,floor_y-(164+32*j)*dt+627*dt*dt,12,16,19*j,1-dt*2.6)
 	else:
@@ -559,7 +552,7 @@ func fixture(f:Array)->void:
 				pic("mech/lift",foot,581,61,12)
 				pic("pier/flowers",foot-47,574,163,42)
 			var dt:float=elapsed-facts.get(kind,-2)
-			var deflect:=0.0 if reduced else clampf(1-absf(dt-.085)*11.5,0,1)*11
+			var deflect:=clampf(1-absf(dt-.085)*11.5,0,1)*11
 			pic("mech/"+kind,x,y+12+deflect,w,24,f[4])
 			if f[6]>0:pic("mech/spring",x,y+35,39,28)
 		"arm","bus","lift":
@@ -590,7 +583,6 @@ func fixture(f:Array)->void:
 const STREAMERS:=["ff384e","ffca15","36f6e1","fffbed","fd7aa9","76f77d"]
 
 func finish_effects()->void:
-	if reduced:return
 	var dt_kick:=elapsed-AirMail.FIRE/120.0
 	if kick!=Vector2.ZERO and dt_kick>=0 and dt_kick<.4:
 		var size:=114+dt_kick*462
