@@ -73,6 +73,8 @@ def build(dest, special_orders=False):
     if not required.issubset(sizes) or not all(p.is_file() and p.name.startswith("index.") and p.stat().st_size for p in paths):
         raise SystemExit("Incomplete Web output")
     pck = (web/"index.pck").read_bytes()
+    if Path("text/fonts/Outfit-OFL.txt").read_bytes() not in pck:
+        raise SystemExit("Missing Outfit license in the Web pack")
     for prefix in ("tests/", "docs/", "reports/", "tools/", "addons/"):
         if "res://"+prefix in export or ("res://"+prefix).encode() in pck:
             raise SystemExit("Development data leaked into release: "+prefix)
