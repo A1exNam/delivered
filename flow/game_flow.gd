@@ -109,7 +109,7 @@ func special_order()->bool:
 # Keep the physics result and replay hash intact. Session progression, sound,
 # review, and best attempts must all see the same campaign score.
 func grade_order(shot:Dictionary)->Dictionary:
-	if on_tour():return TourGoals.grade(level,shot)
+	if on_tour() or (special_order() and level.id=="07"):return TourGoals.grade(level,shot)
 	if not special_order() or shot.stars==0:return shot
 	var graded:=shot.duplicate()
 	graded.score=shot.score.duplicate()
@@ -121,8 +121,6 @@ func grade_order(shot:Dictionary)->Dictionary:
 				graded.reason="no_bounce"
 		"05":
 			graded.stars=3 if fulfilled else (2 if shot.parts[0][8]<3 else 1)
-		"07":
-			graded.stars=3 if fulfilled else mini(2,shot.stars)
 	graded.score[0]=graded.stars
 	return graded
 
@@ -296,7 +294,7 @@ func goal_bands(perfect:=false)->Array:
 						if low<=high:matches.append([low,high])
 				return matches
 			return event_bands
-		if perfect or guide>0:return event_bands
+		if level.id=="07" or perfect or guide>0:return event_bands
 	return Hints.WINDOWS[level.id][1 if perfect or guide==2 else 0]
 
 # Bands are widest first. A tie in wheel distance keeps the wider one.
@@ -313,9 +311,8 @@ func closest_band(x:float,perfect:=false)->Array:
 func guide_ranges()->Array:
 	if mode=="series" or phase not in ["READY","DRIVE"]:return []
 	if on_tour():
-		if guide==0:
-			if level.id=="01" and session.main_count==0:return [[128,163]]
-			if session.misses.get(level.id,0)==0:return []
+		var tutorial:=level.id=="01" and session.main_count==0
+		if not tutorial and guide==0 and session.misses.get(level.id,0)==0:return []
 		return [tour_band()]
 	var learning:bool=level.id=="01" and session.best.get("01",{}).get("stars",0)==0
 	var edges_only:=level.id=="02" and guide==0

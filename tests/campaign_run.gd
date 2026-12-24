@@ -72,7 +72,10 @@ func check_special_orders()->void:
 	require(f.level.id=="07" and f.guide_ranges()==[[146,156]],"Late cup")
 	var coffee:=shoot(152)
 	require(coffee.stars==3 and coffee.score[0]==3 and f.session.can_play("08"),"Catch cup")
-	for item in [["03",83,1],["05",170,1],["05",150,2],["07",141,1]]:
+	f.choose("07")
+	var missed_cup:=shoot(141)
+	require(missed_cup.count==3 and not f.goal_met() and missed_cup.reason=="saucer","Three cups cannot clear Last Cup")
+	for item in [["03",83,1],["05",170,1],["05",150,2]]:
 		f.choose(item[0])
 		var delivered:=shoot(item[1])
 		require(delivered.stars==item[2] and f.goal_met(),"Alternative "+str(item))
@@ -190,6 +193,12 @@ func check_tour_goals()->void:
 func check_tour_guidance()->void:
 	f=GameFlow.new()
 	f.session.coast=true
+	f.prepare("01")
+	var road:=f.guide_ranges()[0] as Array
+	require(road==f.tour_band(),"Tutorial stripe follows the launch window")
+	for n in range(0,f.level.max_brake_tick+1):
+		f.tick=n
+		if f.launch_cue():require(n>=road[0] and n<=road[1],"Tutorial cue inside stripe")
 	f.prepare("03") # Coast #10, two different approaches via the awning.
 	for attempt in 2:
 		require(shoot(91).stars==0,"Miss between two timing windows")

@@ -175,7 +175,7 @@ func result_strip()->void:
 	var review:=English.comment(r)
 	paper(313,199,566,344)
 	var verdict:=English.DELIVERED if won else English.MISSED
-	if flow.on_tour():verdict=English.TOUR_MISSES.get(r.reason,verdict)
+	if flow.on_tour() or flow.special_order():verdict=English.TOUR_MISSES.get(r.reason,verdict)
 	if r.reason=="no_bounce":verdict=English.NO_BOUNCE
 	if r.stars==3:verdict="Perfect!"
 	text_at(verdict,172,72,234,45,false,true,true).add_theme_color_override("font_color",Color("007e79") if won else Color("ce3245"))
