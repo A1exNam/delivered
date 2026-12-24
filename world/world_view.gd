@@ -61,24 +61,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		if s.id=="27":
 			pic("ui/heart_plate",807,366,42,42)
 			pic("ui/arrow_right",807,366,35,35,90)
-		for interval in guide:
-			var start:=Ballistics.wheel(interval[0])
-			var finish:=Ballistics.wheel(interval[1])
-			var span:=finish-start
-			var middle:=(start+finish)*.5
-			if interval.size()==2 and span>=76:
-				# Follow the road perspective and keep the wheel thresholds
-				# at the two edges of the decal along its horizontal midline.
-				var mark:=pic("pier/brake",middle,634,span,25,0,.95)
-				var basis:=mark.transform
-				basis.y.x=-.43*basis.y.y
-				mark.transform=basis
-			else:
-				# Keep precise bands readable without squeezing the hatch pattern
-				# into a few pixels. The inside of each bracket marks the edge.
-				pic("pier/left",start-5,634,12,29)
-				pic("pier/right",finish+5,634,12,29)
-				if interval.size()==2:pic("pier/stripe",middle,634,maxf(span,3),29)
+		if not guide.is_empty():brake_mark(guide[0])
 	if star!=Vector2.ZERO:draw_star()
 	var center:=Ballistics.van(tick)
 	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
@@ -175,6 +158,21 @@ func contact_shadows(poses:Array)->void:
 		var y:float=p[2]+ry
 		if p[7]=="saucer":pic("room/dish",p[1],y+1,46,9)
 		pic("coast/shadow",p[1],y+1,rx*2.25,clampf(rx*.23,5,15),0,.68)
+
+func brake_mark(band:Array)->void:
+	var start:=Ballistics.wheel(band[0])
+	var finish:=Ballistics.wheel(band[1])
+	var span:=finish-start
+	var middle:=(start+finish)*.5
+	# Change the hatch count, never the positions of the two timing edges.
+	var count:=maxi(1,ceili(span/17.0))
+	var pitch:=span/count
+	pic("pier/brake",middle,636,span+2,30)
+	for i in count:
+		pic("pier/stripe",start+(i+.5)*pitch,636,pitch,22)
+	pic("pier/left",start-6.5,636,13,32)
+	pic("pier/right",finish+6.5,636,13,32)
+	pic("pier/wheel_arrow",middle,658,38,32)
 
 func draw_star()->void:
 	if picked_at<0:

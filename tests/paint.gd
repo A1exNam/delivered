@@ -151,6 +151,32 @@ func check_pools(view:WorldView)->void:
 			push_error("Floating duck outside its ring layers "+view.s.id)
 			failures+=1
 
+func check_brake_marks(view:WorldView)->void:
+	# Include the alternate two-tick approach on the lift as well as the
+	# wide introductory ranges. A narrow interval must not squash the arrow.
+	for id in Book.LEVELS:
+		var windows:Array=TourWindows.BANDS.get(id,Hints.WINDOWS[id])
+		for band in windows[0]:
+			var start:=Ballistics.wheel(band[0])
+			var finish:=Ballistics.wheel(band[1])
+			view.paint(Book.LEVELS[id],band[0],-1,[],{},1,[band])
+			var left:=Rect2()
+			var right:=Rect2()
+			var arrows:=[]
+			var stripes:=0
+			for i in view.next:
+				var item:=view.sprites[i]
+				if item.texture==ArtLayer.texture_for("pier/left"):left=item.transform*item.get_rect()
+				if item.texture==ArtLayer.texture_for("pier/right"):right=item.transform*item.get_rect()
+				if item.texture==ArtLayer.texture_for("pier/stripe"):stripes+=1
+				if item.texture==ArtLayer.texture_for("pier/wheel_arrow"):arrows.append(item.transform*item.get_rect())
+			if not is_equal_approx(left.end.x,start) or not is_equal_approx(right.position.x,finish):
+				push_error("Road mark outside release interval "+id)
+				failures+=1
+			if stripes<1 or arrows.size()!=1 or arrows[0].size.x<32 or not is_equal_approx(arrows[0].get_center().x,(start+finish)*.5):
+				push_error("Missing or distorted braking arrow or hatching "+id)
+				failures+=1
+
 func check_music_shop(view:WorldView)->void:
 	var spec:LevelSpec=Book.LEVELS["35"]
 	var roof:Array=spec.fixtures[0]
@@ -340,6 +366,7 @@ func test()->void:
 	var view:=WorldView.new()
 	root.add_child(view)
 	check_atlas(view)
+	check_brake_marks(view)
 	check_music_shop(view)
 	check_pools(view)
 	check_route_interiors(view)

@@ -48,12 +48,12 @@ func competition()->void:
 		"SCORE":scoreboard()
 
 func street()->void:
-	if flow.phase in ["READY","DRIVE"]:
+	if flow.level.id=="01" and flow.phase in ["READY","DRIVE"]:
 		var marks:=flow.guide_ranges()
 		if not marks.is_empty():
 			var band:Array=marks[0]
-			var x:=(Ballistics.wheel(band[0])+Ballistics.wheel(band[1]))*.5
-			text_at("Front wheel here",clampf(x,122,1158),674,232,23,true,true).modulate=Color("ffdf75")
+			var x:=Ballistics.wheel(band[1])+26
+			text_at("Front wheel here",x+116,636,232,23,true,true,true).modulate=Color("ffdf75")
 	btn("pause",1215,57,66,66,false,"","pause")
 	match flow.phase:
 		"READY":ready_street()
