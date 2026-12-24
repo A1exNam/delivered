@@ -41,6 +41,20 @@ def verify_hints():
     print("Validated 60 deliveries and 20 special events.", digest, flush=True)
 
 
+def verify_fonts(pck):
+    # A preload can survive in the source while a preset silently filters
+    # the font out of the export. Check the remap and the imported data.
+    for font in ("LilitaOne-Regular", "Outfit-Black", "Outfit-ExtraBold", "Outfit-SemiBold"):
+        remap = Path(f"text/fonts/{font}.ttf.import")
+        path = next(line for line in remap.read_text().splitlines() if line.startswith("path="))
+        data = Path(json.loads(path[5:]).removeprefix("res://"))
+        if remap.as_posix().encode() not in pck or data.read_bytes() not in pck:
+            raise SystemExit(f"Missing {font} in the Web pack")
+    for family in ("Lilita", "Outfit"):
+        if Path(f"text/fonts/{family}-OFL.txt").read_bytes() not in pck:
+            raise SystemExit(f"Missing {family} license in the Web pack")
+
+
 def build(dest, special_orders=False, fresh=False):
     if dest.is_relative_to(Path.cwd()) or (dest.exists() and any(dest.iterdir())):
         raise SystemExit("Use a new empty directory outside this Godot project.")
@@ -80,8 +94,7 @@ def build(dest, special_orders=False, fresh=False):
     if not required.issubset(sizes) or not all(p.is_file() and p.name.startswith("index.") and p.stat().st_size for p in paths):
         raise SystemExit("Incomplete Web output")
     pck = (web/"index.pck").read_bytes()
-    if Path("text/fonts/Outfit-OFL.txt").read_bytes() not in pck:
-        raise SystemExit("Missing Outfit license in the Web pack")
+    verify_fonts(pck)
     for prefix in ("tests/", "docs/", "reports/", "tools/", "addons/"):
         if "res://"+prefix in export or ("res://"+prefix).encode() in pck:
             raise SystemExit("Development data leaked into release: "+prefix)
