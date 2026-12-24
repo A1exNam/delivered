@@ -44,6 +44,7 @@ func paper(x:float,y:float,w:float,h:float,skin:="receipt",opacity:=1.0,amount:=
 func text_at(value:String,x:float,y:float,w:float,fs:=27,light:=false,heavy:=false,left:=false,face:Font=null)->Label:
 	words(value,x,y,w,fs,light)
 	var l:=labels[written-1]
+	l.visible_characters=-1
 	l.modulate=Color.WHITE
 	l.pivot_offset=Vector2.ZERO
 	l.scale=Vector2.ONE

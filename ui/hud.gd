@@ -2,10 +2,16 @@ class_name DeliveryHUD
 extends Paper
 
 const ROAD_FONT:=preload("res://text/fonts/LilitaOne-Regular.ttf")
-var clock:=0.0
-const BUTTON_DELAY:=.21
-const BUTTON_TIME:=.24
+# Seconds from the committed landing, shared by every result and input method.
+const VERDICT_AT:=.45
+const NOTE_AT:=.65
+const FIRST_ROW_AT:=.85
+const ROW_GAP:=.25
+const RATING_AT:=FIRST_ROW_AT+3*ROW_GAP
+const BUTTON_DELAY:=1.95
+const BUTTON_TIME:=.18
 const RESULT_TIME:=BUTTON_DELAY+BUTTON_TIME
+var clock:=0.0
 var result_age:=0.0
 var release:=false
 var duo:=false
@@ -181,22 +187,38 @@ func brake_advice()->String:
 	return English.SLIGHTLY_EARLIER if n-band[1]<=7 else English.EARLIER
 
 func result_strip()->void:
+	if result_age<VERDICT_AT:return
 	var r:=flow.result
 	var won:=flow.goal_met()
 	var series:=flow.mode=="series"
+	result_title(r,won)
+	if result_age<NOTE_AT:return
 	var review:=English.comment(r)
-	var t:=result_age
+	result_feedback(r,won,series,review[0])
+	if result_age<FIRST_ROW_AT:return
+	result_rows(r,won)
+	if result_age<RATING_AT:return
+	result_rating(r,review[1])
+	if result_age>=BUTTON_DELAY:result_buttons(r,won,series)
+
+func result_title(r:Dictionary,won:bool)->void:
+	var elapsed:=result_age-VERDICT_AT
 	var card:=cursor()
 	paper(313,199,566,344)
 	var verdict:=English.DELIVERED if won else English.MISSED
 	if flow.on_tour() or flow.special_order():verdict=English.TOUR_MISSES.get(r.reason,verdict)
 	if r.reason=="no_bounce":verdict=English.NO_BOUNCE
 	if r.stars==3:verdict="Perfect!"
+	var title:=cursor()
 	text_at(verdict,172,72,234,45,false,true,true).add_theme_color_override("font_color",Color("007e79") if won else Color("ce3245"))
-	text_at(English.rating(r),380,71,170,22)
-	paper(521,72,98,55,"panel")
-	text_at("%d/5"%review[1],521,71,86,34,false,true)
-	var note:String="“"+review[0]+"”"
+	if elapsed<.24:
+		var zoom:=lerpf(.90,1,smoothstep(0,.20,elapsed))
+		if won:zoom=.75+.33*smoothstep(0,.13,elapsed)-.08*smoothstep(.13,.24,elapsed)
+		reveal(title,0,1,zoom,Vector2(172,72))
+		reveal(card,0,smoothstep(0,.13,elapsed))
+
+func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
+	var note:="“"+comment+"”"
 	if r.get("reward",false) and r.get("new_paint",false):note="New van paint and driver in Garage!"
 	elif r.get("reward",false):note="New driver in Garage!"
 	elif r.get("new_paint",false):note="New van paint in Garage!"
@@ -208,34 +230,50 @@ func result_strip()->void:
 	elif flow.special_order() and r.id=="07" and r.stars==3:note=English.CUP_SAVED
 	elif flow.level.cargo.id=="CF":note=English.fact(r,true)
 	elif series:note=English.TRY_COUNT%flow.series.shots[flow.series.player].size()
-	var feedback:=cursor()
-	text_at(note,313,121,512,26,false,not won,true)
-	if t<.14:reveal(feedback,0,smoothstep(.035,.14,t))
+	var feedback:=text_at(note,313,121,512,26,false,not won,true)
+	# Size the whole sentence once. Only the launch hint is typed.
+	if not won and not series and result_age<FIRST_ROW_AT:
+		feedback.visible_characters=ceili(note.length()*inverse_lerp(NOTE_AT,FIRST_ROW_AT,result_age))
+	else:
+		feedback.modulate.a=smoothstep(NOTE_AT,NOTE_AT+.14,result_age)
+
+func result_rows(r:Dictionary,won:bool)->void:
+	var elapsed:=result_age-FIRST_ROW_AT
+	var rows:=mini(3,1+floori(elapsed/ROW_GAP))
+	var panel:=cursor()
 	paper(313,256,536,203,"panel")
 	var steps:=TourGoals.progress(r) if flow.on_tour() and not won else []
-	var heading_text:=English.STAMP_COUNT%r.stars
-	if steps:heading_text=English.TOUR_PROGRESS[r.id]%steps.count(true)
+	var heading_text:=English.STAMP_COUNT%mini(r.stars,rows)
+	if steps:heading_text=English.TOUR_PROGRESS[r.id]%steps.slice(0,rows).count(true)
 	text_at(heading_text,313,181,492,23,false,true,true)
+	if elapsed<.12:reveal(panel,0,smoothstep(0,.12,elapsed))
 	var details:=stamp_details()
 	var titles:Array=details[0]
 	var goals:Array=details[1]
-	for j in 3:
+	for j in rows:
 		var y:=227+50*j
 		var row:=cursor()
-		var local_time:=t-.075-.052*j
-		var row_opacity:=smoothstep(0,.098,local_time)
+		var local_time:=elapsed-ROW_GAP*j
+		var row_opacity:=smoothstep(0,.14,local_time)
 		var earned:bool=steps[j] if steps else r.stars>j
-		var pulse:=sin(clampf(local_time/.19,0,1)*PI) if earned else 0.0
-		var size:=37.0*(.76+.24*row_opacity)+10*pulse*pulse
-		if steps:
-			pic("ui/heart_plate",86,y,size,size).modulate=Color.WHITE if steps[j] else Color("ffd8cd")
-			pic("ui/check" if steps[j] else "ui/close",86,y,size*.73,size*.73)
+		var pulse:=sin(clampf(local_time/.23,0,1)*PI) if earned else 0.0
+		var size:=37.0*(.80+.20*row_opacity)+8*pulse*pulse
+		if steps or not earned:
+			pic("ui/heart_plate",86,y,size,size).modulate=Color.WHITE if earned else Color("ffd8cd")
+			pic("ui/check" if earned else "ui/close",86,y,size*.73,size*.73)
 		else:stamp(r,j,86,y,size)
 		text_at(titles[j],178,y,120,21,false,true,true)
 		text_at(goals[j],400,y,324,21,false,false,true)
 		if row_opacity<1:reveal(row,-9*(1-row_opacity),row_opacity)
-	if t<.18:
-		reveal(card,-28*pow(1-t/.18,3),smoothstep(0,.10,t))
+
+func result_rating(r:Dictionary,score:int)->void:
+	var rating:=cursor()
+	text_at(English.rating(r),380,71,170,22)
+	paper(521,72,98,55,"panel")
+	text_at("%d/5"%score,521,71,86,34,false,true)
+	reveal(rating,0,smoothstep(RATING_AT,RATING_AT+.12,result_age))
+
+func result_buttons(r:Dictionary,won:bool,series:bool)->void:
 	var controls:=cursor()
 	if series:
 		var pass_turn:bool=flow.series.shots[flow.series.player].size()==3
@@ -248,12 +286,12 @@ func result_strip()->void:
 		var primary:String=English.COPY.back if won else English.COPY.retry
 		if r.ending!="":primary=English.COPY.summary
 		btn("primary",201,632,342,88,true,primary,"",33)
-	if t<RESULT_TIME:
-		var progress:=clampf((t-BUTTON_DELAY)/BUTTON_TIME,0,1)
+	if result_age<RESULT_TIME:
+		var progress:=(result_age-BUTTON_DELAY)/BUTTON_TIME
 		var remaining:=pow(1-progress,3)
 		var spring:=sin(PI*progress)
-		var zoom:=1-.14*remaining+(.052 if won else .029)*spring*spring
-		reveal(controls,-12*remaining,smoothstep(0,.56,progress),zoom,Vector2(313 if series else 201,632))
+		var zoom:=1-.10*remaining+(.046 if won else .028)*spring*spring
+		reveal(controls,0,smoothstep(0,.55,progress),zoom,Vector2(313 if series else 201,632))
 
 func next_button(item:LevelSpec)->void:
 	# Align both lines to the thumbnail, including for short stop names.

@@ -111,6 +111,13 @@ func check_partial_deliveries(g:GameFlow)->void:
 			push_error("Missing or incorrect partial result on "+str(item))
 			issue+=1
 
+func result_frame(t:float)->void:
+	app.age=t
+	app.refresh()
+	if t<DeliveryHUD.RESULT_TIME and (app.input.items.size()!=1 or app.input.hit(Vector2(201,632))!=""):
+		push_error("Hidden result control at "+str(t))
+		issue+=1
+
 func check_result_motion(g:GameFlow)->void:
 	var hud:DeliveryHUD=app.hud
 	for won in [true,false]:
@@ -121,26 +128,50 @@ func check_result_motion(g:GameFlow)->void:
 		for j in 362:
 			if g.phase=="RESULT":break
 			g.advance(false)
-		app.refresh()
-		var card:=hud.patches[1]
-		var button:=hud.patches[4]
 		var target:=Rect2(30,578,342,108) if won else Rect2(30,588,342,88)
-		if g.goal_met()!=won or card.modulate.a>.001 or button.modulate.a>.001 or app.input.hit(target.get_center())!="":
-			push_error("Result flashed or invisible action was live")
+		app.refresh()
+		result_frame(.44)
+		if g.goal_met()!=won or hud.used!=1 or hud.written!=0:
+			push_error("Receipt obscured the landing")
 			issue+=1
-		for t in [.12,.22,.33,.60]:
-			# The last step jumps past the deadline to catch a missed final draw.
-			app.age=t
-			app.refresh()
-			if card.modulate.a<.99 or (t<DeliveryHUD.RESULT_TIME and app.input.items.size()!=1):
-				push_error("Unstable receipt or early button target")
+		result_frame(.50)
+		var card:=hud.patches[1]
+		if hud.written!=1 or card.modulate.a<=0 or card.modulate.a>=1 or hud.labels[0].scale.x>=1:
+			push_error("Verdict fade or initial size")
+			issue+=1
+		result_frame(.58)
+		if (hud.labels[0].scale.x>1)!=won or hud.written!=1:
+			push_error("Only a successful verdict should overshoot")
+			issue+=1
+		result_frame(.74)
+		var note:=hud.labels[1]
+		if hud.written!=2 or (not won and (note.visible_characters<=0 or note.visible_characters>=note.text.length())):
+			push_error("Feedback did not follow the verdict")
+			issue+=1
+		for j in 3:
+			result_frame(.97+.25*j)
+			var heading:=English.STAMP_COUNT%mini(g.result.stars,j+1)
+			if hud.written!=5+2*j or hud.labels[2].text!=heading or note.visible_characters!=-1:
+				push_error("Unexpected stamp sequence at row "+str(j))
 				issue+=1
-			if t==.12 and (hud.labels[5].modulate.a<=0 or hud.labels[7].modulate.a!=0 or button.modulate.a!=0):
-				push_error("Stamp order or button delay")
+			if card.get_rect()!=Rect2(30,27,566,344) or card.modulate.a<.999 or hud.labels[0].scale!=Vector2.ONE:
+				push_error("Receipt layout moved during the reveal")
 				issue+=1
-			if t==.33 and (button.scale.x<=1 or button.scale.x>1.06 or button.modulate.a<.95):
-				push_error("Button spring")
-				issue+=1
+		result_frame(1.59)
+		if hud.written!=9 or hud.used!=3:
+			push_error("Rating revealed before the third row settled")
+			issue+=1
+		result_frame(1.94)
+		if hud.written!=11 or hud.used!=4 or hud.labels[9].text!=English.rating(g.result) or hud.labels[10].text!="%d/5"%English.comment(g.result)[1]:
+			push_error("Wrong rating or early button")
+			issue+=1
+		result_frame(2.05)
+		var button:=hud.patches[4]
+		if button.scale.x<=1 or button.scale.x>1.06 or button.modulate.a<.95:
+			push_error("Button spring")
+			issue+=1
+		# Jump past the deadline to catch a missed final draw.
+		result_frame(2.60)
 		if button.scale!=Vector2.ONE or button.get_rect()!=target or button.modulate.a<.999 or app.input.hit(target.get_center())!="primary":
 			push_error("Button failed to settle")
 			issue+=1

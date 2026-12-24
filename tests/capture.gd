@@ -62,7 +62,7 @@ func next_case()->void:
 			if item.size()>3 and g.result.hash!=item[3]:
 				ok=false
 				print("DIFF ",frame," ",g.result.hash," vs ",item[3]," ",g.result.stars," ",g.result.photos)
-	app.age=.8
+	app.age=DeliveryHUD.RESULT_TIME if g.phase=="RESULT" else .8
 	app.clock=1.5
 	app.dirty=true
 	app.refresh()
