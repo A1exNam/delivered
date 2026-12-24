@@ -3,6 +3,7 @@ import os, sys, json, shutil, time, statistics, threading, functools, http.serve
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageStat
+from route_test import wait_for_receipt
 web=Path(sys.argv[1]).resolve()
 dest=Path(sys.argv[2]).resolve()
 dest.mkdir(parents=True,exist_ok=True)
@@ -98,7 +99,8 @@ with sync_playwright() as pw:
         frame.evaluate('bench.length=0')
         tap(400,295,2500)
         frames('drive_%d'%dpr)
-        tap(555,315,3750)
+        tap(555,315,3000)
+        wait_for_receipt(page)
         frames('landing_%d'%dpr)
         snap('result_%d'%dpr)
         results["after_peak_%d"%dpr]=frame.evaluate("peak")
@@ -159,3 +161,7 @@ assert results['before'][1:]==results['after'][1:]
 assert results['before'][0]==[] and results['after'][0]==['delivered.coast.v1']
 assert not external and not errors and all(s==200 for n,s,t in records)
 assert any(n.endswith('.wasm') and t=='application/wasm' for n,s,t in records)
+for dpr in [1,2]:
+    assert results["before_peak_%d"%dpr]==0
+    assert results["after_peak_%d"%dpr]>0
+    assert any(state=="running" for state,rate in results["audio_%d"%dpr])
