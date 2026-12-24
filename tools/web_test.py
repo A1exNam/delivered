@@ -105,7 +105,7 @@ with sync_playwright() as pw:
         results['audio_%d'%dpr]=frame.evaluate('audioStates.map(x=>[x.state,x.sampleRate])')
         if dpr==1:
             tap(1199,57)
-            tap(447,401)
+            tap(640,500)
             tap(475,580)
             snap('garage')
             frame.evaluate('bench.length=0')
@@ -147,7 +147,7 @@ with sync_playwright() as pw:
             frame.locator('#canvas').focus()
             snap('refocused')
             results['scroll']=frame.evaluate('[scrollX,scrollY]')
-            tap(448,193)
+            tap(640,200)
             snap('resume')
         page.close()
     b.close()

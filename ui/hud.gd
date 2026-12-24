@@ -235,15 +235,15 @@ func next_button(item:LevelSpec)->void:
 	pic("ui/arrow_right",336,632,35,35,0,1,12)
 
 func pause_menu()->void:
-	heading(English.PAUSED,"#"+flow.session.number(flow.level.id)+"   ·   "+flow.level.title+"   /   "+flow.level.cargo.title)
-	var choices:=["resume","restart","hint","settings","routes","garage"]
-	if flow.mode=="series":choices=["resume","series_restart","settings","stop"]
-	elif not flow.can_request_hint():
-		choices[2]=""
+	# Resume also serves as Back. Keyboard focus follows the visible column.
+	heading(English.PAUSED,"#"+flow.session.number(flow.level.id)+"   ·   "+flow.level.title+"   /   "+flow.level.cargo.title,false)
+	var choices:=["resume","restart","settings","routes","garage"]
+	if flow.mode=="series":
+		choices=["resume","series_restart","settings","stop"]
+	elif flow.can_request_hint():choices.insert(2,"hint")
+	var spacing:=90 if choices.size()==6 else 100
 	for i in choices.size():
-		if choices[i]=="":continue
-		var x:=640 if i==3 and choices[2]=="" else 447+(i%2)*386
-		btn(choices[i],x,199+floori(i/2.0)*101,366,83,i==0)
+		btn(choices[i],640,200+i*spacing,436,78,i==0)
 
 func settings()->void:
 	heading(English.COPY.settings,storage_note())

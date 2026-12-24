@@ -42,7 +42,7 @@ with sync_playwright() as p:
             click(625,278,delay)
             click(625,278,6300)
             click(1199,57)
-            click(447,401)
+            click(640,500)
         click(475,580,1400)
         key()
         click(782,580)

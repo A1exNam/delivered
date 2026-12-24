@@ -83,9 +83,9 @@ func btn(action:String,x:float,y:float,w:float,h:=78.0,primary:=false,caption:="
 		var offset:=25 if icon!="" else 0
 		text_at(title,x+offset,y-1,w-22-2*offset,fs+2,primary,true)
 
-func heading(title:String,subtitle:="")->void:
+func heading(title:String,subtitle:="",show_back:=true)->void:
 	paper(640,360,1380,820,"panel")
-	btn("back",72,68,82,80,false,"","back")
+	if show_back:btn("back",72,68,82,80,false,"","back")
 	text_at(title,640,58,900,48,false,true)
 	if subtitle!="":text_at(subtitle,640,115,1160,25)
 
