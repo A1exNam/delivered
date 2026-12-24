@@ -95,9 +95,12 @@ func _physics_process(_dt:float)->void:
 		else:dispatch("back")
 	elif action!="":
 		dispatch(action)
+	elif field and hud.revealing_result():
+		# Consume just this press. The held latch stays set until release.
+		# Leave the street celebration and the committed result untouched.
+		hud.result_age=DeliveryHUD.RESULT_TIME
 	else:
 		if game.phase=="DRIVE":audio.engine(game.tick)
-		if game.phase=="RESULT" and game.goal_met() and not input.key_mode:field=false
 		if game.on_tour() and game.phase=="DRIVE":
 			drive_tour(field)
 		else:
@@ -252,9 +255,9 @@ func refresh()->void:
 				for pose in poses:pose[1]+=offset
 			if g.phase!="RESULT":tail=g.trace
 		world.paint(g.level,n,time,poses,info,clock,g.road_mark(),tail,release_tick)
-	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or (g.phase=="FLIGHT" and g.impulse!=0 and g.sim.step_count<65) or (g.phase=="RESULT" and hud.result_age<DeliveryHUD.RESULT_TIME):
+	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or (g.phase=="FLIGHT" and g.impulse!=0 and g.sim.step_count<65) or hud.revealing_result():
 		hud.clock=clock
-		hud.result_age=age
+		if g.phase=="RESULT":hud.result_age=maxf(hud.result_age,age)
 		hud.render()
 		last_capture=input.capture
 		last_hover=input.hover

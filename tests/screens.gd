@@ -8,6 +8,8 @@ func _init()->void:
 	call_deferred("test")
 
 func render()->void:
+	# Layout sweeps inspect the complete receipt. Motion is sampled separately.
+	app.hud.result_age=DeliveryHUD.RESULT_TIME
 	app.hud.render()
 	screen_count+=1
 	var g:GameFlow=app.game
@@ -122,17 +124,16 @@ func check_result_motion(g:GameFlow)->void:
 		app.refresh()
 		var card:=hud.patches[1]
 		var button:=hud.patches[4]
-		var target:Rect2=app.input.items[1][1]
-		if g.goal_met()!=won or card.modulate.a>.001 or button.modulate.a>.001 or app.input.hit(target.get_center())!="primary":
-			push_error("Result flashed or action unavailable")
+		var target:=Rect2(30,578,342,108) if won else Rect2(30,588,342,88)
+		if g.goal_met()!=won or card.modulate.a>.001 or button.modulate.a>.001 or app.input.hit(target.get_center())!="":
+			push_error("Result flashed or invisible action was live")
 			issue+=1
-		var clock_scale:=1.0 if won else 1.4
 		for t in [.12,.22,.33,.60]:
 			# The last step jumps past the deadline to catch a missed final draw.
-			app.age=t/clock_scale
+			app.age=t
 			app.refresh()
-			if card.modulate.a<.99 or app.input.items[1][1]!=target:
-				push_error("Unstable receipt or moving button target")
+			if card.modulate.a<.99 or (t<DeliveryHUD.RESULT_TIME and app.input.items.size()!=1):
+				push_error("Unstable receipt or early button target")
 				issue+=1
 			if t==.12 and (hud.labels[5].modulate.a<=0 or hud.labels[7].modulate.a!=0 or button.modulate.a!=0):
 				push_error("Stamp order or button delay")
@@ -140,7 +141,7 @@ func check_result_motion(g:GameFlow)->void:
 			if t==.33 and (button.scale.x<=1 or button.scale.x>1.06 or button.modulate.a<.95):
 				push_error("Button spring")
 				issue+=1
-		if button.scale!=Vector2.ONE or button.get_rect()!=target or button.modulate.a<.999:
+		if button.scale!=Vector2.ONE or button.get_rect()!=target or button.modulate.a<.999 or app.input.hit(target.get_center())!="primary":
 			push_error("Button failed to settle")
 			issue+=1
 		g.pause()

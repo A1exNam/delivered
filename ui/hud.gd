@@ -16,6 +16,15 @@ var confirm_action:=""
 func storage_note()->String:
 	return "Saved on this device" if flow.session.persistent else "This session only"
 
+func revealing_result()->bool:
+	return flow.phase=="RESULT" and result_age<RESULT_TIME
+
+# While the receipt is opening, a press belongs to the field. Only Pause
+# can take focus or capture a pointer before the final button has settled.
+func area(action:String,x:float,y:float,w:float,h:float)->void:
+	if action=="pause" or not revealing_result():
+		super.area(action,x,y,w,h)
+
 func render()->void:
 	reset_page()
 	paint_job=flow.session.paint_job
@@ -176,7 +185,7 @@ func result_strip()->void:
 	var won:=flow.goal_met()
 	var series:=flow.mode=="series"
 	var review:=English.comment(r)
-	var t:=result_age if won else result_age*1.4
+	var t:=result_age
 	var card:=cursor()
 	paper(313,199,566,344)
 	var verdict:=English.DELIVERED if won else English.MISSED
@@ -239,9 +248,7 @@ func result_strip()->void:
 		var primary:String=English.COPY.back if won else English.COPY.retry
 		if r.ending!="":primary=English.COPY.summary
 		btn("primary",201,632,342,88,true,primary,"",33)
-	# Keep the verdict still while the action settles. Rapid retries,
-	# keyboard focus and presses are live even on the first frame.
-	if t<RESULT_TIME and active not in ["primary","stop"] and focus not in ["primary","stop"]:
+	if t<RESULT_TIME:
 		var progress:=clampf((t-BUTTON_DELAY)/BUTTON_TIME,0,1)
 		var remaining:=pow(1-progress,3)
 		var spring:=sin(PI*progress)
