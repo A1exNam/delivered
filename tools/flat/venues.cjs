@@ -16,11 +16,20 @@ function poolRoom(sunset){
         for(const x of [25,124,223])at(x,0,1,()=>{
             path("0 112V66A41 41 0 0 1 82 66V112Z",milk)
             path("7 104V66A34 34 0 0 1 75 66V104Z","ffbd8b")
-            dot(49,69,15,"ffea94")
-            path("7 71Q18 69 37 78Q59 88 75 69V104H7Z","f38372")
+            if(x===25){
+                dot(49,63,15,"ffea94")
+                path("7 64Q23 68 35 78T75 80V97H7Z","f38372")
+            }else if(x===124){
+                path("7 80Q24 70 42 79T75 74V98H7Z","f38372")
+                path("31 80L48 52V80Z M51 62L61 80H51Z",milk)
+                path("25 82H66L59 90H31Z",cherry)
+            }else{
+                path("7 74Q27 64 43 72T75 54V98H7Z","f38372")
+                line("20 51q5 -6 11 0q5 -6 11 0",milk,3)
+            }
             rect(7,84,68,20,pool)
-            rect(18,88,23,3,sky,1.5)
-            rect(40,95,25,3,sky,1.5)
+            rect(x===25?38:14,88,23,3,x===25?"ffe5a0":sky,1.5)
+            rect(x===25?18:40,95,25,3,sky,1.5)
         })
         line("0 9Q167 61 334 9",deep,3)
         many(11,i=>at(17+i*30,34-(i-5)**2*.81,1,()=>{
@@ -45,19 +54,21 @@ function poolRoom(sunset){
     }
 }
 function buoyFront(){
-    path("3 16C3 38 135 38 135 16V23C135 45 3 45 3 23Z",cherry)
-    path("2 15C2 38 136 38 136 15L124 14C124 24 14 24 14 14Z",tomato)
-    path("15 24Q22 26 36 28L44 20L30 18Z M123 24Q116 26 102 28L94 20L108 18Z",milk)
-    path("15 24V31L36 35V28 M123 24V31L102 35V28","f5c5a5")
-    line("48 24Q64 26 79 25","ffad7b",3)
+    // The front seam is drawn again over the duck after it lands.
+    path("2 15C2 34 136 34 136 15V22C136 41 2 41 2 22Z",cherry)
+    path("2 15C2 34 136 34 136 15H123C123 23 15 23 15 15Z","fa5038")
+    path("13 23Q21 26 35 27L46 20Q32 19 25 18Z M125 23Q117 26 103 27L92 20Q106 19 113 18Z",milk)
+    path("13 23V30Q21 33 35 34V27Z M125 23V30Q117 33 103 34V27Z","ffb897")
+    line("48 24Q64 26 79 25","ffa069",2.5)
 }
 function board(){
-    rect(0,0,115,16,deep,7)
-    rect(0,0,115,10,milk,5)
-    rect(0,0,115,5,gold,2)
-    rect(10,9,76,6,sea,2)
-    for(const x of [9,20,31])path(x+" 0h6l-3 8h-6Z",orange)
-    rect(94,8,14,4,sea,2)
+    rect(0,0,115,17,deep,7)
+    rect(1,1,113,12,"1db6b3",5)
+    rect(0,0,115,9,milk,4)
+    rect(0,0,115,5,sun,2)
+    for(const x of [9,21,33])path(x+" 0h7l-4 9h-7Z",orange)
+    rect(48,9,46,3,mint,1.5)
+    rect(98,9,9,3,mint,1.5)
 }
 function ladder(){
     oval(54,181,53,6,deep)
