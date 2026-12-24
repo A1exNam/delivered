@@ -31,6 +31,7 @@ var decor:={}
 var age:=0.0
 var kick:=Vector2.ZERO
 var celebrating:=false
+var faces:Array[Vector2]=[]
 var facts:={}
 var state:={}
 var time:=0.0
@@ -49,6 +50,7 @@ func flight_offset(seconds:float)->float:
 func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,guide:=Vector2.ZERO,tail:=[],release_tick:=-1) -> void:
 	begin()
 	s=spec
+	faces.clear()
 	elapsed=flight
 	var scene_tick:=tick
 	if release_tick>=0 and release_tick!=tick:
@@ -407,6 +409,7 @@ func people(who:String,seat:float,expression:String,bottom:float,mirror:=false)-
 		if expression=="joy" and celebrating:
 			lean+=4*sin(age*14)*maxf(0,1-age*1.25)
 	var anchor:=gate+clampf(seat+lean,window_left+width*.5,WINDOW_RIGHT-width*.5)
+	if celebrating:faces.append(Vector2(anchor,bottom-height*.65))
 	pic("people/"+who+"/"+expression,anchor,bottom-height*.5+1,-width if mirror else width,height)
 	if not state.get("reply","").is_empty() and (who=="neighbor" or s.rooms.size()==1):
 		pic("room/phone",anchor-height*.17,bottom-height*.55,height*.13,height*.19,-14)
@@ -678,14 +681,15 @@ func fixture(f:Array)->void:
 		"canopy":pic("mech/awning",x+w/2,y+10,w,19)
 		_:pic("mech/lip",x+w/2,y,w,12)
 
-const STREAMERS:=["ff384e","ffca15","36f6e1","fffbed","fd7aa9","76f77d"]
+const STREAMERS:=["ff2858","ffde21","18f6d8","fffdf3","9462ff","85f642","ff812d"]
+const CONFETTI_DURATION:=1.85
 
 func finish_effects()->void:
 	var dt_kick:=elapsed-AirMail.FIRE/120.0
 	if kick!=Vector2.ZERO and dt_kick>=0 and dt_kick<.4:
 		var size:=114+dt_kick*462
 		pic("coast/burst",kick.x,kick.y,size,size,-dt_kick*75,1-dt_kick*2.5)
-	if celebrating and age<1.25:
+	if celebrating and age<CONFETTI_DURATION:
 		celebrate()
 	for ev in state.get("events",[]):
 		var dt:float=elapsed-ev[0]
@@ -707,18 +711,47 @@ func finish_effects()->void:
 
 func celebrate()->void:
 	var n:=int(state.stars)
-	var alpha:=clampf((1.25-age)*2.9,0,1)
-	for j in 12+n*11:
-		var side:=1 if j%2 else -1
-		var vx:=side*(16+posmod(37*j,278))
-		var vy:=-196-posmod(j*97,307)
-		var x:=gate+100.0+side*81+vx*age
-		var y:=s.floor_y-16+vy*age+446*age*age
-		var shape:=pic("fx/confetti",x,y,6+6*absf(cos(age*16+j)),17,j*17+side*age*368)
-		shape.modulate=Color(STREAMERS[j%STREAMERS.size()],alpha)
-	if n==3:
-		for i in 6:
-			var a:=float(i)*TAU/6
-			var d:=54+58*sqrt(age)
-			var r:=27+sin(i+age*18)*9
-			pic("fx/glint",gate+108+cos(a)*d,s.floor_y-68+sin(a)*d,r,r,age*134,alpha)
+	var center:=clampf(s.target(physical),window_center-60,window_center+60)
+	var top:=s.floor_y-16.0
+	# Two fans frame the delivery. Keep most pieces clear of the receipt
+	# on the left and shorten the arc above higher windows.
+	var screen_x:=center+position.x
+	var reach_left:=clampf(screen_x-623,210,432)
+	var reach_right:=clampf(1276-screen_x,168,360)
+	var headroom:=clampf(top-12,130,320)
+	for j in 40+16*n:
+		var side:=1.0 if j%2 else -1.0
+		var reach:=reach_right if side>0 else reach_left
+		# A short second spray follows the initial pop. All motion is a
+		# function of time so pausing and replaying keep the same pattern.
+		var t:=age-(0.0 if j%3 else .10+.012*(j%7))
+		if t<0:continue
+		# Use different strides along each axis so a burst fills the sky
+		# instead of sending several strips along the same arc.
+		var spread:=posmod(j*29,89)/88.0
+		var lift:=posmod(j*37,91)/90.0
+		var height:=headroom*(.24+.76*lift)
+		var peak:=.32+.0026*posmod(j*29,93)
+		var drift:=1.0-exp(-3.6*t)
+		var start:=window_width*.39+posmod(j*7,29)
+		var radius:=lerpf(start,lerpf(148.0-143.0*lift,reach,spread),drift)
+		var x:=center+side*radius+drift*16*sin(7*t+j)
+		var rise:=minf(t/peak,1.0)
+		var y:=top-height*rise*(2.0-rise)
+		var fall:=maxf(0,t-peak)
+		y+=(283.0+posmod(j*17,173))*fall*fall
+		var alpha:=1.0-smoothstep(1.13+.035*(j%8),CONFETTI_DURATION,age)
+		# Let the residents' reactions show through the falling paper.
+		for face in faces:
+			alpha=minf(alpha,smoothstep(30,58,Vector2(x,y).distance_to(face)))
+		var roll:=absf(cos(j*1.7+t*(6+j%6)))
+		var w:=6.0+(8+j%6)*roll
+		var h:=16.0+posmod(j*7,16)
+		var piece:=pic("fx/confetti",x,y,w,h,137*j+side*t*(185+posmod(j*31,296)))
+		piece.modulate=Color(STREAMERS[posmod(j*31,89)%STREAMERS.size()],alpha)
+	if n==3 and age<1.0:
+		for i in 8:
+			var a:=float(i)*TAU/8
+			var d:=58+108*sqrt(age)
+			var r:=38+sin(i+age*18)*13
+			pic("fx/glint",center+cos(a)*d,top-52+sin(a)*d*.74,r,r,age*134,1-smoothstep(.48,1,age))

@@ -282,6 +282,39 @@ func check_music_shop(view:WorldView)->void:
 		push_error("Piano did not reach all three notes")
 		failures+=1
 
+func check_celebration(view:WorldView)->void:
+	var paper:=ArtLayer.texture_for("fx/confetti")
+	for sample in [["01",150],["05",132],["27",96],["42",136],["01",100]]:
+		var spec:LevelSpec=Book.LEVELS[sample[0]]
+		var result:=ShotSim.simulate(spec.id,sample[1])
+		view.celebrating=result.stars>0
+		for seconds in [0.0,.48,1.30,1.9]:
+			view.age=seconds
+			view.paint(spec,result.n,result.time,result.parts,result,seconds)
+			var count:=0
+			var visible_pieces:=0
+			var large:=0
+			for i in view.next:
+				var item:=view.sprites[i]
+				if item.texture!=paper:continue
+				count+=1
+				if item.modulate.a<.5 or not Rect2(0,0,1280,720).has_point(item.global_position):continue
+				visible_pieces+=1
+				if item.scale.y*paper.get_height()>=21:large+=1
+				for face in view.faces:
+					if item.position.distance_to(face)<30:
+						push_error("Confetti hiding a face "+spec.id)
+						failures+=1
+			if not view.celebrating or seconds>=1.9:
+				if count!=0:
+					push_error("Confetti after a miss or timeout "+spec.id)
+					failures+=1
+			elif visible_pieces==0 or (seconds==.48 and (visible_pieces<40 or large<24)):
+				push_error("Missing or too small confetti burst "+spec.id+" "+str(seconds))
+				failures+=1
+	view.celebrating=false
+	view.age=0
+
 func check_atlas(view:WorldView)->void:
 	for key in PierArt.TEXTURES:
 		var piece:AtlasTexture=ArtLayer.texture_for(key)
@@ -517,6 +550,7 @@ func test()->void:
 	var view:=WorldView.new()
 	root.add_child(view)
 	check_atlas(view)
+	check_celebration(view)
 	check_fleet(view)
 	check_brake_marks(view)
 	check_landing_spots(view)
