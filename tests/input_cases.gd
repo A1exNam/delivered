@@ -100,6 +100,9 @@ func receipt_shot(id:String,tick:int)->void:
 	g.advance(true)
 	frame(390)
 	expect(g.phase=="RESULT" and not app.audio.receipt.is_empty(),"Result audio scheduled")
+	var last_voice:int=2+posmod(app.audio.next-3,8)
+	var celebrated:bool=app.audio.voices[last_voice].stream==AudioDirector.Clips.SOUNDS.receipt_confetti
+	expect(celebrated==g.goal_met(),"Celebrate on the winning frame only")
 
 func sound_frame(at:float,clip:="")->void:
 	var director:AudioDirector=app.audio

@@ -90,6 +90,9 @@ func contact(ev:Array)->void:
 
 func finish(flow:GameFlow)->void:
 	voices[1].stop()
+	# Confetti starts at the landing, before the receipt fades in. Keep
+	# this separate from the staggered cues even on a long first frame.
+	if flow.goal_met():effect("receipt_confetti",1.0,-6)
 	receipt=ReceiptCue.sequence(flow)
 
 func advance_receipt(elapsed:float)->void:

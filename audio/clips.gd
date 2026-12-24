@@ -31,6 +31,7 @@ const SOUNDS := {
 	"rare": preload("res://audio/rare.wav"),
 	"ui_confirm": preload("res://audio/ui_confirm.wav"),
 	"ui_back": preload("res://audio/ui_back.wav"),
+	"receipt_confetti": preload("res://audio/receipt/confetti.wav"),
 	"receipt_paper": preload("res://audio/receipt/paper.wav"),
 	"receipt_stamp": preload("res://audio/receipt/stamp.wav"),
 	"receipt_keys": preload("res://audio/receipt/keys.wav"),

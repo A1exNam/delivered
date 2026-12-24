@@ -180,6 +180,10 @@ func check_result_motion(g:GameFlow)->void:
 		var final_at:=3.50+.15*(score-1)
 		result_frame(final_at+.14)
 		var peak:=hud.labels[10].scale.x
+		var gold:=hud.patches[3].modulate.b<.75 and hud.labels[10].get_theme_color("font_color")==Color("903000")
+		if gold!=(score==5):
+			push_error("Perfect score highlight missing or leaked into another rating")
+			issue+=1
 		if peak<1.4 or (peak>1.55)!=(score==5) or hud.labels[9].scale!=Vector2.ONE or hud.patches[3].scale!=Vector2.ONE:
 			push_error("Only the number should spring, with the largest peak at 5/5")
 			issue+=1

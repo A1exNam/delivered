@@ -293,7 +293,7 @@ static func point_scale(elapsed:float,points:int,score:int)->float:
 func result_rating(r:Dictionary,score:int)->void:
 	var rating:=cursor()
 	text_at(English.rating(r),380,71,170,22)
-	paper(521,72,98,55,"panel")
+	var badge:=paper(521,72,98,55,"panel")
 	var elapsed:=result_age-FIRST_POINT_AT
 	if elapsed<0:
 		reveal(rating,0,smoothstep(RATING_AT,FIRST_POINT_AT,result_age))
@@ -302,8 +302,15 @@ func result_rating(r:Dictionary,score:int)->void:
 	# lands on the actual rating without replaying intermediate points.
 	var points:=mini(score,1+floori(elapsed/POINT_TIME))
 	var value:=cursor()
-	text_at("%d/5"%points,521,71,86,34,false,true).oversampling_with_scale=OVERSAMPLING_WITH_SCALE_ENABLED
+	var digits:=text_at("%d/5"%points,521,71,86,34,false,true)
+	digits.oversampling_with_scale=OVERSAMPLING_WITH_SCALE_ENABLED
 	var since_point:=elapsed-(points-1)*POINT_TIME
+	if points==5:
+		# A flash at the peak leaves a permanent gold badge. Neither
+		# the adjacent caption nor the lower scores change colour.
+		var flash:=sin(PI*clampf(since_point/.30,0,1))
+		badge.modulate=Color(1.15,.88,.29).lerp(Color(1.15,1.04,.62),flash)
+		digits.add_theme_color_override("font_color",Color("903000"))
 	var zoom:=point_scale(since_point,points,score)
 	if zoom!=1.0:reveal(value,0,1,zoom,Vector2(521,71))
 
