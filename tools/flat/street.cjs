@@ -86,7 +86,43 @@ art("pier/facade",1120,640,()=>{
     cell(466,522,70,96,18,20,()=>path("0 0H10L18 20H8Z",sun))
     cell(690,522,114,96,34,24,wheelArrow)
 },[1120,640])
-art("pier/decor",1024,1320,()=>{
+// Enamel floor fan. The fixed fork and guard surround the moving impeller.
+function fanStand(){
+    rect(31,0,10,208,ink,4)
+    rect(33,0,4,162,"80c4c6",2)
+    rect(28,114,16,92,"14475b",5)
+    rect(31,117,6,82,teal,2)
+    rect(28,108,16,9,ink,3)
+    rect(29,109,14,4,sun,2)
+    path("9 214Q11 203 26 202L29 189H43L46 202Q61 203 63 214Z",ink)
+    path("12 211Q16 204 29 204L31 193H39L42 204Q57 204 60 211Z",teal)
+    rect(5,211,62,8,ink,4)
+    rect(11,211,29,3,sea,1)
+}
+function fanFork(){
+    line("6 14V27Q6 48 32 48H54Q80 48 80 27V14",ink,8)
+    line("5 14V27Q5 43 23 46 M80 21V28Q80 38 72 43",teal,3)
+    for(const x of [6,80]){dot(x,13,6.6,ink);dot(x,13,3.8,gold)}
+    rect(35,47,16,10,ink,3);rect(37,49,12,4,sun,2)
+}
+function fanGuard(){
+    dot(37,37,35,ink)
+    dot(37,37,32,teal)
+    dot(37,37,29,ink)
+    line("11 22Q20 5 41 7","9ce6da",2.4)
+    line("53 63Q63 56 66 44",sea,2.4)
+}
+function cafeLedge(){
+    // A maple shelf with a curved brass stay fixed to the left jamb.
+    rect(1,6,9,29,"7e413a",3)
+    path("7 8H48Q23 10 11 31H6Z","bd602d")
+    line("9 28Q21 11 44 8",gold,3)
+    rect(1,1,62,10,"894235",4)
+    rect(0,0,64,7,"ef9d4a",3)
+    rect(3,1,56,2,milk,1)
+    dot(5,31,1.8,sun)
+}
+art("pier/decor",1024,1780,()=>{
     cell(8,8,520,664,275,350,palm)
     cell(544,8,220,272,80,94,pot)
     cell(782,8,232,180,78,60,bowl)
@@ -105,7 +141,11 @@ art("pier/decor",1024,1320,()=>{
     cell(8,1144,396,42,132,14,furniture.mat)
     cell(8,1206,336,30,112,10,furniture.inlay)
     cell(544,704,456,579,152,193,furniture.coffeeBar)
-},[1024,1320])
+    cell(8,1330,144,440,72,220,fanStand)
+    cell(168,1330,258,180,86,60,fanFork)
+    cell(450,1330,222,222,74,74,fanGuard)
+    cell(694,1330,256,144,64,36,cafeLedge)
+},[1024,1780])
 for(const [i,dir] of dirs.entries()){
     const [wall,shade,dark]=paints[i]
     art("districts/"+dir+"/facade",500,500,()=>{

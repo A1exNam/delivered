@@ -381,6 +381,47 @@ func check_counted_cargo(view:WorldView)->void:
 				failures+=1
 	view.decor={}
 
+func check_shore(view:WorldView)->void:
+	var murals:=PierArt.MURALS.map(func(key):return ArtLayer.texture_for("mural/"+key))
+	for spec in Book.LEVELS.values():
+		var fixture_count:=0
+		for f in spec.fixtures:
+			if f[0]=="fan":fixture_count+=1
+		var first:=[]
+		for n in [0,88,167]:
+			view.paint(spec,n,-1,[],{},n/60.0)
+			var rails:=[]
+			var rotors:=[]
+			var feet:=[]
+			var forks:=[]
+			var shelves:=0
+			for i in view.next:
+				var item:=view.sprites[i]
+				var box:=item.transform*item.get_rect()
+				if item.texture==ArtLayer.texture_for("coast/rail"):rails.append(item.position)
+				if item.texture==ArtLayer.texture_for("mech/fan"):rotors.append(item.position)
+				if item.texture==ArtLayer.texture_for("pier/fan_stand"):feet.append(box)
+				if item.texture==ArtLayer.texture_for("pier/fan_fork"):forks.append(box)
+				if item.texture==ArtLayer.texture_for("pier/cafe_ledge"):shelves+=1
+				if spec.id in ["07","49","R02"] and item.texture==ArtLayer.texture_for("mech/lip"):
+					push_error("Stray platform by saucer "+spec.id)
+					failures+=1
+				if item.texture in murals and absf(box.size.aspect()-2)>.001:
+					push_error("Stretched mural "+spec.id)
+					failures+=1
+			if n==0:first=rails
+			if rails.is_empty() or rails!=first or shelves!=int(spec.id in ["07","49"]):
+				push_error("Moving rail or missing shelf "+spec.id)
+				failures+=1
+			if rotors.size()!=fixture_count or feet.size()!=fixture_count or forks.size()!=fixture_count:
+				push_error("Incomplete fan "+spec.id)
+				failures+=1
+				continue
+			for k in rotors.size():
+				if not forks[k].has_point(rotors[k]) or not feet[k].intersects(forks[k]) or absf(feet[k].end.y-599)>.01:
+					push_error("Detached fan on "+spec.id)
+					failures+=1
+
 func check_coffee(view:WorldView)->void:
 	view.paint(Book.LEVELS["06"],0,-1,[],{},0)
 	check_tray(view,[],4)
@@ -421,6 +462,7 @@ func test()->void:
 	check_route_interiors(view)
 	check_souvenirs(view)
 	check_counted_cargo(view)
+	check_shore(view)
 	check_coffee(view)
 	check_crossings(view)
 	var count:=0

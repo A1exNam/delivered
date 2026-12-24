@@ -46,6 +46,10 @@ const INTERIORS:={
 	"pier/library_blue":Rect2(710,3330,680,420),
 }
 const DECOR:={
+	"pier/fan_stand":Rect2(8,1330,144,440),
+	"pier/fan_fork":Rect2(168,1330,258,180),
+	"pier/fan_guard":Rect2(450,1330,222,222),
+	"pier/cafe_ledge":Rect2(694,1330,256,144),
 	"coast/palm":Rect2(8,8,520,664),
 	"coast/pot":Rect2(544,8,220,272),
 	"room/table":Rect2(8,704,496,110),

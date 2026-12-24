@@ -33,12 +33,10 @@ var time:=0.0
 var physical:=0.0
 var s:LevelSpec
 var gate:=0.0
-var run_tick:=0.0
 var elapsed:=-1.0
 func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,guide:=[],tail:=[]) -> void:
 	begin()
 	s=spec
-	run_tick=tick
 	elapsed=flight
 	physical=tick/60.0+maxf(0,flight)
 	gate=s.gate_x(physical)
@@ -214,9 +212,8 @@ func order_markers()->void:
 func backdrop()->void:
 	var hour:=Coast.hour(s.id)
 	var horizon:String=["noon","golden","blue"][hour]
-	var travel:=Ballistics.van(run_tick)-150.0
 	var shift:=float(s.order%3)*44.0
-	pic("coast/"+horizon,705-shift-travel*.057,301,1460,612)
+	pic("coast/"+horizon,705-shift,301,1460,612)
 	for j in 3:
 		var drift:=fmod(time*11,1600)
 		var gx:=727.0+j*57-drift-shift
@@ -227,10 +224,10 @@ func backdrop()->void:
 		var sparkle:=.15+.55*absf(sin(time*1.5+j*5.3))
 		pic("fx/trail_dot",float(72+j*175)-shift,516+j*19%43,28,3,0,sparkle)
 	for j in 7:
-		pic("coast/rail",-112+j*274-travel*.21,549,275,85)
+		pic("coast/rail",-112+j*274,549,275,85)
 	var tint:=1.0 if hour<2 else .69
-	pic("coast/palm",10-travel*.31,449,247,291,0,1,tint)
-	pic("pier/flowers",39-travel*.31,568,294,62,0,1,tint)
+	pic("coast/palm",10,449,247,291,0,1,tint)
+	pic("pier/flowers",39,568,294,62,0,1,tint)
 	pic("world/curb",640,601,1280,24)
 	pic("world/road",640,666,1280,108)
 	for j in 5:pic("world/lane_mark",63+289*j,689,117,6,0,.7)
@@ -290,8 +287,8 @@ func paint_wall(left:float,right:float)->void:
 	if s.id in ["30","03","15","47","49","R10"]:
 		space=right-951
 		center=right-24-space*.5
-	var w:=minf(space,gap*2.45)
-	pic("mural/"+key,center,top+gap*.5,w,minf(gap,w*.5),0,.87)
+	var w:=minf(space,gap*2.0)
+	pic("mural/"+key,center,top+gap*.5,w,w*.5,0,.87)
 	if gap<123:return
 	match variant%3:
 		0:pic("pier/flowers",left+126,570,224,43)
@@ -525,7 +522,6 @@ func room(k:int) -> void:
 		if k==0 and s.id in ["07","49","R02"]:
 			var saucer_x:=ContactSolver.SAUCER_X if s.id=="07" else 202.0
 			pic("room/dish",gate+saucer_x,base_y-1,59,12)
-			pic("mech/lip",gate+165,base_y-7,37,8,18)
 		if k==0 and s.order==5 and not highlight_order:pic("room/dish",gate+53,floor_y,88,14)
 
 func pool_scale()->float:
@@ -641,7 +637,12 @@ func fixture(f:Array)->void:
 				pic("mech/belt_arrow",x+w*.37,y+9,26,15)
 				pic("mech/hinge",gate-10,s.floor_y,17,17)
 		"fan":
-			pic("mech/fan",x+w/2,y+f[6],60,60,physical*250)
+			var hub:=Vector2(x+w*.5,y+float(f[6]))
+			var pole:=hub.y+40
+			pic("pier/fan_stand",hub.x,(pole+599)*.5,72,599-pole)
+			pic("pier/fan_fork",hub.x,hub.y+17,86,60)
+			pic("pier/fan_guard",hub.x,hub.y,74,74)
+			pic("mech/fan",hub.x,hub.y,56,56,physical*250)
 			for j in 3:
 				var sy:float=y+f[6]*fmod(physical*.75+j*.333,1.0)
 				for sx in [x,x+w]:
@@ -652,6 +653,11 @@ func fixture(f:Array)->void:
 				pic("mech/cable",x,(y+108)/2,3,y-108)
 			pic("mech/pin",x,y-8,26,24)
 		"sign":pic("room/bench",x+w/2,y+15,w,28)
+		"rail":
+			# The shelf runs from the jamb to the exact cup-release edge.
+			var anchor:=gate+window_left-2
+			var edge:=x+w
+			pic("pier/cafe_ledge",(edge+anchor)*.5,y+16,edge-anchor,32)
 		"lip":
 			if s.surface=="water":
 				var lower:=sill_y(s.rooms[0])
