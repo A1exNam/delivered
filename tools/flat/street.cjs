@@ -246,10 +246,38 @@ function reception(warm){
         many(5,i=>rect(72+9*i,47+4*(i%3),8,27-4*(i%3),[milk,gold,tomato,ink,milk][i],1))
     }
 }
+// Workshop wall in the spare cell next to the wedding kitchen.
+function workshop(){
+    rect(0,0,334,205,"b6decf")
+    rect(0,0,334,13,"478d92")
+    rect(0,133,334,72,"347681")
+    rect(0,128,334,8,"28596c")
+    for(const x of [0,311]){
+        rect(x,0,23,205,"276375")
+        rect(x+6,0,6,205,"448698")
+    }
+    rect(47,30,123,86,"34677a",6)
+    rect(53,36,111,74,"50949b",3)
+    many(7,i=>many(4,j=>dot(62+i*15,44+j*18,1.8,"326276")))
+    // Two hanging spanners and a red-handled screwdriver.
+    for(const [x,y,z] of [[76,58,1],[108,62,.82]])at(x,y,z,()=>{
+        path("-12 -10L-6 -12V-3H6V-12L12 -10V1L5 8V37Q0 45 -5 37V8L-12 1Z",milk)
+        dot(0,35,2.4,marine)
+    })
+    rect(139,53,5,45,ink)
+    rect(134,49,15,29,tomato,5)
+    rect(134,69,15,6,sun)
+    line("221 0V37",ink,5)
+    dot(221,53,10,milk)
+    path("190 53Q195 28 221 28Q247 28 252 53Z",gold)
+    rect(188,51,66,6,"e78130",3)
+    rect(292,24,8,84,"609f94",4)
+}
 art("pier/interiors",1400,2440,()=>{
     many(4,i=>cell(10+(i%2)*700,10+Math.floor(i/2)*440,680,420,334,205,()=>room(i%2==0,i>=2)))
     many(2,i=>cell(10+i*700,890,680,320,462,152,()=>reception(i==0)))
     cell(10,1230,680,320,462,152,pastryShop)
+    cell(710,1230,680,320,334,205,workshop)
     many(4,i=>cell(10+(i%2)*700,1570+Math.floor(i/2)*440,680,420,334,205,()=>room(i%2==0,i>=2,true)))
 },[1400,2440])
 for(const [i,dir] of dirs.entries()){

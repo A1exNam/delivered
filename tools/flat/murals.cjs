@@ -1,5 +1,5 @@
 // Painted facades. No dark openings, ledges or collision silhouettes.
-const {art,rect,oval,dot,path,line,at,many,cell,glint,ink,marine,teal,sea,mint,
+const {art,rect,oval,dot,path,line,at,group,many,cell,glint,ink,marine,teal,sea,mint,
     tomato,gold,orange,milk,white,pink,blue,plum,red,sun}=require("./draw.cjs")
 const coral="db5452",leaf="117f76",ocean="206884",cream="fff2c7", butter="ffe7a0"
 function sprig(x,y,z,angle){
@@ -94,11 +94,21 @@ function meadow(){
         },-13)
     }
 }
-art("pier/murals",1480,1232,()=>{
+// Two painted flourishes frame a different emblem on each single-decker.
+function coach(){
+    for(const dir of [1,-1])group("translate("+(dir===1?0:432)+" 0) scale("+dir+" 1)",()=>{
+        path("5 29Q57 12 89 32T143 44Q104 56 70 36T5 29Z",cream)
+        path("8 41Q43 24 77 44T139 55Q94 69 60 49T8 41Z",gold)
+        bird(102,17,.62,cream)
+        bird(129,9,.32,butter)
+    })
+}
+art("pier/murals",1480,1490,()=>{
     [groves,sunset,coffee,shoal,sails,meadow].forEach((fn,i)=>
         cell(10+i%2*740,10+Math.floor(i/2)*380,720,360,360,180,fn))
     cell(10,1150,1440,72,640,32,()=>many(16,i=>at(i*40+20,16,1,()=>{
         path("-19 0L0 -15L19 0L0 15Z",i%2?cream:teal)
         dot(0,0,6,i%2?coral:mint)
     })))
-},[1480,1232])
+    cell(10,1240,1440,240,432,72,coach)
+},[1480,1490])

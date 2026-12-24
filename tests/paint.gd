@@ -196,6 +196,9 @@ func check_passengers(view:WorldView,spec:LevelSpec)->void:
 	for k in spec.rooms.size():
 		for who in WorldView.residents(spec,k):
 			seats[ArtLayer.texture_for("people/"+who+"/calm")]=null
+	if spec.rooms.size()==1:
+		seats[ArtLayer.texture_for("mural/coach")]=null
+		seats[ArtLayer.texture_for("mural/"+WorldView.SINGLE_DECKERS[spec.id].emblem)]=null
 	for tick in spec.max_brake_tick+1:
 		view.paint(spec,tick,-1,[],{},tick/60.0)
 		var count:=0
@@ -206,13 +209,27 @@ func check_passengers(view:WorldView,spec:LevelSpec)->void:
 			var pos:=sprite.position-Vector2(view.gate,0)
 			if tick==0:seats[sprite.texture]=pos
 			elif pos.distance_to(seats[sprite.texture])>.001:
-				push_error("Passenger moved within cabin "+spec.id+" frame "+str(tick))
+				push_error("Passenger or artwork moved on "+spec.id+" frame "+str(tick))
 				failures+=1
 				return
 		if count!=seats.size():
-			push_error("Missing seat on "+spec.id+" frame "+str(tick))
+			push_error("Missing seat or artwork on "+spec.id+" frame "+str(tick))
 			failures+=1
 			return
+
+func check_route_interiors(view:WorldView)->void:
+	var previous:Texture2D=null
+	for id in Coast.STOPS:
+		view.paint(Book.LEVELS[id],0,-1,[],{},0)
+		var first:Texture2D=null
+		for i in view.next:
+			if view.sprites[i].texture in interiors:
+				first=view.sprites[i].texture
+				break
+		if not first or first==previous:
+			push_error("Missing or repeated main interior at "+id)
+			failures+=1
+		previous=first
 
 func check_crossings(view:WorldView)->void:
 	for pair in [["01",120],["01",150],["05",132],["04",134],["50",160],["42",136]]:
@@ -292,6 +309,7 @@ func test()->void:
 	root.add_child(view)
 	check_atlas(view)
 	check_pools(view)
+	check_route_interiors(view)
 	check_counted_cargo(view)
 	check_coffee(view)
 	check_crossings(view)

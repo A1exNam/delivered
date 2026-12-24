@@ -33,6 +33,7 @@ const INTERIORS:={
 	"pier/wide_rose":Rect2(10,890,680,320),
 	"pier/wide_sea":Rect2(710,890,680,320),
 	"pier/wide_kitchen":Rect2(10,1230,680,320),
+	"pier/workshop":Rect2(710,1230,680,320),
 	"pier/cafe":Rect2(10,1570,680,420),
 	"pier/music_room":Rect2(710,1570,680,420),
 	"pier/open_cafe":Rect2(10,2010,680,420),
@@ -91,6 +92,7 @@ static func make_atlas()->Dictionary:
 	for i in MURALS.size():
 		result["mural/"+MURALS[i]]=region(WALL_ART,Rect2(10+i%2*740,10+floori(i/2.0)*380,720,360))
 	result["mural/tiles"]=region(WALL_ART,Rect2(10,1150,1440,72))
+	result["mural/coach"]=region(WALL_ART,Rect2(10,1240,1440,240))
 	for key in SEAFRONT:result[key]=region(VENUES,SEAFRONT[key])
 	for key in PROPS:result[key]=region(KIT,PROPS[key])
 	for key in EXTERIOR:result[key]=region(STREET,EXTERIOR[key])

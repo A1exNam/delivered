@@ -8,6 +8,13 @@ const SERVING_X:=81.0
 const WINDOW_RIGHT:=272.0
 const WEDDING_LEFT:=-190.0
 const WEDDING_PIER:=156.0
+const WORKSHOPS:={"13":"worker","14":"mover","16":"mover","34":"worker","48":"mover"}
+const SINGLE_DECKERS:={
+	"41":{"riders":["passenger","worker"],"emblem":"sails"},
+	"43":{"riders":["guest","mover"],"emblem":"sunset"},
+	"44":{"riders":["conductor","chef"],"emblem":"shoal"},
+	"45":{"riders":["waiter","tourist"],"emblem":"meadow"}
+}
 var window_left:float
 var window_width:float
 var window_center:float
@@ -261,6 +268,14 @@ func building()->void:
 		elif s.rooms.size()==1:paint_wall(left,right)
 	else:
 		pic("mech/bus_body",middle,(roof+580)*.5,right-left,580-roof)
+		if s.id in SINGLE_DECKERS:
+			# Stay between the sill and the painted stripe, in cabin coordinates.
+			var start:=sill_y(s.rooms[0])+21
+			var finish:=lerpf(roof,580,.80)-5
+			var h:=minf(84,finish-start)
+			var y:=(start+finish)*.5
+			pic("mural/coach",middle,y,432,h)
+			pic("mural/"+SINGLE_DECKERS[s.id].emblem,middle,y,h*2,h)
 		for j in 3:
 			pic("world/lane_mark",left+58,505+j*12,53,6,0,.8)
 		pic("van/brake_light",left+15,545,16,32)
@@ -277,7 +292,10 @@ func paint_wall(left:float,right:float)->void:
 		return
 	var variant:=maxi(0,Coast.STOPS.find(s.id)) if s.order<=50 else s.order
 	var key:String=PierArt.MURALS[variant%PierArt.MURALS.size()]
-	if s.cargo.id=="CF":key="coffee"
+	if s.id=="23":key="groves"
+	elif s.id in ["14","29"]:key="sunset"
+	elif s.id=="38":key="sails"
+	elif s.cargo.id=="CF":key="coffee"
 	elif s.cargo.id in ["DU","AQ"]:key="shoal"
 	elif s.cargo.id=="CA":key="meadow"
 	elif s.id=="36":key="sails"
@@ -330,7 +348,8 @@ static func sign_offset(spec:LevelSpec)->float:
 static func residents(spec:LevelSpec,k:int)->Array:
 	if k==0:
 		if spec.cargo.id=="CA":return ["bride","groom"]
-		if spec.order in [41,43,44,45]:return ["passenger","worker"]
+		if spec.id in SINGLE_DECKERS:return SINGLE_DECKERS[spec.id].riders
+		if spec.id in WORKSHOPS:return [WORKSHOPS[spec.id]]
 		return [PEOPLE[spec.route] if spec.order<=50 else "neighbor"]
 	match spec.id:
 		"02":return ["guest","waiter"]
@@ -349,15 +368,18 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 	if s.rooms[k][3]=="water":
 		pic("pier/pool_arch" if k==0 else "pier/pool_tile",x,cy,window_width,h)
 		return
+	if k==0 and s.id in WORKSHOPS:
+		pic("pier/workshop",x,cy,window_width,h)
+		return
 	var key:="pier/open_" if open_room else "pier/"
 	if s.id=="05":
 		key="pier/wide_"+["rose","sea","kitchen"][k]
 	else:
 		var first:=s.order%4
-		if s.cargo.id=="CA":first=0
-		if s.cargo.id=="CF":first=2
+		if s.cargo.id=="CA" or s.id in ["25","46"]:first=0
+		if s.cargo.id=="CF" or s.id in ["11","15"]:first=2
 		if s.cargo.id=="PN":first=3
-		if s.cargo.id=="AQ":first=1
+		if s.cargo.id=="AQ" or s.id in ["22","28"]:first=1
 		key+=["rose","sea","cafe","music_room"][(first+k)%4]
 	pic(key,x,cy,window_width,h)
 
