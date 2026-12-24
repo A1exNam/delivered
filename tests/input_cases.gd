@@ -64,6 +64,31 @@ func check_pause(actions:Array)->void:
 		expect(bounds.get_center().x==640 and bounds.position.y>=previous_bottom+10 and bounds.end.y<=700,"Pause column "+item[0])
 		previous_bottom=bounds.end.y
 
+func check_result_skip()->void:
+	for t in [.49,.74,1.21,1.72,2.06]:
+		g.prepare("01",true)
+		app.refresh()
+		g.tick=100
+		g.advance(true)
+		frame(270)
+		app._process(t)
+		var attempt:=g.attempt_id
+		expect(g.phase=="RESULT" and app.hud.revealing_result() and not g.goal_met(),"Miss at "+str(t))
+		tap(201,632)
+		expect(g.phase=="RESULT" and g.attempt_id==attempt and not app.hud.revealing_result(),"Reveal only at "+str(t))
+		expect(app.hud.labels[1].visible_characters==-1 and app.hud.labels[10].text=="2/5","Complete hint and neighbor score")
+		app._process(.05)
+		expect(router.hit(Vector2(201,632))=="primary","Skipped result stays open")
+		tap(201,632)
+		expect(g.phase=="DRIVE" and g.attempt_id==attempt+1,"One retry per new press")
+	# A fresh result also becomes actionable without any skip.
+	g.tick=150
+	g.advance(true)
+	frame(270)
+	app._process(2.2)
+	tap(201,632)
+	expect(g.phase=="DRIVE" and g.level.id=="27","Single press on a settled Next")
+
 func _init()->void:
 	call_deferred("test")
 
@@ -340,6 +365,14 @@ func test()->void:
 	key(KEY_ESCAPE,true)
 	frame()
 	expect(g.phase=="READY" and g.mode=="series","Escape resumes the series")
+	tap(620,290)
+	frame(150)
+	tap(620,290)
+	frame(270)
+	app._process(1.15)
+	expect(g.phase=="RESULT" and router.items.size()==1,"Series controls hidden during the reveal")
+	tap(494,632)
+	expect(g.phase=="RESULT" and router.hit(Vector2(494,632))=="stop" and g.series.shots[0].size()==1,"Reveal without stopping the series or scoring twice")
 	g.end_series()
 	expect(g.phase=="CHALLENGE","series returns to its menu")
 	g.choose("01")
@@ -361,6 +394,9 @@ func test()->void:
 	frame(1800)
 	app.gain_focus()
 	expect(g.phase=="PAUSED" and g.tick==13,"30s simulated focus gap")
+	g.session=SessionState.new()
+	g.session.coast=true
+	check_result_skip()
 	print("Input checks=",checks," errors=",errors)
 	# Allow the audio server to mix the last batch of events before stopping it.
 	app.set_process(false)

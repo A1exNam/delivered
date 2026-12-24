@@ -161,13 +161,24 @@ func check_result_motion(g:GameFlow)->void:
 		if hud.written!=9 or hud.used!=3:
 			push_error("Rating revealed before the third row settled")
 			issue+=1
+		var score:int=English.comment(g.result)[1]
+		for point in range(1,6):
+			result_frame(1.63+.06*(point-1))
+			var value:=hud.labels[10]
+			if value.text!="%d/5"%mini(point,score) or (point<=score and value.scale.x<=1):
+				push_error("Rating skipped a point or exceeded the earned score")
+				issue+=1
+		result_frame(1.895)
+		if (hud.labels[10].scale.x>1.10)!=(score==5):
+			push_error("Only 5/5 should get the final accent")
+			issue+=1
 		result_frame(1.94)
-		if hud.written!=11 or hud.used!=4 or hud.labels[9].text!=English.rating(g.result) or hud.labels[10].text!="%d/5"%English.comment(g.result)[1]:
+		if hud.written!=11 or hud.used!=4 or hud.labels[9].text!=English.rating(g.result) or hud.labels[10].text!="%d/5"%score:
 			push_error("Wrong rating or early button")
 			issue+=1
 		result_frame(2.05)
 		var button:=hud.patches[4]
-		if button.scale.x<=1 or button.scale.x>1.06 or button.modulate.a<.95:
+		if button.scale.x<=1 or button.scale.x>1.06 or button.modulate.a<.95 or hud.labels[10].scale!=Vector2.ONE:
 			push_error("Button spring")
 			issue+=1
 		# Jump past the deadline to catch a missed final draw.

@@ -8,6 +8,7 @@ const NOTE_AT:=.65
 const FIRST_ROW_AT:=.85
 const ROW_GAP:=.25
 const RATING_AT:=FIRST_ROW_AT+3*ROW_GAP
+const POINT_TIME:=.06
 const BUTTON_DELAY:=1.95
 const BUTTON_TIME:=.18
 const RESULT_TIME:=BUTTON_DELAY+BUTTON_TIME
@@ -267,11 +268,22 @@ func result_rows(r:Dictionary,won:bool)->void:
 		if row_opacity<1:reveal(row,-9*(1-row_opacity),row_opacity)
 
 func result_rating(r:Dictionary,score:int)->void:
+	# Derive the count from elapsed time so a dropped frame or a skip always
+	# lands on the actual rating without replaying intermediate points.
+	var elapsed:=result_age-RATING_AT
+	var points:=mini(score,1+floori(elapsed/POINT_TIME))
 	var rating:=cursor()
 	text_at(English.rating(r),380,71,170,22)
 	paper(521,72,98,55,"panel")
-	text_at("%d/5"%score,521,71,86,34,false,true)
-	reveal(rating,0,smoothstep(RATING_AT,RATING_AT+.12,result_age))
+	var value:=cursor()
+	text_at("%d/5"%points,521,71,86,34,false,true)
+	var since_point:=elapsed-(points-1)*POINT_TIME
+	var duration:=.11 if points==score else POINT_TIME
+	if since_point<duration:
+		var bump:=sin(PI*since_point/duration)
+		var zoom:=1+(.15 if points==5 else .065)*bump*bump
+		reveal(value,0,1,zoom,Vector2(521,71))
+	if elapsed<.08:reveal(rating,0,smoothstep(0,.08,elapsed))
 
 func result_buttons(r:Dictionary,won:bool,series:bool)->void:
 	var controls:=cursor()
