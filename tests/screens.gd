@@ -12,6 +12,11 @@ func render()->void:
 	screen_count+=1
 	var g:GameFlow=app.game
 	var labels:Array=app.hud.labels.slice(0,app.hud.written)
+	for room in g.level.rooms:
+		for label in labels:
+			if room[0] in label.text.split(" ") or (room[0]+".") in label.text.split(" "):
+				push_error("Apartment number in "+label.text)
+				issue+=1
 	var captions:=labels.filter(func(label):return label.text=="Front wheel here")
 	var tutorial:=g.level.id=="01" and g.mode=="campaign" and g.phase in ["READY","DRIVE"]
 	if captions.size()!=int(tutorial):
@@ -108,6 +113,10 @@ func test()->void:
 	app=load("res://main/Main.tscn").instantiate()
 	root.add_child(app)
 	var g:GameFlow=app.game
+	for pair in [["01","2nd Floor"],["05","3rd Floor"],["03","1st Floor"],["42","2nd Floor"],["R01","1st Floor"]]:
+		if English.floor_name(Book.LEVELS[pair[0]])!=pair[1]:
+			push_error("Wrong visible floor "+pair[0])
+			issue+=1
 	check_next_button()
 	render()
 	var screens:=["MAP","PAUSED","SETTINGS","ORDER","GARAGE"]

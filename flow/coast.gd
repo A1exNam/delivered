@@ -47,7 +47,7 @@ static func target(spec:LevelSpec)->Vector2:
 	var path:=arc(spec,ideal(spec.id))
 	# Keep the star in the sky beside the wider three-storey building.
 	var index:=5 if spec.id=="05" else 8
-	# Reserve space for the full travel of each moving number plate.
+	# Keep the star clear of the moving vehicle throughout the approach.
 	var limit:=715.0 if spec.id=="50" else 750.0
 	if not spec.bus.is_empty():limit=minf(limit,spec.x-spec.bus[0]-224)
 	while index>3 and path[index].x>limit:index-=1

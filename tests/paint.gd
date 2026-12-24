@@ -4,14 +4,12 @@ var failures:=0
 var counters:=WorldView.COUNTERS.map(ArtLayer.texture_for)
 var interiors:=[Art.ITEMS["room/interior"][0],ArtLayer.texture_for("pier/pool_arch"),ArtLayer.texture_for("pier/pool_tile")]+PierArt.INTERIORS.keys().map(ArtLayer.texture_for)
 
-func check_addresses(view:WorldView,shot:="")->void:
+func check_rooms(view:WorldView)->void:
 	for i in view.written:
-		if view.labels[i].text=="BUS":
-			push_error("Redundant label in moving vehicle")
+		if view.labels[i].text=="BUS" or view.s.rooms.any(func(r):return r[0]==view.labels[i].text):
+			push_error("Obsolete address label "+view.s.id)
 			failures+=1
 	var eaves:=0.0
-	var plates:=[]
-	var awnings:=[]
 	var openings:=[]
 	var rooms:=[]
 	var people:=[]
@@ -26,7 +24,6 @@ func check_addresses(view:WorldView,shot:="")->void:
 				failures+=1
 			rooms.append(sprite.texture)
 			openings.append(bounds)
-		if sprite.texture in [Art.ITEMS["mech/awning"][0],ArtLayer.texture_for("pier/canopy")]:awnings.append(bounds)
 		if sprite.texture in counters:
 			var pane:Rect2=openings.back()
 			if view.s.id=="05" and (bounds.position.x<pane.position.x+15.99 or bounds.end.x>pane.end.x-15.99):
@@ -35,50 +32,28 @@ func check_addresses(view:WorldView,shot:="")->void:
 			if absf(bounds.end.y-pane.end.y)>.01 or bounds.size.y<5:
 				push_error("Table and sill "+view.s.id)
 				failures+=1
-		if sprite.texture==Art.ITEMS["room/address_plate"][0] and bounds.size.y>56:
-			plates.append(bounds)
+		if sprite.texture==Art.ITEMS["room/address_plate"][0]:
+			push_error("Apartment plate on "+view.s.id)
+			failures+=1
+	if openings.size()!=view.s.rooms.size():
+		push_error("Missing window "+view.s.id)
+		failures+=1
+		return
 	for k in view.s.rooms.size():
 		for person in WorldView.residents(view.s,k):
 			if people.has(person):
 				push_error("Duplicate resident on "+view.s.id)
 				failures+=1
 			people.append(person)
-		var address:String=view.s.rooms[k][0]
-		var label:Label
-		for i in view.written:
-			if view.labels[i].text==address:label=view.labels[i]
-		if not label or label.get_theme_font_size("font_size")!=WorldView.ADDRESS_FONT or k>=plates.size() or plates[k].position.y<=eaves or not plates[k].has_point(label.get_rect().get_center()):
-			push_error("Address layout "+view.s.id+" "+address)
-			failures+=1
-			continue
 		var pane:Rect2=openings[k]
-		var plate:Rect2=plates[k]
-		if view.s.order<=50 and shot=="" and view.elapsed<0:
-			var travel:float=0 if view.s.bus.is_empty() else view.s.bus[0]
-			var swept:=Rect2(Vector2(view.s.x+WorldView.sign_offset(view.s)-46-travel,plate.position.y),Vector2(92+2*travel,60))
-			var star:=Coast.target(view.s)
-			var nearest:=star.clamp(swept.position,swept.end)
-			if star.distance_to(nearest)<40:
-				push_error("Star over address "+view.s.id+" "+address)
-				failures+=1
-		if view.s.id=="05":
-			var margin:=plate.position.x-view.gate-WorldView.facade_left(view.s)
-			if margin<30 or absf(margin-(pane.position.x-plate.end.x))>.01:
-				push_error("Unequal space around number "+address)
-				failures+=1
-		for awning in awnings:
-			if plate.intersects(awning):
-				push_error("Awning hides number "+view.s.id)
-				failures+=1
-		if not plate.size.is_equal_approx(Vector2(92,60)) or pane.size.x<320 or plate.end.x+12>pane.position.x or absf(plate.get_center().y-pane.get_center().y)>.01 or absf(label.get_rect().get_center().x-view.gate-WorldView.sign_offset(view.s))>.01:
-			push_error("Window and number alignment "+view.s.id+" "+address)
+		var left:=view.gate+WorldView.facade_left(view.s)
+		var right:=view.gate+WorldView.WINDOW_RIGHT+WorldView.JAMB_MARGIN
+		if pane.size.x<320 or pane.position.y<=eaves or pane.position.x<left or pane.end.x>right:
+			push_error("Window outside facade "+view.s.id)
 			failures+=1
-	if shot in ["F01","F02"]:
-		for i in view.next:
-			var sprite:=view.sprites[i]
-			if sprite.texture==Art.ITEMS["ui/core_heart"][0] and plates[1].intersects(sprite.transform*sprite.get_rect()):
-				push_error("Cake hidden by lower sign "+shot)
-				failures+=1
+		if view.s.bus.is_empty() and (absf(pane.position.x-left-28)>.01 or absf(right-pane.end.x-28)>.01):
+			push_error("Uneven window margins "+view.s.id)
+			failures+=1
 
 func check_tray(view:WorldView,parts:Array,slots:int)->void:
 	var cups:=0
@@ -339,7 +314,7 @@ func check_souvenirs(view:WorldView)->void:
 			var spec:LevelSpec=Book.LEVELS[id]
 			if spec.order<=50 and spec.reply=="":continue
 			view.paint(spec,0,-1,[],{},1)
-			check_addresses(view)
+			check_rooms(view)
 			var gallery_count:=0
 			var fish:=0
 			var shelf:=Rect2()
@@ -452,12 +427,12 @@ func test()->void:
 	for k in Book.LEVELS:
 		var s:LevelSpec=Book.LEVELS[k]
 		view.paint(s,0,-1,[],{},1)
-		check_addresses(view)
+		check_rooms(view)
 		if not s.bus.is_empty():check_passengers(view,s)
 		for n in [0,98,150,184]:
 			var r:=ShotSim.simulate(k,n)
 			view.paint(s,n,r.time,r.parts,r,2.0)
-			check_addresses(view)
+			check_rooms(view)
 			check_depth(view,r.parts)
 			count+=1
 	var shots:=0
@@ -467,7 +442,7 @@ func test()->void:
 			for n in range(band[0],band[1]+1):
 				var r:=ShotSim.simulate(s.id,n)
 				view.paint(s,n,r.time,r.parts,r,2.0)
-				check_addresses(view,key)
+				check_rooms(view)
 				shots+=1
 	print("Painted orders and ",count," results, lower-window throws ",shots,", pool size ",view.get_child_count())
 	view.free()

@@ -3,11 +3,10 @@ extends ArtLayer
 
 const THEMES=["suburbs","downtown","hills","construction","chaos"]
 const PEOPLE=["bride","barista","chef","mover","waiter","guest","conductor","worker","passenger","bride"]
-const ADDRESS_FONT:=33
 const SERVING_X:=81.0
 const WINDOW_RIGHT:=272.0
 const WEDDING_LEFT:=-190.0
-const WEDDING_PIER:=156.0
+const JAMB_MARGIN:=28.0
 const WORKSHOPS:={"13":"worker","14":"mover","16":"mover","34":"worker","48":"mover"}
 const SINGLE_DECKERS:={
 	"41":{"riders":["passenger","worker"],"emblem":"sails"},
@@ -55,7 +54,6 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	for index in s.rooms.size():room(index)
 	window_trim()
 	for f in s.fixtures:fixture(f)
-	for k in s.rooms.size():address(k)
 	if elapsed<0:
 		if highlight_order or tour_task!="":order_markers()
 		if s.id=="27":
@@ -122,7 +120,7 @@ func window_trim()->void:
 			var h:=edges.x-top if s.shutter[3] else low-edges.y
 			pic("mech/gate",gate+6,top+h*.5 if s.shutter[3] else low-h*.5,19,maxf(h,1))
 	if not s.bus.is_empty():
-		for x in [gate+sign_offset(s)+2,gate+WINDOW_RIGHT-39]:
+		for x in [gate+facade_left(s)+56,gate+WINDOW_RIGHT-39]:
 			pic("mech/bus_wheel",x,569,87,87,rad_to_deg(gate/43))
 
 # The two detached tiers collide with the street independently. Separate
@@ -236,7 +234,6 @@ func backdrop()->void:
 	pic("world/curb",640,601,1280,24)
 	pic("world/road",640,666,1280,108)
 	for j in 5:pic("world/lane_mark",63+289*j,689,117,6,0,.7)
-	pic("coast/shadow",gate+51,597,642,31,0,.46)
 
 func building()->void:
 	var path:String="districts/"+THEMES[s.district]+"/"
@@ -245,14 +242,15 @@ func building()->void:
 	var height:=minf(70,eaves-4)
 	var roof:=eaves-height*.29
 	var left:=gate+facade_left(s)
-	var right:=gate+WINDOW_RIGHT+28
+	var right:=gate+WINDOW_RIGHT+JAMB_MARGIN
 	var middle:=(left+right)*.5
+	pic("coast/shadow",middle,597,right-left+82,31,0,.46)
 	if s.bus.is_empty():
 		pic(path+"facade",middle,(roof+600)*.5,right-left,600-roof)
 		var tiles:="pier/glaze" if s.district in [1,3,4] else "pier/clay"
 		pic(tiles,middle,eaves-height*.5,right-left+41,height)
 		if s.id=="35":
-			pic("pier/music",1092,467,304,189)
+			pic("pier/music",middle+12,467,304,189)
 		elif s.rooms.size()==1:paint_wall(left,right)
 	else:
 		pic("mech/bus_body",middle,(roof+580)*.5,right-left,580-roof)
@@ -262,7 +260,7 @@ func building()->void:
 			var finish:=lerpf(roof,580,.80)-5
 			var h:=minf(84,finish-start)
 			var y:=(start+finish)*.5
-			pic("mural/coach",middle,y,432,h)
+			pic("mural/coach",middle,y,right-left-44,h)
 			pic("mural/"+SINGLE_DECKERS[s.id].emblem,middle,y,h*2,h)
 		for j in 3:
 			pic("world/lane_mark",left+58,505+j*12,53,6,0,.8)
@@ -310,8 +308,6 @@ func sill_y(r:Array)->float:
 	if r[0]==s.goal:
 		if not s.tray.is_empty():return maxf(y,r[4]+CART_DROP+8)
 		if s.id=="02":return y+12
-	# The lower 2B sign clears the awning without widening the facade.
-	elif s.id=="10":return y+34
 	return y
 
 func lintel_y(r:Array)->float:
@@ -320,18 +316,11 @@ func lintel_y(r:Array)->float:
 		if upper[1]<r[1]:y=maxf(y,sill_y(upper)+12)
 	return y
 
-# Keep the numbers on a single pier. Leave space for trays and moving lifts.
+# Keep the opening and all collision surfaces in their original positions.
+# The bus needs extra bodywork ahead of the first seat for its front axle.
 static func facade_left(spec:LevelSpec)->float:
-	if spec.id=="05":return WEDDING_LEFT-WEDDING_PIER
-	return sign_offset(spec)-64
-
-static func sign_offset(spec:LevelSpec)->float:
-	if spec.id=="05":return WEDDING_LEFT-WEDDING_PIER*.5
-	if spec.id=="50":return -237
-	if spec.id=="32":return -139
-	for f in spec.fixtures:
-		if f[0]=="lift":return -254
-	return -133
+	if not spec.bus.is_empty():return -166.0
+	return (WEDDING_LEFT if spec.id=="05" else -62.0)-JAMB_MARGIN
 
 static func residents(spec:LevelSpec,k:int)->Array:
 	if k==0:
@@ -491,9 +480,6 @@ func room(k:int) -> void:
 			var seat:=148.0 if k>0 and not s.bus.is_empty() else 216.0
 			if s.id=="05":seat=aim-gate+116
 			people(cast[0],seat,height,expr,bottom)
-			if k==0 and s.order==30 and facts.has("pad"):
-				pic("room/address_plate",gate+150,bottom-height*.7,57,38,-9)
-				words("10",gate+150,bottom-height*.7-2,53,22,true)
 			if cast.size()==2:people(cast[1],53,height*.92,expr,bottom)
 		if k==0 and s.cargo.id=="AQ" and s.id!="R01":
 			pic("room/bowl",gate+181,floor_y-25,64,51)
@@ -549,14 +535,6 @@ func pool_scale()->float:
 func life_ring(x:float,y:float,factor:=1.0)->void:
 	pic("mech/ring",x,y,138*factor,38*factor)
 	pic("pier/buoy",x,y,138*factor,38*factor)
-
-func address(k:int)->void:
-	var r:Array=s.rooms[k]
-	var y:=(sill_y(r)+lintel_y(r))*.5
-	var x:=gate+sign_offset(s)
-	var target:=k==0
-	pic("room/address_plate",x,y,92,60,0,1,1.0 if target else 12.0)
-	words(r[0],x,y-1,69,ADDRESS_FONT,target)
 
 func wedding_photo(x:float,y:float)->void:
 	pic("pier/photo",x,y-28,83,56)
@@ -614,9 +592,9 @@ func awning_support(x:float,y:float,w:float,angle:float)->void:
 	# projecting side of the awning lies well outside the facade.
 	if y<528:
 		var outer:=x-w*.5+9
-		var wall:=clampf(gate+facade_left(s)+23,x+4,x+w*.5-12)
+		var wall:=maxf(gate+facade_left(s)+16,x+4)
 		var upper:=y+(outer-x)*slope+11
-		pic("pier/bracket",(outer+wall)*.5,upper+30,wall-outer,60,angle)
+		pic("pier/bracket",(outer+wall)*.5,upper+30+(wall-outer)*slope*.5,wall-outer,60,angle)
 		return
 	for side in [-1,1]:
 		var dx:float=side*(w*.5-14)
@@ -646,7 +624,7 @@ func fixture(f:Array)->void:
 					pic("pier/canopy",x,y+16+deflect,w,32,f[4])
 			elif kind=="pad":
 				var start:=y+10
-				# Offset the cantilever at 2D to clear the apartment number.
+				# The ladder stays alongside the lower pool.
 				var side:=s.id=="27"
 				var support_x:=x-51 if side else x
 				pic("pier/ladder",support_x,(start+598)*.5,83.0 if side else w*.9,598-start)

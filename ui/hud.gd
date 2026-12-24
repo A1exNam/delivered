@@ -84,10 +84,10 @@ func ready_tour()->void:
 	var fresh:=s.id=="01" and flow.session.main_count==0
 	if fresh:
 		pic("coast/title",311,155,560,67)
-		street_line("Hit the star on the way to 3B",36,217,543,32)
+		street_line("Hit the star on the way to the "+English.floor_name(s),36,217,604,32)
 	else:
 		street_line("#"+flow.session.number(s.id)+"   "+s.title,31,141,554,59,true)
-		var goal:="Aim for "+s.goal+"  •  Grab the star"
+		var goal:="Aim for "+English.floor_name(s)+"  •  Grab the star"
 		if TourGoals.task(s.id)!="learn":goal=English.tour_prompt(s)
 		if s.id=="27":goal="Bounce into the upper pool"
 		if s.id=="42":goal="Catch the moving bus"
@@ -138,12 +138,12 @@ func drive_prompt()->void:
 		if s.id=="42":goal="Get the pizza onto the bus"
 		paper(218,61,380,82,"button_primary")
 		text_at(command,218,60,350,41 if aim else 36,true,true)
-		street_line(s.goal+"   "+goal,33,134,616,31,true)
+		street_line(English.floor_name(s)+"  •  "+goal,33,134,616,31,true)
 		return
 	if not series:
 		heart(53,48,38)
 		var goal:String=English.ORDER_PROMPT[s.id] if flow.special_order() else English.drive_goal(s)
-		street_line(s.goal+"   "+goal,87,48,705,28,true)
+		street_line(English.floor_name(s)+"  •  "+goal,87,48,705,28,true)
 		var a:Array=flow.guide_ranges()[0]
 		var prompt:=English.TAP_TO_BRAKE if router.touch else English.CLICK_OR_SPACE_TO_BRAKE
 		if flow.assisted() and flow.tick>=a[0] and flow.tick<=a[1]:prompt=English.BRAKE
@@ -270,7 +270,7 @@ func order_sheet()->void:
 	heading("#"+flow.session.number(s.id)+"   "+s.title,flow.session.route_name(flow.session.block(s)))
 	paper(640,354,1050,361)
 	cargo_icon(s.cargo,306,337,217)
-	text_at(s.cargo.title+"   →   "+s.goal,792,255,620,40,false,true)
+	text_at(s.cargo.title+"   →   "+English.floor_name(s),792,255,620,40,false,true)
 	var goals:Array=stamp_details()[1]
 	for j in 3:
 		stamp({"stars":3},j,486,326+65*j,48)

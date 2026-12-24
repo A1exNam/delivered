@@ -1,6 +1,16 @@
 class_name English
 extends RefCounted
 
+# Count visible storeys from the street. The target is listed first in the
+# level data, even when it is below another room (the neighbour in R01).
+const FLOORS:=["1st Floor","2nd Floor","3rd Floor"]
+
+static func floor_name(s:LevelSpec,room:=0)->String:
+	var below:=0
+	for other in s.rooms:
+		if other[1]>s.rooms[room][1]:below+=1
+	return FLOORS[below]
+
 const STAMPS=["MISSED","DELIVERED","INTACT","SPOT ON"]
 const STAMP_LABELS=["Delivered","Intact","On target"]
 const ORDER_PROMPT={
@@ -12,9 +22,9 @@ const ORDER_LABELS={
 "05":["Delivered","Sliced","All floors"],
 "07":["Delivered","Intact","Saucer"]}
 const ORDER_GOALS={
-"03":["Bounce into 3C.","Keep all three tiers together.","Land upright on the dish."],
-"05":["Land the top tier in 4B.","Split the cake.","One tier on each plate."],
-"07":["Land the tray in 3A.","Deliver all four cups.","Catch a cup on the saucer."]}
+"03":["Bounce to the 1st Floor.","Keep all three tiers together.","Land upright on the dish."],
+"05":["Top tier on the 3rd Floor.","Split the cake.","One tier on each plate."],
+"07":["Land the tray on the 1st Floor.","Deliver all four cups.","Catch a cup on the saucer."]}
 const TOUR_PROMPTS={
 "melody":"Play three notes • Kiosk, awning, window",
 "tiers":"Serve one tier on each floor",
@@ -34,7 +44,7 @@ const TOUR_MISSES={
 "duet":"Wrong tune","late_cup":"Cup missed","finale":"Rough landing"}
 const TOUR_PROGRESS={"35":"Melody steps   %d of 3","05":"Floors served   %d of 3"}
 const TOUR_STAMPS={
-"tiers":[["4B","3B","2B"],["Serve the couple.","Serve the guest.","Serve the chef."]],
+"tiers":[[FLOORS[2],FLOORS[1],FLOORS[0]],["Serve the couple.","Serve the guest.","Serve the chef."]],
 "bounce":[["Bounce","Pool","Crown"],["Bounce off the board.","Land in the pool.","Keep the crown on the duck."]],
 "melody":[["Kiosk","Awning","Window"],["Start on the kiosk roof.","Hit the awning next.","Finish in the window."]],
 "lift":[["Lift","Window","Intact"],["Catch the moving lift.","Ride it to the window.","Keep the load intact."]],
@@ -189,8 +199,8 @@ const YOUR_DELIVERY_IS_PAUSED = "Your delivery is paused."
 const TAP_TO_DRIVE = "Tap to drive"
 const CLICK_OR_SPACE_TO_DRIVE = "Click or Space to drive"
 const TITLE = "DELIVERED!"
-const HEART_GOAL = "Land the heart in %s."
-const COFFEE_GOAL = "Land the coffee tray in %s."
+const HEART_GOAL = "Land the heart on the %s."
+const COFFEE_GOAL = "Land the tray on the %s."
 const PLAYER_TRIES = "Player %d   ·   3 tries"
 const ATTEMPTS = "Best of 3 tries"
 const TAP_TO_BRAKE = "Tap to brake"
@@ -236,7 +246,7 @@ const PLAYER = "Player %d"
 const TRY = "Try %d"
 const BEST_BADGE = "  ·  Best"
 static func delivery_goal(s:LevelSpec)->String:
-	return (COFFEE_GOAL if s.cargo.id=="CF" else HEART_GOAL)%s.goal
+	return (COFFEE_GOAL if s.cargo.id=="CF" else HEART_GOAL)%floor_name(s)
 
 static func stamp_goals(s:LevelSpec,special:=false)->Array:
 	if special:return ORDER_GOALS[s.id]
