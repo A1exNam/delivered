@@ -3,6 +3,7 @@
 // Use --check to compare the checked-in illustrations without writing.
 require("./bay.cjs")
 require("./street.cjs")
+require("./interiors.cjs")
 require("./murals.cjs")
 require("./neighbors.cjs")
 require("./kit.cjs")

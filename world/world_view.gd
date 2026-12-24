@@ -346,15 +346,44 @@ static func residents(spec:LevelSpec,k:int)->Array:
 		"R01":return ["guest"]
 	return ["tourist" if spec.id in ["27","30","42","12"] else "neighbor"]
 
+const DISPLAY_WALLS:={
+	"R01":"gallery_sea","R02":"library_gold","R03":"gallery_sea","R04":"library_blue",
+	"R05":"gallery_rose","R06":"library_gold","R07":"gallery_sea","R08":"library_blue",
+	"R09":"gallery_rose","R10":"gallery_rose",
+}
+
 func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 	var x:=window_center
 	if not s.bus.is_empty():
 		pic("room/interior",x,cy,window_width,h)
 		for j in 3:
-			pic("mech/bus_window",gate+8+96*j,cy-h*.12,83,h*.56,0,1,.66)
+			pic("mech/bus_window",gate+8+96*j,cy-h*.055,76,h*.445,0,1,.85)
+		if k>0 and decor.get("R09",false):souvenir("R09",gate+8,cy+h*.145,true)
 		return
 	if s.rooms[k][3]=="water":
 		pic("pier/pool_arch" if k==0 else "pier/pool_tile",x,cy,window_width,h)
+		if k>0 and decor.get("R06",false):
+			pic("cargo/duck/body",gate+1,cy-h*.255-14,35,30)
+		return
+	# The shelf is part of the background. Draw memorabilia behind the
+	# residents and leave the delivery area free, even after a return visit.
+	var link:=s.reply if s.order<=50 else s.id
+	var resolved:bool=decor.get(link,false) or (s.id==link and state.get("stars",0)>0)
+	var display_room:=k==1 or s.rooms.size()==1
+	var shelf_y:=cy-h*.5+h*104.0/205.0
+	if s.id=="R01" and k==1:
+		pic("pier/gallery_rose",x,cy,window_width,h)
+		wedding_photo(gate+74,shelf_y)
+		return
+	if s.order>50 or (display_room and resolved and s.rooms[k][3]!="tank"):
+		pic("pier/"+DISPLAY_WALLS[link],x,cy,window_width,h)
+		souvenir(link,gate+74,shelf_y,resolved)
+		return
+	if k==0 and s.cargo.id=="EG":
+		pic("pier/breakfast",x,cy,window_width,h)
+		return
+	if k==0 and s.id in ["03","02","50"]:
+		pic("pier/conservatory",x,cy,window_width,h)
 		return
 	if k==0 and s.id in WORKSHOPS:
 		pic("pier/workshop",x,cy,window_width,h)
@@ -364,7 +393,7 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 		key="pier/wide_"+["rose","sea","kitchen"][k]
 	else:
 		var first:=s.order%4
-		if s.cargo.id=="CA" or s.id in ["25","46"]:first=0
+		if s.cargo.id=="CA" or s.id=="46":first=0
 		if s.cargo.id=="CF" or s.id in ["11","15"]:first=2
 		if s.cargo.id=="PN":first=3
 		if s.cargo.id=="AQ" or s.id in ["22","28"]:first=1
@@ -466,7 +495,7 @@ func room(k:int) -> void:
 				pic("room/address_plate",gate+150,bottom-height*.7,57,38,-9)
 				words("10",gate+150,bottom-height*.7-2,53,22,true)
 			if cast.size()==2:people(cast[1],53,height*.92,expr,bottom)
-		if k==0 and s.cargo.id=="AQ":
+		if k==0 and s.cargo.id=="AQ" and s.id!="R01":
 			pic("room/bowl",gate+181,floor_y-25,64,51)
 			var fish_x:=gate+181
 			if response!=3:pic("room/fish",fish_x,floor_y-23,35,23)
@@ -512,12 +541,6 @@ func room(k:int) -> void:
 			pic("room/dish",gate+saucer_x,base_y-1,59,12)
 			pic("mech/lip",gate+165,base_y-7,37,8,18)
 		if k==0 and s.order==5 and not highlight_order:pic("room/dish",gate+53,floor_y,88,14)
-		if s.order==51 and k==1:
-			pic("ui/frame",x,cy,85,81)
-			pic("people/bride/joy",x-14,cy,38,38)
-			pic("people/groom/joy",x+15,cy,37,37)
-		if (k>0 or s.rooms.size()==1 or s.order>50):
-			set_dressing(gate+74,top+46,base_y)
 
 func pool_scale()->float:
 	# The inner radius of the painted ring is 54 at its native size.
@@ -535,49 +558,48 @@ func address(k:int)->void:
 	pic("room/address_plate",x,y,92,60,0,1,1.0 if target else 12.0)
 	words(r[0],x,y-1,69,ADDRESS_FONT,target)
 
-func set_dressing(x:float,y:float,floor_y:float)->void:
-	var link:String=s.reply if s.order<=50 else s.id
-	var resolved:bool=decor.get(link,false) or (s.id==link and state.get("stars",0)>0)
-	if resolved:
-		match link:
-			"R01":
-				pic("room/fish_tank",x,floor_y-25,83,53)
-				pic("room/fish",x,floor_y-22,34,22)
-			"R02":
-				# Celebrate a solved request without adding a fifth cup.
-				pic("fx/glint",x-18,y,22,22)
-				pic("fx/glint",x-2,y+12,12,12)
-			"R03":
-				pic("cargo/tv/body",x,y,89,55)
-				pic("world/cloud_b",x-4,y-8,43,19)
-			"R04":
-				pic("room/bench",x,y,72,48)
-				pic("fx/glint",x,y,28,28)
-			"R05":
-				pic("room/umbrella",x,y+8,108,62)
-				pic("people/guest/joy",x,y+39,43,43)
-			"R06":
-				pic("cargo/duck/body",x,floor_y-24,46,41)
-				life_ring(x,floor_y-4,.62)
-			"R07":
-				for i in 3:pic("fx/note",x+i*23,y+5*sin(i*3.1),23,28)
-			"R08":pic("cargo/balloons/knot",x,y,52,35,-8)
-			"R09":
-				for i in 2:pic("cargo/pizza/slice",x+i*25,y,29,39,i*42-23)
-			"R10":
-				for i in 2:
-					pic("ui/receipt",x+49*i,y,43,48,i*12-6)
-					pic("people/"+("bride" if i==0 else "groom")+"/joy",x+49*i,y,39,39)
-	elif s.order>50:
-		match link:
-			"R03":pic("room/antenna",x,y,61,51)
-			"R04":pic("cargo/fridge/magnet",x,y,38,38,-12)
-			"R05":pic("room/umbrella",x,y,96,55)
-			"R06":pic("cargo/duck/body",x,y,51,43)
-			"R07":pic("fx/note",x,y,42,45)
-			"R08":pic("mech/hinge",x,y,48,48)
-			"R09":pic("room/bench",x,floor_y-13,105,24)
-			"R10":pic("people/groom/joy",x,y,45,45)
+func wedding_photo(x:float,y:float)->void:
+	pic("pier/photo",x,y-28,83,56)
+	pic("people/bride/joy",x-16,y-29,29,37)
+	pic("people/groom/joy",x+14,y-29,29,37)
+
+func souvenir(link:String,x:float,y:float,resolved:bool)->void:
+	match link:
+		"R01":
+			if resolved:pic("room/fish_tank",x,y-23,91,46)
+			else:pic("room/bowl",x,y-23,59,46)
+			pic("room/fish",x,y-22,34,22)
+		"R02":
+			# Keep the four playable cups distinct from the souvenir.
+			pic("coast/pot",x,y-27,46,54)
+		"R03":
+			if resolved:
+				pic("cargo/tv/body",x,y-25,83,50)
+				pic("world/cloud_b",x-5,y-30,39,18)
+			else:pic("room/antenna",x,y-24,55,48)
+		"R04":
+			pic("pier/icebox",x,y-30,50,60)
+			pic("cargo/fridge/magnet",x+3,y-21,19,19,-12)
+		"R05":
+			pic("room/umbrella",x,y-27,103,58)
+			if resolved:pic("people/guest/joy",x+21,y-17,27,34)
+		"R06":
+			pic("cargo/duck/body",x,y-21,48,42)
+			if resolved:life_ring(x,y-7,.47)
+		"R07":
+			pic("pier/songbook",x,y-28,88,56)
+			for i in (3 if resolved else 1):
+				pic("fx/note",x-19+i*21,y-28+4*sin(i*3.1),18,23)
+		"R08":
+			pic("pier/pulley",x,y-31,70,60)
+			if resolved:pic("cargo/balloons/knot",x+11,y-13,39,26,-8)
+		"R09":
+			if resolved:
+				pic("room/dish",x,y-3,81,12)
+				for i in 2:pic("cargo/pizza/slice",x-10+i*20,y-19,25,32,i*43-20)
+			else:pic("pier/bench",x,y-24,102,48)
+		"R10":wedding_photo(x,y)
+	if resolved:pic("fx/glint",x+37,y-40,19,19)
 
 # Only the striped edge is a bouncy surface. The shop sits behind it.
 func awning_support(x:float,y:float,w:float,angle:float)->void:

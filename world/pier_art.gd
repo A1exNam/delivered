@@ -38,6 +38,12 @@ const INTERIORS:={
 	"pier/music_room":Rect2(710,1570,680,420),
 	"pier/open_cafe":Rect2(10,2010,680,420),
 	"pier/open_music_room":Rect2(710,2010,680,420),
+	"pier/breakfast":Rect2(10,2450,680,420),
+	"pier/conservatory":Rect2(710,2450,680,420),
+	"pier/gallery_rose":Rect2(10,2890,680,420),
+	"pier/gallery_sea":Rect2(710,2890,680,420),
+	"pier/library_gold":Rect2(10,3330,680,420),
+	"pier/library_blue":Rect2(710,3330,680,420),
 }
 const DECOR:={
 	"coast/palm":Rect2(8,8,520,664),
@@ -52,6 +58,11 @@ const DECOR:={
 	"pier/inlay":Rect2(8,1206,336,30),
 	"pier/coffee_bar":Rect2(544,704,456,579),
 	"room/bowl":Rect2(782,8,232,180),
+	"pier/photo":Rect2(544,301,249,168),
+	"pier/songbook":Rect2(810,301,176,112),
+	"pier/bench":Rect2(544,488,240,112),
+	"pier/icebox":Rect2(802,454,100,120),
+	"pier/pulley":Rect2(914,454,98,120),
 }
 const FACES:={
 	"calm":preload("res://art/pier/town.png"),

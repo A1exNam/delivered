@@ -325,6 +325,43 @@ func check_route_interiors(view:WorldView)->void:
 			failures+=1
 		previous=first
 
+# Visiting a neighbour changes the decor, never the clear landing area.
+func check_souvenirs(view:WorldView)->void:
+	var galleries:=WorldView.DISPLAY_WALLS.values().map(func(key):return ArtLayer.texture_for("pier/"+key))
+	var keepsakes:=[]
+	for key in ["pier/photo","pier/bench","pier/songbook","pier/icebox","pier/pulley"]:
+		keepsakes.append(ArtLayer.texture_for(key))
+	for solved in [false,true]:
+		view.decor={}
+		if solved:
+			for n in 10:view.decor["R%02d"%(n+1)]=true
+		for id in Book.LEVELS:
+			var spec:LevelSpec=Book.LEVELS[id]
+			if spec.order<=50 and spec.reply=="":continue
+			view.paint(spec,0,-1,[],{},1)
+			check_addresses(view)
+			var gallery_count:=0
+			var fish:=0
+			var shelf:=Rect2()
+			for i in view.next:
+				var item:=view.sprites[i]
+				var box:=item.transform*item.get_rect()
+				if item.texture==ArtLayer.texture_for("room/fish"):fish+=1
+				if item.texture in galleries:
+					gallery_count+=1
+					shelf=box
+					shelf.size.y*=.54
+				if item.texture in keepsakes and not shelf.encloses(box):
+					push_error("Souvenir outside alcove "+id)
+					failures+=1
+			if id=="R01" and fish!=1:
+				push_error("Expected one goldfish on the shelf")
+				failures+=1
+			if spec.order>50 and gallery_count!=spec.rooms.size():
+				push_error("Missing neighbour shelf "+id)
+				failures+=1
+	view.decor={}
+
 func check_crossings(view:WorldView)->void:
 	for pair in [["01",120],["01",150],["05",132],["04",134],["50",160],["42",136]]:
 		var spec:LevelSpec=Book.LEVELS[pair[0]]
@@ -407,6 +444,7 @@ func test()->void:
 	check_music_shop(view)
 	check_pools(view)
 	check_route_interiors(view)
+	check_souvenirs(view)
 	check_counted_cargo(view)
 	check_coffee(view)
 	check_crossings(view)

@@ -140,3 +140,46 @@ function coffeeBar(){
     rect(6,183,140,4,honey,2)
 }
 module.exports={consoleTable,lip,banquet,cafeTable,worktop,coachTable,mat,inlay,coffeeBar}
+
+// Mementos sit in the recessed shelves of the neighbours' apartments.
+function photo(){
+    rect(3,3,80,54,"573647",5)
+    rect(0,0,80,54,"efad4c",4)
+    rect(4,4,72,46,ivory,2)
+    rect(8,8,64,38,"e68478",2)
+    for(const x of [3,67])rect(x,49,10,7,walnut,2)
+}
+function songBook(){
+    path("1 5Q21 -1 44 6Q65 -1 87 5V54Q67 50 44 56Q24 50 1 54Z",red)
+    for(const x of [4,45])at(x,0,1,()=>{
+        path("0 2Q19 -2 39 5V52Q19 46 0 50Z",milk)
+        many(5,i=>line("5 "+(15+i*6)+"q12 -2 28 1","cfa47e",1.3))
+    })
+}
+function bench(){
+    for(const x of [15,98]){
+        rect(x,4,8,50,ink,3)
+        rect(x-4,51,16,5,ink,2)
+    }
+    for(const y of [0,14,30]){
+        rect(1,y,118,12,walnut,4)
+        rect(1,y,118,9,y==30?honey:oak,3)
+        for(const x of [19,102])dot(x,y+5,2,sun)
+    }
+    for(const x of [6,108])rect(x,22,6,17,teal,3)
+}
+function icebox(){
+    rect(3,0,44,58,"387a88",7)
+    rect(4,0,38,56,mint,6)
+    rect(4,20,39,3,teal,1.5)
+    for(const y of [8,28])rect(8,y,4,10,ivory,2)
+    for(const x of [11,33])rect(x,56,6,4,ink,2)
+    line("17 4H32",ivory,2.4)
+}
+function pulley(){
+    rect(31,1,8,26,ink)
+    path("23 1H47L44 14H26Z",orange)
+    line("35 34v9q4 12 -7 12q-8 0 -7 -8",ink,5)
+    dot(35,27,14,teal);dot(35,27,9,gold);dot(35,27,4,ink)
+}
+module.exports.keepsakes=[photo,songBook,bench,icebox,pulley]

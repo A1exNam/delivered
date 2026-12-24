@@ -14,9 +14,15 @@ platform("bus_body",500,550,()=>{
     rect(448,7,33,16,gold,7)
 })
 platform("bus_window",80,120,()=>{
-    rect(0,0,80,120,"539daf",10)
-    path("28 0H45L0 78V51 M76 8V26L20 119H7Z","aadbe1")
-    rect(0,86,80,34,marine,6)
+    rect(0,0,80,120,ink,10)
+    rect(4,5,72,110,"69b7ce",8)
+    path("4 65Q27 29 48 53Q59 62 76 43V95H4Z","418b9f")
+    path("4 67Q35 57 53 70Q64 76 76 64V91H4Z","286881")
+    rect(4,80,72,31,"298496")
+    line("9 86H35M40 95H70",mint,3)
+    path("31 5H44L4 76V51 M76 8V26L23 115H10Z","e2fffd64")
+    rect(5,94,70,18,"1a4668",5)
+    rect(20,99,40,4,"5a87a0",2)
 })
 platform("bus_wheel",100,100,wheel)
 platform("water",250,32,()=>{
