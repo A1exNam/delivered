@@ -3,6 +3,7 @@ extends RefCounted
 
 # Keep the original transparent sheets. Each sprite is a view into one of
 # them so the game can draw a detached tier without its neighbours.
+const FLEET:=preload("res://art/pier/fleet.png")
 const DRIVERS:=preload("res://art/pier/drivers.png")
 const WALL_ART:=preload("res://art/pier/murals.png")
 const MURALS:=["groves","sunset","coffee","shoal","sails","meadow"]
@@ -106,6 +107,11 @@ static func region(sheet:Texture2D,bounds:Rect2)->AtlasTexture:
 
 static func make_atlas()->Dictionary:
 	var result:={}
+	# Three rows in tools/flat/fleet.cjs, drawn at 4x.
+	for i in 3:
+		result["fleet/body%d"%(i+1)]=region(FLEET,Rect2(16,16+i*560,1008,528))
+		result["fleet/wheel%d"%(i+1)]=region(FLEET,Rect2(1056,16+i*560,192,192))
+	result["fleet/flame"]=region(FLEET,Rect2(1056,1376,208,104))
 	for i in 5:
 		for mood in 3:
 			var face:String=["driver","driver_surprise","driver_blink"][mood]

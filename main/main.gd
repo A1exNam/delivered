@@ -35,7 +35,6 @@ func _ready()->void:
 	game.attempt_started.connect(audio.drive)
 	game.brake_applied.connect(audio.brake)
 	game.rescued.connect(func():audio.effect("spring",1.15,-10))
-	game.star_collected.connect(func():audio.effect("rare",1.23,-10))
 	game.result_committed.connect(func(_shot:Dictionary):game.session.save_local())
 	game.impact.connect(audio.contact)
 	game.result_committed.connect(func(_shot:Dictionary):audio.finish(game))
@@ -188,9 +187,9 @@ func dispatch(action:String)->void:
 func menu_action(action:String)->void:
 	var g:=game
 	var ss:=g.session
-	if g.phase=="GARAGE" and (action.begins_with("paint_") or action.begins_with("driver_")):
+	if g.phase=="GARAGE" and (action.begins_with("skin_") or action.begins_with("driver_")):
 		var index:=int(action.get_slice("_",1))
-		if action.begins_with("paint_"):ss.choose_paint(index)
+		if action.begins_with("skin_"):ss.choose_skin(index)
 		else:ss.choose_driver(index)
 		ss.save_local()
 		dirty=true
@@ -231,13 +230,10 @@ func refresh()->void:
 		world.decor=g.session.solved if g.mode!="series" else {}
 		world.highlight_order=g.special_order()
 		world.tour_task=TourGoals.task(g.level.id) if g.on_tour() else ""
-		world.star=g.star
-		world.picked_at=g.picked_at
 		world.age=age
 		world.kick=g.kick
 		world.celebrating=g.phase=="RESULT" and g.goal_met()
-		world.paint_job=g.session.paint_job
-		world.lined_up=g.phase=="DRIVE" and g.on_tour() and g.lined_up()
+		world.van_skin=g.session.van_skin
 		hud.release=hold_launch and drive_frames>=15
 		var n:=float(g.tick)
 		var time:=-1.0

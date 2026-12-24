@@ -141,11 +141,11 @@ func check_tempo()->void:
 			total[n]=total.get(n,0)+1
 			longest=maxi(longest,streaks[n])
 			most=maxi(most,total[n])
-		require(streaks.has(Coast.ideal(id)),"Reachable star "+id)
+		require(streaks.has(Coast.ideal(id)),"Reachable approach "+id)
 		widths.append(streaks.size())
 		if widths.size() in [4,5,6,7]:
 			require(streaks.size()>=11 and streaks.size()<=26,"First contracts have readable timing "+id)
-			require(absi(Coast.ideal(id)-Coast.ideal(Coast.STOPS[widths.size()-2]))>=6,"Re-aim for the next star "+id)
+			require(absi(Coast.ideal(id)-Coast.ideal(Coast.STOPS[widths.size()-2]))>=6,"Re-aim for the next stop "+id)
 		last=streaks
 	print("Coast fixed delay: consecutive=",longest," total=",most)
 	require(longest<=3 and most<=19,"One fixed delay bypasses too many orders")
@@ -256,24 +256,24 @@ func check_tour_guidance()->void:
 		f.primary()
 		require(f.guide_ranges()==[[80,86]],"The retry marks must agree with the advice")
 		f.tick=83
-		require(f.launch_cue()==(attempt==1) and f.lined_up()==(attempt==1),"Escalate help on the earlier bounce")
+		require(f.launch_cue()==(attempt==1),"Escalate help on the earlier bounce")
 		f.tick=107
 		require(not f.launch_cue(),"Do not prompt a second conflicting release")
 		f.tick=0
-	require(shoot(83).stars>0 and f.session.stars.has("03"),"The earlier bounce crosses the star too")
+	require(shoot(83).stars>0,"Earlier bounce completes the order")
 	f.prepare("27")
 	require(shoot(138).stars==0,"Miss just short of the direct route")
 	f.primary()
 	f.tick=170
-	require(f.launch_cue() and not f.lined_up(),"Cue a direct delivery without highlighting the star")
+	require(f.launch_cue(),"Cue a direct delivery")
 	f.tick=0
-	require(shoot(170).stars>0 and not f.session.stars.has("27"),"Direct route earns delivery only")
+	require(shoot(170).stars>0,"Direct route completes the order")
 	for id in Coast.STOPS:
 		f.prepare(id)
 		for mode in [1,2]:
 			f.guide=mode
 			for band in f.goal_bands():
-				# Exercise every alternate window, even when it misses the star.
+				# Exercise every alternate window.
 				var middle:int=(band[0]+band[1])>>1
 				f.previous=[[Ballistics.wheel(middle)-19.0,0.0]]
 				require(f.guide_ranges()==[band],"Road marks "+id+" "+str(band))
@@ -302,19 +302,39 @@ func check_coast()->void:
 		var id:=f.level.id
 		var n:=Coast.ideal(id)
 		require(f.session.number(id)=="%02d"%slot and f.session.recommended==id,"Stop "+id)
-		require(f.star.x>290 and f.star.x<930 and f.star.y>95 and f.star.y<510,"Star location "+id+" "+str(f.star))
 		var r:=shoot(n)
-		require(r.stars>0 and r.get("new_star",false),"Star route "+id+" "+str(n))
-		require(f.session.stars.size()==slot,"Earn one star per address")
+		var expected:=int(slot>=5)+int(slot>=15)+int(slot>=30)
+		require(r.stars>0 and f.session.main_count==slot,"Clear stop "+id+" "+str(n))
+		require(f.session.van_skin==expected,"Earned van on "+id)
+		require(r.new_skin==(SessionState.SKINS[expected] if slot in [5,15,30] else ""),"Reward once "+id)
+		f.session.choose_skin(expected+1)
+		require(not f.session.pinned_skin,"Locked selection ignored")
 		if slot<50:f.primary()
-	require(f.session.completed.size()==10 and f.session.main_count>=SessionState.DRIVER_LEVELS[-1] and f.session.paint_job==8,"Tour rewards")
+	require(f.session.completed.size()==10 and f.session.main_count>=SessionState.DRIVER_LEVELS[-1] and f.session.van_skin==3,"Tour rewards")
 	var restored:=SessionState.new()
 	restored.coast=true
 	f.session.choose_driver(4)
-	f.session.choose_paint(2)
+	f.session.choose_skin(2)
 	restored.import_data(f.session.export_data())
-	require(restored.main_sum==f.session.main_sum and restored.main_count==50 and restored.stars.size()==50 and restored.driver==4 and restored.paint_job==2 and restored.pinned_paint,"Local progress")
-	require(not restored.secure("27"),"No duplicate")
+	require(restored.main_sum==f.session.main_sum and restored.main_count==50 and restored.driver==4 and restored.van_skin==2 and restored.pinned_skin,"Local progress")
+	var old:Dictionary=JSON.parse_string(f.session.export_data())
+	require(not old.has("stars") and not old.has("paint"),"Retire flight collectibles")
+	old.erase("skin")
+	old.erase("pinned_skin")
+	old.merge({"stars":["01"],"paint":8,"pinned_paint":true})
+	for paint_id in [8,0]:
+		var migrated:=SessionState.new()
+		migrated.coast=true
+		old.paint=paint_id
+		migrated.import_data(JSON.stringify(old))
+		require(migrated.main_count==50 and migrated.driver==4 and migrated.van_skin==(3 if paint_id else 0),"Migrate old van")
+	f=GameFlow.new()
+	f.session.coast=true
+	f.session.choose_skin(0)
+	for id in ["01","27","42","35","05","05"]:
+		f.prepare(id)
+		shoot(Coast.ideal(id))
+	require(f.session.main_count==5 and f.result.new_skin=="" and f.session.skin_available(1) and f.session.van_skin==0,"No duplicate or forced switch")
 	f=GameFlow.new()
 
 func _init()->void:

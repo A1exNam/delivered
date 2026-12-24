@@ -7,8 +7,11 @@ var replies:={}
 var solved:={}
 const DRIVERS:=["Cat","Puppy","Panda","Bunny","Raccoon","Duck"]
 const DRIVER_LEVELS:=[0,3,5,10,20,35]
+const SKINS:=["Classic","Surf Club","Dino Dash","Moonshot"]
+const SKIN_LEVELS:=[0,5,15,30]
 var driver:=0
-var pinned_paint:=false
+var van_skin:=0
+var pinned_skin:=false
 var completed:={}
 var ghosts:={}
 var misses:={}
@@ -21,8 +24,6 @@ var endings:={}
 var recommended:="01"
 
 var coast:=false
-var stars:={}
-var paint_job:=0
 var persistent:=false
 var browser_store:JavaScriptObject
 const FILE:="user://coast-v1.json"
@@ -45,33 +46,25 @@ func page_for(s:LevelSpec)->int:
 func route_name(index:int)->String:
 	return Coast.NAMES[index] if coast else Book.ROUTES[index]
 
-func paint_points()->int:
-	return stars.size() if coast else main_count
+func skin_available(index:int)->bool:
+	return index>=0 and index<SKINS.size() and main_count>=SKIN_LEVELS[index]
 
-func choose_paint(index:int)->void:
-	if index>=0 and index<=Coast.paint(paint_points()):
-		paint_job=index
-		pinned_paint=true
+func choose_skin(index:int)->void:
+	if skin_available(index):
+		van_skin=index
+		pinned_skin=true
 
 func choose_driver(index:int)->void:
 	if index>=0 and index<DRIVERS.size() and main_count>=DRIVER_LEVELS[index]:driver=index
 
-func paint_name()->String:
-	return Coast.PAINTS[paint_job-1] if paint_job else "Tangerine"
-
-func secure(id:String)->bool:
-	if stars.has(id):return false
-	stars[id]=true
-	if not pinned_paint and stars.size() in Coast.MILESTONES:paint_job=Coast.paint(stars.size())
-	return true
-
 # No shot bodies, cookies, remote calls or personal data. Only best scores,
-# unlocked side jobs, paint, preferences and the selected driver survive a restart.
+# unlocked side jobs, van, preferences and the selected driver survive a restart.
 func export_data()->String:
 	var marks:={}
 	for id in best:
 		if best[id].stars>0:marks[id]=best[id].score
-	return JSON.stringify({"marks":marks,"stars":stars.keys(),"replies":replies,"settings":settings,"driver":driver,"pinned_paint":pinned_paint,"paint":paint_job})
+	return JSON.stringify({"marks":marks,"replies":replies,"settings":settings,"driver":driver,
+		"pinned_skin":pinned_skin,"skin":van_skin})
 
 func import_data(data:String)->void:
 	var raw=JSON.parse_string(data)
@@ -85,7 +78,6 @@ func import_data(data:String)->void:
 	if links is Dictionary:
 		for k in links:
 			if k in Book.LEVELS and k.begins_with("R") and links[k] is String and links[k] in Book.LEVELS:replies[k]=links[k]
-	var medals=raw.get("stars")
 	var ids:=Coast.STOPS.duplicate()
 	for j in range(1,11):ids.append("R%02d"%j)
 	for id in ids:
@@ -95,11 +87,14 @@ func import_data(data:String)->void:
 		if points[0] not in [1.0,2.0,3.0]:continue
 		var mark:={"id":id,"stars":int(points[0]),"score":points,"invalid":false,"reply":""}
 		apply(mark,last_id+1,[])
-		if medals is Array and id in medals and not id.begins_with("R"):secure(id)
 	last_id=-1
-	var shade=raw.get("paint")
-	if (shade is float or shade is int) and shade>=0 and shade<=Coast.paint(stars.size()):paint_job=int(shade)
-	pinned_paint=raw.get("pinned_paint")==true
+	# Replaying marks earns the highest available van, including for v1
+	# saves. Honour a pinned classic, but never treat a paint ID as a skin.
+	var selected=raw.get("skin")
+	if raw.get("pinned_skin")==true and (selected is float or selected is int):
+		choose_skin(int(selected))
+	elif selected==null and raw.get("pinned_paint")==true and raw.get("paint")==0:
+		choose_skin(0)
 	var face=raw.get("driver")
 	if face is int or face is float:choose_driver(int(face))
 
@@ -191,6 +186,11 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 		var target:="R%02d"%(route_index+1)
 		if not replies.has(target):replies[target]=""
 	r.reward=main_count>before and main_count in DRIVER_LEVELS
+	r.new_skin=""
+	if main_count>before and main_count in SKIN_LEVELS:
+		var unlocked:=SKIN_LEVELS.find(main_count)
+		r.new_skin=SKINS[unlocked]
+		if not pinned_skin:van_skin=unlocked
 	r.ending=""
 	for condition in [[main_count==50,"campaign"],[main_sum+reply_sum==180,"perfect"]]:
 		if condition[0] and not endings.has(condition[1]):

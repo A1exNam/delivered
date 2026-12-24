@@ -22,7 +22,7 @@ static func sequence(flow:GameFlow)->Array[ReceiptCue]:
 	cues.append(ReceiptCue.new(DeliveryHUD.VERDICT_AT+.20,"stamp",1.05 if won else .78,-8 if won else -13))
 	if not won and flow.mode!="series":
 		cues.append(ReceiptCue.new(DeliveryHUD.NOTE_AT,"keys",1.0,-14))
-	elif shot.get("reward",false) or shot.get("new_paint",false):
+	elif shot.get("reward",false) or shot.get("new_skin","")!="":
 		cues.append(ReceiptCue.new(DeliveryHUD.NOTE_AT,"spark",1.22,-14))
 	else:
 		cues.append(ReceiptCue.new(DeliveryHUD.NOTE_AT+.06,"pop",1.15,-15))

@@ -41,7 +41,7 @@ func area(action:String,x:float,y:float,w:float,h:float)->void:
 
 func render()->void:
 	reset_page()
-	paint_job=flow.session.paint_job
+	van_skin=flow.session.van_skin
 	pages=1
 	match flow.phase:
 		"READY","DRIVE","FLIGHT","SETTLE","RESULT":street()
@@ -102,22 +102,16 @@ func street_line(value:String,x:float,y:float,width:float,fs:int,heading_text:=f
 	var night:=Coast.hour(flow.level.id)==2
 	return text_at(value,x+width*.5,y,width,fs,night,false,true,DISPLAY if heading_text else UI_FONT)
 
-func star_count(x:float,y:float)->void:
-	paper(x,y,118,66)
-	pic("ui/star",x-28,y,40,40)
-	text_at(str(flow.session.stars.size()),x+20,y-1,57,32,false,true)
-
 func ready_tour()->void:
 	var s:=flow.level
 	btn("routes",111,57,158,66,false,"Levels","routes",25)
-	star_count(263,57)
 	var fresh:=s.id=="01" and flow.session.main_count==0
 	if fresh:
 		pic("coast/title",311,155,560,67)
-		street_line("Hit the star on the way to the "+English.floor_name(s),36,217,604,32)
+		street_line("Deliver the cake to the "+English.floor_name(s),36,217,604,32)
 	else:
 		street_line("#"+flow.session.number(s.id)+"   "+s.title,31,141,554,59,true)
-		var goal:="Aim for "+English.floor_name(s)+"  •  Grab the star"
+		var goal:="Aim for the "+English.floor_name(s)
 		if TourGoals.task(s.id)!="learn":goal=English.tour_prompt(s)
 		if s.id=="27":goal="Bounce into the upper pool"
 		if s.id=="42":goal="Catch the moving bus"
@@ -227,9 +221,9 @@ func result_title(r:Dictionary,won:bool)->void:
 
 func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
 	var note:="“"+comment+"”"
-	if r.get("reward",false) and r.get("new_paint",false):note="New van paint and driver in Garage!"
+	if r.get("new_skin","")!="":
+		note=r.new_skin+(" and a new driver unlocked!" if r.reward else " unlocked in Garage!")
 	elif r.get("reward",false):note="New driver in Garage!"
-	elif r.get("new_paint",false):note="New van paint in Garage!"
 	elif flow.armed and won:note="Saved in midair!"
 	elif r.reason=="no_bounce":note=English.HIT_AWNING
 	elif not won and not series:note=brake_advice()
@@ -417,7 +411,6 @@ func route_map()->void:
 			cargo_icon(item.cargo,x+32,y-20,67)
 			text_at(display,x-49,y-29,87,37,false,true)
 			stamps(ss.best.get(id,{}),x-44,y+8,26)
-			if id in ss.stars:pic("ui/star",x+84,y-47,31,31)
 			var name_text:=item.title
 			if archive and id in ss.replies and not id in ss.solved:
 				name_text=English.DISPATCHER_PICK if ss.replies[id]=="" else English.NEW_FROM+ss.number(ss.replies[id])
@@ -443,38 +436,33 @@ func garage()->void:
 	var zoom:=1.68
 	var placement:=Transform2D(0,Vector2.ONE*zoom,0,Vector2(296,507)-Vector2(640,611)*zoom)
 	for i in range(first,next):sprites[i].transform=placement*sprites[i].transform
-	text_at(ss.paint_name()+"  •  "+SessionState.DRIVERS[driver_skin],296,611,474,30,false,true)
+	text_at(SessionState.SKINS[van_skin]+"  •  "+SessionState.DRIVERS[driver_skin],296,611,474,30,false,true)
 	paper(897,365,663,405)
-	text_at("Van paint",737,214,278,34,false,true,true)
-	var points:=ss.paint_points()
-	var info:="%d stars"%points if ss.coast else "%d levels"%points
-	if ss.coast and points==1:info="1 star"
-	text_at(info,1085,214,216,25,false,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
-	var limit:=Coast.paint(points)
-	for i in Coast.COLORS.size():
-		var x:=628+i*67
-		var selected:=i==paint_job
-		var locked:=i>limit
-		var key:="paint_"+str(i)
-		if not locked:area(key,x,284,64,69)
-		var size:=54 if locked or key!=over else 60
-		if selected:
-			pic("ui/heart_plate",x,284,66,66).modulate=INK
-			pic("ui/heart_plate",x,284,58,58)
-			size=50
-		pic("ui/heart_plate",x,284,size,size).modulate=Color(Color(Coast.COLORS[i]),.68 if locked else 1.0)
-		if i==8:pic("fx/glint",x,284,33,33)
-		if locked:
-			var cost:int=Coast.MILESTONES[i-1]
-			if ss.coast:pic("ui/star",x-14,337,24,24)
-			text_at(str(cost),x+12 if ss.coast else x,337,31,21,false,true)
-		elif selected:
-			pic("ui/check",x,337,31,31)
-	pic("world/lane_mark",897,369,597,3).modulate=Color("daebe8")
-	text_at("Driver",731,407,266,34,false,true,true)
+	text_at("Vans",734,199,280,32,false,true,true)
 	var cleared:="%d levels cleared"%ss.main_count
 	if ss.main_count==1:cleared="1 level cleared"
-	text_at(cleared,1050,407,284,24,false,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	text_at(cleared,1050,199,300,24,false,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	for i in SessionState.SKINS.size():
+		var x:=669+i*152
+		var selected:=i==van_skin
+		var locked:=not ss.skin_available(i)
+		var key:="skin_"+str(i)
+		var hover:=key==over and not locked
+		paper(x,296,144,139,"pressed" if locked else "button_secondary",1,.94 if hover else 1.0)
+		if selected:paper(x,296,148,143,"frame")
+		if not locked:area(key,x,296,144,139)
+		var start:=cursor()
+		thumbnail(i,x,266,.51 if hover else .47)
+		if locked:reveal(start,0,.68)
+		text_at(SessionState.SKINS[i],x,312,134,22,false,true)
+		if locked:
+			text_at("Level %d"%SessionState.SKIN_LEVELS[i],x,340,122,20)
+		elif selected:
+			pic("ui/check",x,340,29,29)
+		else:
+			text_at("Select",x,340,121,20,false,true).add_theme_color_override("font_color",Color("007e79"))
+	pic("world/lane_mark",897,382,597,3).modulate=Color("daebe8")
+	text_at("Driver",727,409,266,32,false,true,true)
 	for i in SessionState.DRIVERS.size():
 		var x:=646+i*100
 		var threshold:int=SessionState.DRIVER_LEVELS[i]

@@ -179,6 +179,35 @@ func check_landing_spots(view:WorldView)->void:
 				failures+=1
 	view.tour_task=""
 
+# Cosmetics must keep the actual launch and aiming geometry intact.
+func check_fleet(view:WorldView)->void:
+	var level:LevelSpec=Book.LEVELS["01"]
+	for model in SessionState.SKINS.size():
+		view.van_skin=model
+		var body:=ArtLayer.texture_for("van/truck_body" if model==0 else "fleet/body%d"%model)
+		var wheel:=ArtLayer.texture_for("van/wheel" if model==0 else "fleet/wheel%d"%model)
+		for index in SessionState.DRIVERS.size():
+			view.driver_skin=index
+			for n in [0,150]:
+				view.paint(level,n,-1,[],{},1)
+				var driver:=ArtLayer.texture_for(ArtLayer.driver_key(index))
+				var found:=[]
+				var wheels:=[]
+				for i in view.next:
+					var item:=view.sprites[i]
+					if item.texture==wheel:wheels.append(item.position)
+					if item.texture in [body,driver]:found.append(item.texture)
+					if item.texture==ArtLayer.texture_for("van/ramp"):
+						if absf(item.position.x-Ballistics.van(n)-24)>.01:
+							push_error("Shifted lift on "+SessionState.SKINS[model])
+							failures+=1
+				var front:=Vector2(Ballistics.wheel(n),589)
+				if found!=[body,driver] or wheels.size()!=2 or not wheels[1].is_equal_approx(front) or not wheels[0].is_equal_approx(front-Vector2(148,0)):
+					push_error("Misaligned axles or cabin on "+SessionState.SKINS[model])
+					failures+=1
+	view.driver_skin=0
+	view.van_skin=0
+
 func check_brake_marks(view:WorldView)->void:
 	var last_width:=INF
 	var keys:=Coast.STOPS.duplicate()
@@ -486,6 +515,7 @@ func test()->void:
 	var view:=WorldView.new()
 	root.add_child(view)
 	check_atlas(view)
+	check_fleet(view)
 	check_brake_marks(view)
 	check_landing_spots(view)
 	check_music_shop(view)

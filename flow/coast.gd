@@ -2,7 +2,7 @@ class_name Coast
 extends RefCounted
 
 # Public numbers are stops on the journey. Physics, replays and challenges use
-# stable level IDs. Each stop has one optional gold star, never a gate.
+# stable level IDs.
 const STOPS:=[
 	"01","27","42","35","05", "36","07","20","23","03",
 	"11","31","08","16","30", "38","02","19","41","24",
@@ -14,10 +14,6 @@ const NAMES:=["Postcard Bay","Market Street","Marina Club","Golden Mile","Sunset
 # Aim *through* the trampoline, lift etc., even where a direct shot works too.
 const TRICK:={"27":96,"42":136,"35":81,"05":132,"07":152,"20":91,"03":107,"30":125,"47":108,
 	"24":121,"21":116,"18":86,"32":111,"15":97,"34":116,"40":92,"49":193,"48":61}
-const RADIUS:=24.0
-const MILESTONES:=[1,3,6,10,15,25,35,50]
-const PAINTS:=["Sunbeam","Seafoam","Berry","Lemon","Lagoon","Violet","Midnight","Aurora"]
-const COLORS:=["f04e38","ffad2a","25b7a7","e34472","ffdc54","297bc9","8d6acb","2a4262","e55687"]
 
 # The street and the text above it must agree on sky contrast, including
 # letter deliveries and the alternative order of the original levels.
@@ -40,7 +36,7 @@ static func stripe(spec:LevelSpec,band:Array)->Vector2:
 	var high:=Ballistics.wheel(band[1])
 	var half:=stripe_width(spec)*.5
 	var mid:=(low+high)*.5
-	# Within a wide physical interval, favour the star. On a tight trick
+	# Within a wide physical interval, favour the intended trick. On a tight trick
 	# distribute the extra input tolerance evenly around the actual route.
 	if high-low>2*half and spec.order<=50:
 		var target_tick:=ideal(spec.id)
@@ -64,36 +60,3 @@ const BLEND_TIME:=.16
 static func launch_offset(n:int,release:int,t:float)->float:
 	if n==release or release<0 or t>=BLEND_TIME:return 0.0
 	return (Ballistics.van(n)-Ballistics.van(release))*(1-smoothstep(0,BLEND_TIME,t))
-
-static func point(model:ShotSim)->Vector2:
-	return Vector2(model.core.x,model.core.y)
-
-# Same integrator as play, including gusts and early collisions. A fixed
-# number of samples costs at most 72 substeps per changed launch position.
-static func arc(spec:LevelSpec,tick:int)->PackedVector2Array:
-	var model:=ShotSim.new(spec,tick)
-	var path:=PackedVector2Array([point(model)])
-	for i in 12:
-		for step in 6:
-			model.step()
-		path.append(point(model))
-		if not model.result.is_empty():break
-	return path
-
-static func target(spec:LevelSpec)->Vector2:
-	var path:=arc(spec,ideal(spec.id))
-	# Keep the star in the sky beside the wider three-storey building.
-	var index:=5 if spec.id=="05" else 8
-	# Keep the star clear of the moving vehicle throughout the approach.
-	var limit:=715.0 if spec.id=="50" else 750.0
-	if not spec.bus.is_empty():limit=minf(limit,spec.x-spec.bus[0]-224)
-	while index>3 and path[index].x>limit:index-=1
-	return path[index]
-
-static func touches(path:PackedVector2Array,star:Vector2)->bool:
-	for p in path:
-		if p.distance_squared_to(star)<=RADIUS*RADIUS:return true
-	return false
-
-static func paint(total:int)->int:
-	return MILESTONES.filter(func(bound):return total>=bound).size()

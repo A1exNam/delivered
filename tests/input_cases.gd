@@ -47,14 +47,14 @@ func tap(x:float,y:float)->void:
 
 func check_clear_sky()->void:
 	var view:WorldView=app.world
-	var stars:=0
 	for i in view.next:
 		var sprite:=view.sprites[i]
-		if sprite.texture==ArtLayer.texture_for("coast/star"):stars+=1
+		if sprite.texture.resource_path.ends_with("/coast/star.png"):expect(false,"Flying collectible")
 		if sprite.texture==ArtLayer.texture_for("ui/heart_plate"):
 			var bounds:=sprite.transform*sprite.get_rect()
 			expect(bounds.size.x>16,"No dotted preview during approach")
-	expect(stars==1,"Keep one collectible star")
+	for i in app.hud.next:
+		if app.hud.sprites[i].texture==ArtLayer.texture_for("ui/star"):expect(false,"Collectibles counter")
 
 func check_pause(actions:Array)->void:
 	expect(g.phase=="PAUSED" and router.items.map(func(item):return item[0])==actions,"Visible pause actions in order")
@@ -122,7 +122,7 @@ func check_receipt_audio()->void:
 	sound_frame(.59)
 	sound_frame(.61,"paper")
 	sound_frame(.81,"stamp")
-	sound_frame(1.06,"spark")
+	sound_frame(1.12,"pop")
 	for j in 3:sound_frame(2.01+.45*j,"pop")
 	sound_frame(3.26,"paper")
 	for j in 4:sound_frame(3.51+.15*j,"bead")
@@ -196,12 +196,12 @@ func test()->void:
 	check_clear_sky()
 	while g.tick<150 and g.phase=="DRIVE":frame()
 	check_clear_sky()
-	expect(g.lined_up() and app.hud.release and app.world.lined_up,"Hold to aim, keep the star cue")
+	expect(g.launch_cue() and app.hud.release,"Hold to aim using the road")
 	touch(320,305,0,false)
 	frame()
-	expect(g.phase=="FLIGHT" and g.sim.n==150 and not app.world.lined_up,"Release launches and clears timing cue")
+	expect(g.phase=="FLIGHT" and g.sim.n==150,"Release launches at wheel position")
 	frame(175)
-	expect(g.phase=="RESULT" and g.session.paint_job==1,"Gold star awards paint")
+	expect(g.phase=="RESULT" and g.session.van_skin==0 and g.session.main_count==1,"First delivery counts toward the new van")
 	expect(router.hit(Vector2(201,632))=="" and router.items.size()==1,"No invisible Next")
 	var award:=g.session.export_data()
 	touch(201,632,0,true)
@@ -217,7 +217,7 @@ func test()->void:
 	while g.tick<96 and g.phase=="DRIVE":frame()
 	tap(420,290)
 	frame(215)
-	expect(g.phase=="RESULT" and g.goal_met() and g.session.stars.size()==2,"Second stop bounce")
+	expect(g.phase=="RESULT" and g.goal_met() and g.session.main_count==2,"Second stop bounce")
 	tap(420,290)
 	expect(g.phase=="RESULT" and not app.hud.revealing_result(),"Tap the field to reveal a win")
 	tap(420,290)
@@ -325,13 +325,19 @@ func test()->void:
 	app.set_volume(100,true)
 	g.push("GARAGE")
 	frame()
-	expect(router.items.size()==6,"Only unlocked paint and driver targets")
-	tap(628,284)
+	expect(router.items.size()==4,"Only unlocked van and driver targets")
+	tap(669,284)
 	tap(746,477)
-	expect(g.session.paint_job==0 and g.session.driver==1,"Choose van and driver")
-	g.session.secure("35")
+	expect(g.session.van_skin==0 and g.session.driver==1 and g.session.pinned_skin,"Choose van and driver")
+	tap(821,284)
 	tap(1146,477)
-	expect(g.session.paint_job==0 and g.session.driver==1,"Locked driver and pinned paint")
+	expect(g.session.van_skin==0 and g.session.driver==1,"Locked driver and van")
+	g.session.main_count=30
+	app.dirty=true
+	frame()
+	for i in [3,2,1,0]:
+		tap(669+i*152,284)
+		expect(g.session.van_skin==i and app.hud.van_skin==i and g.session.driver==1,"Switch van independently "+str(i))
 	g.back()
 	router.reset(true)
 	g.session=SessionState.new()

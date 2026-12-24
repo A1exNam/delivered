@@ -11,12 +11,9 @@ const EXTRAS:={
 	"coast/burst":preload("res://art/coast/burst.png"),
 	"coast/golden":preload("res://art/coast/golden.png"),
 	"coast/gull":preload("res://art/coast/gull.png"),
-	"coast/haze":preload("res://art/coast/haze.png"),
 	"coast/noon":preload("res://art/coast/noon.png"),
 	"coast/rail":preload("res://art/coast/rail.png"),
-	"coast/ring":preload("res://art/coast/ring.png"),
 	"coast/shadow":preload("res://art/coast/shadow.png"),
-	"coast/star":preload("res://art/coast/star.png"),
 	"coast/trim":preload("res://art/coast/trim.png"),
 }
 var sprites:Array[Sprite2D]=[]
@@ -25,7 +22,7 @@ var next:=0
 var written:=0
 var group:=Transform2D.IDENTITY
 var order:=0
-var paint_job:=0
+var van_skin:=0
 var driver_skin:=0
 
 func begin() -> void:
@@ -184,6 +181,40 @@ func cargo_icon(c:CargoSpec,x:float,y:float,extent:float)->void:
 static func driver_key(index:int,face:="driver")->String:
 	return "van/"+face if index==0 else "pier/"+face+str(index)
 
+# Cabin centres and brake lamps relative to the midpoint of the axles.
+const CABINS:=[Vector2(51,-64),Vector2(54,-62),Vector2(8,-61),Vector2(42,-67)]
+const LAMPS:=[Vector2(-110,-35),Vector2(-113,-27),Vector2(-102,-20),Vector2(-110,-42)]
+
+func chassis(model:int,clock:float,braking:float,moving:bool,still:bool)->void:
+	if model==0:
+		pic("van/truck_body",0,-48,236,118).modulate=Color("f04e38")
+		pic("coast/trim",0,-48,236,118)
+	else:
+		if model==3 and braking<0:
+			var pulse:=0.0 if still else sin(clock*31)
+			var plume:=(clampf((group.origin.x-150)*.68,0,45) if moving else 0.0)+16+3*pulse
+			pic("fleet/flame",-111-plume*.5,-41,plume,20+2*pulse)
+		pic("fleet/body%d"%model,0,-48,252,132)
+	var face:="driver_surprise" if braking>=0 and braking<1 else ("driver_blink" if fmod(clock,3.8)>.0 and fmod(clock,3.8)<.115 else "driver")
+	var seat:Vector2=CABINS[model]
+	var size:=46 if model<2 else 42
+	pic(driver_key(driver_skin,face),seat.x,seat.y-2*int(clock<.7),size,size)
+	if braking>=0:
+		var lamp:Vector2=LAMPS[model]
+		pic("van/brake_light",lamp.x,lamp.y,10,13)
+
+func wheels(model:int,center:Vector2,dip:float,angle:float)->void:
+	var wheel:="van/wheel" if model==0 else "fleet/wheel%d"%model
+	var size:=46 if model==0 else 48
+	for i in [-1,1]:
+		pic(wheel,center.x+74*i,center.y-(8*dip if i==-1 else 0.0),size,size,angle)
+
+func thumbnail(model:int,x:float,y:float,zoom:float)->void:
+	group=Transform2D(0,Vector2.ONE*zoom,0,Vector2(x,y+43*zoom))
+	chassis(model,1.3,-1,false,true)
+	wheels(model,Vector2.ZERO,0,0)
+	group=Transform2D.IDENTITY
+
 func van(center:float, clock:float, braking:float, moving:bool, small_motion:bool) -> void:
 	var dip:=0.0
 	if braking>=0 and not small_motion:
@@ -196,13 +227,7 @@ func van(center:float, clock:float, braking:float, moving:bool, small_motion:boo
 			if braking<.4 and not small_motion:pic("fx/puff",center+x-22-70*braking,596-30*braking,44,25,0,1-braking*2.5)
 	var tilt:=deg_to_rad(5*dip-(1.4 if moving else 0.0))
 	group=Transform2D(tilt,Vector2(center,589+roll-74*sin(tilt)))
-	var paint:=Color(Coast.COLORS[paint_job])
-	if paint_job==8 and not small_motion:paint=Color.from_hsv(fmod(clock*.12,1.0),.77,.99)
-	pic("van/truck_body",0,-48,236,118).modulate=paint
-	pic("coast/trim",0,-48,236,118)
-	var face:="driver_surprise" if braking>=0 and braking<1 else ("driver_blink" if fmod(clock,3.8)>.0 and fmod(clock,3.8)<.115 else "driver")
-	pic(driver_key(driver_skin,face),51,-64-2*int(clock<.7),46,46)
-	if braking>=0:pic("van/brake_light",-110,-35,10,13)
+	chassis(van_skin,clock,braking,moving,small_motion)
 	group=Transform2D.IDENTITY
 	# The cargo starts at center+55, with its underside at y=450.
 	# The scissor bed stays seated on the roof while the springs release.
@@ -213,5 +238,4 @@ func van(center:float, clock:float, braking:float, moving:bool, small_motion:boo
 	var mount:=491.0+roll-5.0*dip
 	pic("van/ramp",center+24,(bed_top+mount)*.5,183,mount-bed_top)
 	if braking<0:pic("coast/shadow",center+53,450,118,11,0,.59)
-	for i in [-1,1]:
-		pic("van/wheel",center+74*i,589-(8*dip if i==-1 else 0.0),46,46,rad_to_deg((center-150)/23))
+	wheels(van_skin,Vector2(center,589),dip,rad_to_deg((center-150)/23))

@@ -28,9 +28,6 @@ var decor:={}
 var age:=0.0
 var kick:=Vector2.ZERO
 var celebrating:=false
-var star:=Vector2.ZERO
-var picked_at:=-1.0
-var lined_up:=false
 var facts:={}
 var state:={}
 var time:=0.0
@@ -38,6 +35,7 @@ var physical:=0.0
 var s:LevelSpec
 var gate:=0.0
 var elapsed:=-1.0
+
 func _init()->void:
 	position.x=-CAMERA_X
 
@@ -70,7 +68,6 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			pic("ui/heart_plate",807,366,42,42)
 			pic("ui/arrow_right",807,366,35,35,90)
 		if guide!=Vector2.ZERO:brake_mark(guide)
-	if star!=Vector2.ZERO:draw_star()
 	var center:=Ballistics.van(tick)
 	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
 	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,false)
@@ -177,21 +174,6 @@ func brake_mark(guide:Vector2)->void:
 	for i in count:
 		pic("pier/stripe",start+(i+.5)*pitch,636,pitch,20,0,.76)
 	pic("pier/wheel_arrow",middle,659,34,24,0,.94)
-
-func draw_star()->void:
-	if picked_at<0:
-		var size:=68.0 if lined_up else 57.0
-		var tilt:=7*sin(time*4)
-		var pulse:=1.0+sin(time*4.5)*.08
-		pic("coast/haze",star.x,star.y,106*pulse,106*pulse,0,1)
-		pic("coast/ring",star.x,star.y,size*1.22*pulse,size*1.22*pulse,0,1.0 if lined_up else .52)
-		pic("coast/star",star.x,star.y,size,size,tilt)
-	elif elapsed-picked_at<.42:
-		var f:=(elapsed-picked_at)/.42
-		for j in 11:
-			var ray:=Vector2.from_angle(j*TAU/11)
-			var loc:=star+ray*sqrt(f)*103
-			pic("fx/glint",loc.x,loc.y,31,31,200*f,1-f)
 
 const MARK_FIXTURES:={
 	"melody":["pad","awning"],"duet":["awning"],"bounce":["pad"],"bank":["awning"],
@@ -723,7 +705,7 @@ func celebrate()->void:
 		var y:=s.floor_y-16+vy*age+446*age*age
 		var shape:=pic("fx/confetti",x,y,6+6*absf(cos(age*16+j)),17,j*17+side*age*368)
 		shape.modulate=Color(STREAMERS[j%STREAMERS.size()],alpha)
-	if n==3 or state.get("new_star",false):
+	if n==3:
 		for i in 6:
 			var a:=float(i)*TAU/6
 			var d:=54+58*sqrt(age)

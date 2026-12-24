@@ -285,11 +285,14 @@ func test()->void:
 	render()
 	g.back()
 	g.push("GARAGE")
+	for skin in SessionState.SKINS.size():
+		g.session.choose_skin(skin)
+		render()
 	for i in SessionState.DRIVERS.size():
 		g.session.choose_driver(i)
 		render()
 		for item in app.input.items:
-			if item[0]!="back" and not item[0].begins_with("paint_") and not item[0].begins_with("driver_"):issue+=1
+			if item[0]!="back" and not item[0].begins_with("skin_") and not item[0].begins_with("driver_"):issue+=1
 	g.back()
 	g.push("CHALLENGE")
 	render()
