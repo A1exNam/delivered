@@ -16,6 +16,25 @@ def sample(data, region):
     return ImageStat.Stat(gray.crop(area)).mean[0]
 
 
+def wait_for_receipt(page, *, complete=True, timeout=9):
+    """Wait for the actual card and coral button, including slow landings."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        shot = page.screenshot()
+        image = Image.open(io.BytesIO(shot)).convert("RGB")
+        scale = image.width / 1280
+        card = image.getpixel((round(323*scale), round(45*scale)))
+        red, green, blue = image.getpixel((round(46*scale), round(632*scale)))
+        action = red > 200 and green < 105 and blue < 95
+        if min(card) > 230 and action == complete:
+            if complete:
+                # The action takes 180 ms to settle and become interactive.
+                page.wait_for_timeout(200)
+            return shot
+        page.wait_for_timeout(100)
+    raise AssertionError("Missing complete receipt" if complete else "Missed the reveal")
+
+
 def route(browser, device, destination, special_orders):
     # Midpoints of the seven launch windows, in real time at 60 ticks/s.
     delays = [2500,1580,2240,1360,2210,2400,2530]
@@ -52,7 +71,8 @@ def route(browser, device, destination, special_orders):
                         break
             page.wait_for_timeout(max(0,delay-(time.monotonic()-start)*1000))
             press()
-            page.wait_for_timeout(3590)
+            page.wait_for_timeout(2500)
+            wait_for_receipt(page)
             name = "%s-%02d-%d.png"%(device,address,trial)
             shot = page.screenshot(path=str(destination/name))
             # Only Next level has the white cargo tile. Retry is solid here.

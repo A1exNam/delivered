@@ -2,6 +2,7 @@
 import json, os, sys, threading, functools, http.server
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from route_test import wait_for_receipt
 
 
 class Local(http.server.SimpleHTTPRequestHandler):
@@ -62,11 +63,18 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
                 page.screenshot(path=str(out/(name+".png")))
                 print(name,page.evaluate("delays"),flush=True)
             click(472,264,410)
-            click(621,316,3000)
+            click(621,316,450)
+            opening=wait_for_receipt(page,complete=False)
+            (out/"before_skip.png").write_bytes(opening)
+            page.keyboard.press("Space")
+            # One press must finish the receipt well before the normal
+            # reveal ends, without restarting the van underneath it.
+            wait_for_receipt(page,timeout=1.1)
             snap("initial")
             for attempt in range(4):
                 click(156,630,2500 if attempt==3 else 410)
-                click(652,333,3000)
+                click(652,333,2400)
+                wait_for_receipt(page)
                 snap("retry%d"%attempt)
             click(156,634,1050)
             snap("next")
