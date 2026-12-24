@@ -234,9 +234,7 @@ func refresh()->void:
 		world.kick=g.kick
 		world.celebrating=g.phase=="RESULT" and g.goal_met()
 		world.paint_job=g.session.paint_job
-		world.aiming=g.phase=="DRIVE" and g.on_tour()
-		world.lined_up=world.aiming and g.lined_up()
-		if world.aiming:world.preview=g.predicted()
+		world.lined_up=g.phase=="DRIVE" and g.on_tour() and g.lined_up()
 		hud.release=hold_launch and drive_frames>=15
 		var n:=float(g.tick)
 		var time:=-1.0

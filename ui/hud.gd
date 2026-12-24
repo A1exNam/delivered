@@ -134,7 +134,7 @@ func drive_prompt()->void:
 		var aim:=flow.launch_cue()
 		if aim:command=msg+" now!"
 		var goal:=English.tour_prompt(s)
-		if s.id=="01":goal="Line up the dots with the star"
+		if s.id=="01":goal="Brake on the road mark"
 		if s.id=="27":goal="Bounce the duck into the top pool"
 		if s.id=="42":goal="Get the pizza onto the bus"
 		paper(218,61,380,82,"button_primary")

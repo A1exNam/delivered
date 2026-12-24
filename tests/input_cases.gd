@@ -45,6 +45,17 @@ func tap(x:float,y:float)->void:
 	touch(x,y,0,false)
 	frame()
 
+func check_clear_sky()->void:
+	var view:WorldView=app.world
+	var stars:=0
+	for i in view.next:
+		var sprite:=view.sprites[i]
+		if sprite.texture==ArtLayer.texture_for("coast/star"):stars+=1
+		if sprite.texture==ArtLayer.texture_for("ui/heart_plate"):
+			var bounds:=sprite.transform*sprite.get_rect()
+			expect(bounds.size.x>16,"No dotted preview during approach")
+	expect(stars==1,"Keep one collectible star")
+
 func _init()->void:
 	call_deferred("test")
 
@@ -54,17 +65,21 @@ func test()->void:
 	g=app.game
 	router=app.input
 	expect(g.on_tour(),"F5 starts the coast tour")
-	expect(not app.world.aiming and g.guide_ranges().size()==1,"Single road zone and no trajectory before starting")
+	expect(g.guide_ranges().size()==1,"Single road zone before starting")
+	check_clear_sky()
 	tap(1215,57)
 	expect(g.phase=="PAUSED" and router.hit(Vector2(447,300))!="hint","Tutorial already has full guidance")
 	tap(447,199)
 	touch(320,305,0,true)
 	frame()
+	while g.tick<94 and g.phase=="DRIVE":frame()
+	check_clear_sky()
 	while g.tick<150 and g.phase=="DRIVE":frame()
-	expect(g.lined_up() and app.hud.release and app.world.aiming and not app.world.preview.is_empty(),"Hold to aim")
+	check_clear_sky()
+	expect(g.lined_up() and app.hud.release and app.world.lined_up,"Hold to aim, keep the star cue")
 	touch(320,305,0,false)
 	frame()
-	expect(g.phase=="FLIGHT" and g.sim.n==150 and not app.world.aiming,"Release launches and clears prediction")
+	expect(g.phase=="FLIGHT" and g.sim.n==150 and not app.world.lined_up,"Release launches and clears timing cue")
 	frame(175)
 	expect(g.phase=="RESULT" and g.session.paint_job==1,"Gold star awards paint")
 	tap(201,632)

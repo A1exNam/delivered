@@ -25,10 +25,8 @@ var decor:={}
 var age:=0.0
 var kick:=Vector2.ZERO
 var celebrating:=false
-var aiming:=false
 var star:=Vector2.ZERO
 var picked_at:=-1.0
-var preview:=PackedVector2Array()
 var lined_up:=false
 var facts:={}
 var state:={}
@@ -81,7 +79,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 				pic("pier/left",start-5,634,12,29)
 				pic("pier/right",finish+5,634,12,29)
 				if interval.size()==2:pic("pier/stripe",middle,634,maxf(span,3),29)
-	if star!=Vector2.ZERO:star_path()
+	if star!=Vector2.ZERO:draw_star()
 	var center:=Ballistics.van(tick)
 	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
 	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,false)
@@ -178,13 +176,7 @@ func contact_shadows(poses:Array)->void:
 		if p[7]=="saucer":pic("room/dish",p[1],y+1,46,9)
 		pic("coast/shadow",p[1],y+1,rx*2.25,clampf(rx*.23,5,15),0,.68)
 
-func star_path()->void:
-	if aiming:
-		var dark:=Coast.hour(s.id)==2
-		for i in range(3,preview.size()):
-			var dot:=preview[i]
-			pic("ui/heart_plate",dot.x,dot.y,15,15).modulate=INK if dark or lined_up else Color.WHITE
-			pic("ui/heart_plate",dot.x,dot.y,11,11).modulate=Color("ffcf39") if lined_up else (Color.WHITE if dark else INK)
+func draw_star()->void:
 	if picked_at<0:
 		var size:=68.0 if lined_up else 57.0
 		var tilt:=7*sin(time*4)
