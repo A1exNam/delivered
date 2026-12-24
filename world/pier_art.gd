@@ -4,6 +4,8 @@ extends RefCounted
 # Keep the original transparent sheets. Each sprite is a view into one of
 # them so the game can draw a detached tier without its neighbours.
 const DRIVERS:=preload("res://art/pier/drivers.png")
+const WALL_ART:=preload("res://art/pier/murals.png")
+const MURALS:=["groves","sunset","coffee","shoal","sails","meadow"]
 const VENUES:=preload("res://art/pier/venues.png")
 const SEAFRONT:={
 	"pier/pool_arch":Rect2(10,10,668,370),
@@ -16,6 +18,7 @@ const SEAFRONT:={
 	"pier/booth":Rect2(354,405,324,606),
 	"pier/records":Rect2(698,405,480,591),
 	"pier/canopy":Rect2(1198,405,516,96),
+	"pier/bracket":Rect2(1780,240,240,180),
 	"pier/music":Rect2(1198,528,660,408),
 }
 const KIT:=preload("res://art/pier/kit.png")
@@ -29,6 +32,11 @@ const INTERIORS:={
 	"pier/open_sea":Rect2(710,450,680,420),
 	"pier/wide_rose":Rect2(10,890,680,320),
 	"pier/wide_sea":Rect2(710,890,680,320),
+	"pier/wide_kitchen":Rect2(10,1230,680,320),
+	"pier/cafe":Rect2(10,1570,680,420),
+	"pier/music_room":Rect2(710,1570,680,420),
+	"pier/open_cafe":Rect2(10,2010,680,420),
+	"pier/open_music_room":Rect2(710,2010,680,420),
 }
 const DECOR:={
 	"coast/palm":Rect2(8,8,520,664),
@@ -80,6 +88,9 @@ static func make_atlas()->Dictionary:
 		for mood in 3:
 			var face:String=["driver","driver_surprise","driver_blink"][mood]
 			result["pier/%s%d"%[face,i+1]]=region(DRIVERS,Rect2(i*220+10,mood*220+10,200,200))
+	for i in MURALS.size():
+		result["mural/"+MURALS[i]]=region(WALL_ART,Rect2(10+i%2*740,10+floori(i/2.0)*380,720,360))
+	result["mural/tiles"]=region(WALL_ART,Rect2(10,1150,1440,72))
 	for key in SEAFRONT:result[key]=region(VENUES,SEAFRONT[key])
 	for key in PROPS:result[key]=region(KIT,PROPS[key])
 	for key in EXTERIOR:result[key]=region(STREET,EXTERIOR[key])

@@ -13,13 +13,19 @@ func check_addresses(view:WorldView,shot:="")->void:
 	var plates:=[]
 	var awnings:=[]
 	var openings:=[]
+	var rooms:=[]
 	var people:=[]
 	for i in view.next:
 		var sprite:=view.sprites[i]
 		var bounds:=sprite.transform*sprite.get_rect()
 		if sprite.texture in [ArtLayer.texture_for("pier/clay"),ArtLayer.texture_for("pier/glaze")]:
 			eaves=bounds.end.y
-		if sprite.texture in interiors and bounds.size.x>=320:openings.append(bounds)
+		if sprite.texture in interiors and bounds.size.x>=320:
+			if view.s.bus.is_empty() and rooms.has(sprite.texture):
+				push_error("Duplicate interior "+view.s.id)
+				failures+=1
+			rooms.append(sprite.texture)
+			openings.append(bounds)
 		if sprite.texture in [Art.ITEMS["mech/awning"][0],ArtLayer.texture_for("pier/canopy")]:awnings.append(bounds)
 		if sprite.texture in counters:
 			var pane:Rect2=openings.back()
@@ -47,11 +53,16 @@ func check_addresses(view:WorldView,shot:="")->void:
 			continue
 		var pane:Rect2=openings[k]
 		var plate:Rect2=plates[k]
+		if view.s.order<=50 and shot=="" and view.elapsed<0:
+			var travel:float=0 if view.s.bus.is_empty() else view.s.bus[0]
+			var swept:=Rect2(Vector2(view.s.x+WorldView.sign_offset(view.s)-46-travel,plate.position.y),Vector2(92+2*travel,60))
+			var star:=Coast.target(view.s)
+			var nearest:=star.clamp(swept.position,swept.end)
+			if star.distance_to(nearest)<40:
+				push_error("Star over address "+view.s.id+" "+address)
+				failures+=1
 		if view.s.id=="05":
 			var margin:=plate.position.x-view.gate-WorldView.facade_left(view.s)
-			if plate.grow(45).has_point(Coast.target(view.s)):
-				push_error("Star covers number "+address)
-				failures+=1
 			if margin<30 or absf(margin-(pane.position.x-plate.end.x))>.01:
 				push_error("Unequal space around number "+address)
 				failures+=1

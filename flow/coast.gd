@@ -47,7 +47,10 @@ static func target(spec:LevelSpec)->Vector2:
 	var path:=arc(spec,ideal(spec.id))
 	# Keep the star in the sky beside the wider three-storey building.
 	var index:=5 if spec.id=="05" else 8
-	while index>4 and path[index].x>750:index-=1
+	# Reserve space for the full travel of each moving number plate.
+	var limit:=715.0 if spec.id=="50" else 750.0
+	if not spec.bus.is_empty():limit=minf(limit,spec.x-spec.bus[0]-224)
+	while index>3 and path[index].x>limit:index-=1
 	return path[index]
 
 static func touches(path:PackedVector2Array,star:Vector2)->bool:

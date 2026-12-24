@@ -98,7 +98,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 				var surface:float=s.rooms[p[6]][4]
 				pic("mech/ripple",p[1],surface+2,126,14,0,.8)
 				# Only the near edge passes in front of a floating duck.
-				if p[6]==0:pic("pier/buoy",s.target(physical),surface,138,38)
+				if p[6]==0:pic("pier/buoy",s.target(physical),surface,138*pool_scale(),38*pool_scale())
 			else:cargo_pose(p,clock,k==0)
 			if p[0]=="AQ" and p[14] and absf(p[5])>150 and s.order==19:
 				pic("room/lamp",s.tx,s.floor_y-26,33,53)
@@ -258,15 +258,42 @@ func building()->void:
 		pic(tiles,middle,eaves-height*.5,right-left+41,height)
 		if s.id=="35":
 			pic("pier/music",1092,467,304,189)
-		elif s.rooms.size()==1 and sill_y(s.rooms[0])<491:
-			for x in [left+64,right-62]:
-				pic("coast/pot",x,547,79,94)
-			pic("pier/flowers",left+185,569,251,57)
+		elif s.rooms.size()==1:paint_wall(left,right)
 	else:
 		pic("mech/bus_body",middle,(roof+580)*.5,right-left,580-roof)
 		for j in 3:
 			pic("world/lane_mark",left+58,505+j*12,53,6,0,.8)
 		pic("van/brake_light",left+15,545,16,32)
+
+# Paint stays between the true sill and the plinth. The low houses only
+# have room for a tiled border, never a second non-interactive window.
+func paint_wall(left:float,right:float)->void:
+	var top:=sill_y(s.rooms[0])+20.0
+	var bottom:=558.0
+	var gap:=bottom-top
+	if gap<76:
+		var strip:=minf(24,592-top-8)
+		if strip>4:pic("mural/tiles",(left+right)*.5,top+strip*.5+3,right-left-44,strip)
+		return
+	var variant:=maxi(0,Coast.STOPS.find(s.id)) if s.order<=50 else s.order
+	var key:String=PierArt.MURALS[variant%PierArt.MURALS.size()]
+	if s.cargo.id=="CF":key="coffee"
+	elif s.cargo.id in ["DU","AQ"]:key="shoal"
+	elif s.cargo.id=="CA":key="meadow"
+	elif s.id=="36":key="sails"
+	var space:=minf(414,right-left-90)
+	var center:=(left+right)*.5
+	if s.id in ["30","03","15","47","49","R10"]:
+		space=right-951
+		center=right-24-space*.5
+	var w:=minf(space,gap*2.45)
+	pic("mural/"+key,center,top+gap*.5,w,minf(gap,w*.5),0,.87)
+	if gap<123:return
+	match variant%3:
+		0:pic("pier/flowers",left+126,570,224,43)
+		1:pic("pier/flowers",right-112,570,210,47)
+		2:pic("coast/pot",left+52,555,64,76)
+	if variant%2==0:pic("coast/pot",right-49,551,68,82)
 
 # Sweep.fly and ContactSolver.slide place a load that misses the moving
 # cart on a second surface exactly 32 units below it. Leave room for both.
@@ -277,6 +304,8 @@ func sill_y(r:Array)->float:
 	if r[0]==s.goal:
 		if not s.tray.is_empty():return maxf(y,r[4]+CART_DROP+8)
 		if s.id=="02":return y+12
+	# The lower 2B sign clears the awning without widening the facade.
+	elif s.id=="10":return y+34
 	return y
 
 func lintel_y(r:Array)->float:
@@ -293,7 +322,6 @@ static func facade_left(spec:LevelSpec)->float:
 static func sign_offset(spec:LevelSpec)->float:
 	if spec.id=="05":return WEDDING_LEFT-WEDDING_PIER*.5
 	if spec.id=="50":return -237
-	if spec.id=="10":return -304
 	if spec.id=="32":return -139
 	for f in spec.fixtures:
 		if f[0]=="lift":return -254
@@ -322,8 +350,15 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 		pic("pier/pool_arch" if k==0 else "pier/pool_tile",x,cy,window_width,h)
 		return
 	var key:="pier/open_" if open_room else "pier/"
-	if s.id=="05":key="pier/wide_"
-	key+="rose" if (s.district+k)%2==0 else "sea"
+	if s.id=="05":
+		key="pier/wide_"+["rose","sea","kitchen"][k]
+	else:
+		var first:=s.order%4
+		if s.cargo.id=="CA":first=0
+		if s.cargo.id=="CF":first=2
+		if s.cargo.id=="PN":first=3
+		if s.cargo.id=="AQ":first=1
+		key+=["rose","sea","cafe","music_room"][(first+k)%4]
 	pic(key,x,cy,window_width,h)
 
 # Every pose shares the same hat-to-hip frame. Express position in local
@@ -439,7 +474,7 @@ func room(k:int) -> void:
 			# The upper tier can land anywhere across the wide serving plate.
 			pic("room/dish",gate+SERVING_X,floor_y+1,156,17)
 		elif venue=="water":
-			if k==0:life_ring(aim,floor_y)
+			if k==0:life_ring(aim,floor_y,pool_scale())
 		elif k==0 or venue in ["plate2","plate3"]:
 			pic("room/dish",aim,floor_y+1,132,19)
 			if tour_task in ["target","bank"]:
@@ -448,8 +483,6 @@ func room(k:int) -> void:
 				for side in [-1,1]:
 					pic("world/lane_mark",aim+side*radius,floor_y-9,11,21)
 					pic("world/lane_mark",aim+side*radius,floor_y-9,6,16).modulate=Color("007977")
-			else:
-				for side in [-1,1]:pic("world/lane_mark",aim+side*s.tolerance,floor_y-5,4,15,0,1,1.32)
 		if k==0 and s.id in ["07","49","R02"]:
 			var saucer_x:=ContactSolver.SAUCER_X if s.id=="07" else 202.0
 			pic("room/dish",gate+saucer_x,base_y-1,59,12)
@@ -461,6 +494,10 @@ func room(k:int) -> void:
 			pic("people/groom/joy",x+15,cy,37,37)
 		if (k>0 or s.rooms.size()==1 or s.order>50):
 			set_dressing(gate+74,top+46,base_y)
+
+func pool_scale()->float:
+	# The inner radius of the painted ring is 54 at its native size.
+	return TourGoals.radius(s)/54.0 if tour_task=="target" else 1.0
 
 func life_ring(x:float,y:float,factor:=1.0)->void:
 	pic("mech/ring",x,y,138*factor,38*factor)
@@ -534,6 +571,14 @@ func awning_support(x:float,y:float,w:float,angle:float)->void:
 		coffee_cup(x-19,counter-21,26,36)
 		pic("room/bench",x,counter+6,w,14)
 		pic("room/sill",x,595,w,12,0,1,.61)
+	# One curved bracket reaches back to the masonry, even when the
+	# projecting side of the awning lies well outside the facade.
+	if s.id!="03" and y<528:
+		var outer:=x-w*.5+9
+		var wall:=clampf(gate+facade_left(s)+23,x+4,x+w*.5-12)
+		var upper:=y+(outer-x)*slope+11
+		pic("pier/bracket",(outer+wall)*.5,upper+30,wall-outer,60,angle)
+		return
 	for side in [-1,1]:
 		var dx:float=side*(w*.5-14)
 		var start:=y+dx*slope+11

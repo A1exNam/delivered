@@ -124,8 +124,72 @@ function landscape(x,y,color,water){
         line("33 37h10",milk,2)
     })
 }
-function room(warm,open){
-    const [wall,shade,skirt,cloth,fold,edge]=warm ?
+function clockFace(x,y){
+    at(x,y,1,()=>{
+        dot(0,0,29,teal);dot(0,0,24,milk)
+        many(12,i=>at(0,0,1,()=>dot(0,-19,1.8,marine),i*30))
+        line("0 -12V0L12 6",ink,4)
+        dot(0,0,3,tomato)
+    })
+}
+function pastryShop(){
+    rect(0,0,462,152,"ffd487")
+    many(12,i=>rect(0,i*16,462,1.3,"eab170"))
+    many(18,i=>rect(5+i*28,0,1.3,112,"eab170"))
+    rect(0,95,462,57,"bc6849")
+    rect(0,97,462,7,milk)
+    rect(0,0,462,11,"eab170")
+    line("30 24H143 M222 24H311",teal,7)
+    for(const x of [51,100,249,291]){
+        line(x+" 24v24",ink,6)
+        dot(x,59,x==100?20:16,x>200?teal:"b44e40")
+        dot(x,59,x==100?14:11,x>200?sea:orange)
+    }
+    for(const x of [340,397]){
+        rect(x,0,55,75,teal,3)
+        rect(x+5,4,45,63,sea,4)
+        dot(x==340?383:408,41,4,sun)
+    }
+    at(161,0,1.1,light)
+    rect(354,82,89,13,milk,4)
+}
+function studio(cafe){
+    if(cafe){
+        rect(0,0,334,205,"ffd588")
+        rect(0,135,334,70,"bc7160")
+        rect(0,127,334,10,"ea9867")
+        rect(50,66,117,10,"94444a",4)
+        for(let i=0;i<4;i++){
+            const size=i%2?25:32
+            rect(58+26*i,66-size,22,size,[milk,tomato,teal,milk][i],4)
+            rect(58+26*i,64-size,22,6,ink,2)
+            dot(69+26*i,56,4,gold)
+        }
+        at(167,0,1,light)
+        rect(200,24,76,71,"b06044",3)
+        rect(205,29,66,61,"2a6167",2)
+        oval(252,59,9,7,null,milk,4)
+        path("219 53H249Q248 74 234 74T219 53Z",milk)
+        line("218 76H252 M229 46L227 39 M239 46L237 39",milk,3)
+    }else{
+        rect(0,0,334,205,"80a7cc")
+        rect(0,132,334,73,"385d87")
+        rect(0,126,334,8,"6481ac")
+        line("48 6Q160 67 286 4",marine,2)
+        many(6,i=>dot(59+43*i,35-22*((i-2.5)/2.5)**2,5,milk))
+        for(const x of [62,210])at(x,42,1,()=>{
+            rect(0,0,62,63,marine,3)
+            rect(4,4,54,55,milk)
+            dot(31,31,23,ink);dot(31,31,17,null,"404c70",3)
+            dot(31,31,10,x==62?gold:tomato)
+            dot(31,31,3,milk)
+        })
+    }
+}
+function room(warm,open,variant=false){
+    const [wall,shade,skirt,cloth,fold,edge]=variant?
+        (warm?["ffd588","efa864","bc7160","108682","176969","37a895"]:
+            ["80a7cc","5c87b6","385d87","81547a","653f63","b77688"]):warm ?
         ["f5937e","ce6262","ad5055","d13e45","ae3544","ff8271"] :
         ["61bdb5","409a9b","247884","257389","1f5b7d","52b4bb"]
     rect(0,0,334,205,wall)
@@ -133,7 +197,8 @@ function room(warm,open){
     path("312 0 H334V205H260Z",shade)
     rect(0,145,334,60,skirt)
     rect(0,141,334,6,shade)
-    if(warm){
+    if(variant)studio(warm)
+    else if(warm){
         landscape(64,45,"b54543",teal)
         line("35 2Q167 60 300 2",ink,2)
         many(9,i=>dot(47+30*i,35-23*Math.pow((i-4)/4,2),4.4,sun))
@@ -141,9 +206,10 @@ function room(warm,open){
         rect(221,90,47,6,"ae4b41",2)
     }else{
         at(175,0,1,light)
-        landscape(206,45,marine,teal)
+        clockFace(238,71)
         rect(53,76,88,8,skirt,3)
-        at(72,63,.98,plant)
+        oval(75,63,11,13,orange)
+        rect(69,43,12,13,orange,3)
         for(let i=0;i<4;i++)rect(94+9*i,39+5*(i%3),8,37-5*(i%3),[milk,gold,tomato,ink][i],1)
     }
     if(open)return
@@ -157,8 +223,7 @@ function room(warm,open){
         })
     }
 }
-// Two wide rooms for the three-storey wedding. Leave the left side
-// of the dining room and the right side of the kitchen clear for guests.
+// Reception and dining floors sit above a tiled pastry kitchen.
 function reception(warm){
     const wall=warm?"f5937e":"61bdb5", shade=warm?"ce6262":"409a9b"
     const trim=warm?"ad5055":"247884"
@@ -174,16 +239,19 @@ function reception(warm){
         at(263,36,.89,()=>landscape(0,0,trim,teal))
     }else{
         at(159,0,.98,light)
-        at(343,18,.97,()=>landscape(0,0,marine,teal))
+        clockFace(376,49)
         rect(32,74,95,6,trim,2)
-        at(51,61,.96,plant)
+        oval(52,61,11,13,tomato)
+        rect(46,45,12,9,tomato,3)
         many(5,i=>rect(72+9*i,47+4*(i%3),8,27-4*(i%3),[milk,gold,tomato,ink,milk][i],1))
     }
 }
-art("pier/interiors",1400,1220,()=>{
+art("pier/interiors",1400,2440,()=>{
     many(4,i=>cell(10+(i%2)*700,10+Math.floor(i/2)*440,680,420,334,205,()=>room(i%2==0,i>=2)))
     many(2,i=>cell(10+i*700,890,680,320,462,152,()=>reception(i==0)))
-},[1400,1220])
+    cell(10,1230,680,320,462,152,pastryShop)
+    many(4,i=>cell(10+(i%2)*700,1570+Math.floor(i/2)*440,680,420,334,205,()=>room(i%2==0,i>=2,true)))
+},[1400,2440])
 for(const [i,dir] of dirs.entries()){
     const [wall,shade,dark]=paints[i]
     art("districts/"+dir+"/facade",500,500,()=>{

@@ -44,11 +44,13 @@ platform("ring",138,38,()=>{
     line("47 4Q68 1 86 4","ff9965",2)
 })
 platform("awning",190,24,()=>{
-    rect(0,0,190,16,tomato,3)
     many(10,i=>{
-        rect(19*i,0,19,14,i%2?milk:tomato)
-        oval(19*i+9.5,14,9.5,10,i%2?"f9d7b5":red)
+        const offset=9-i*2
+        path(i*19+" 15l"+offset+" -15h17L"+(i+1)*19+" 15Z",i%2?milk:tomato)
+        oval(19*i+9.5,15,9.5,9,i%2?"f9d7b5":red)
     })
+    rect(7,0,176,3,gold,1)
+    rect(0,12,190,4,"ea9a56",2)
 })
 platform("awning_stripe",20,24,()=>rect(0,0,20,24,milk,4))
 platform("belt",220,20,()=>{
@@ -82,10 +84,15 @@ platform("pin",28,26,()=>{
     dot(7,7,7,tomato)
 })
 platform("net",232,30,()=>{
-    many(13,i=>at(i*18,0,1,()=>{
-        line("0 0l16 29M16 0L0 29",milk,3)
+    rect(0,3,232,26,"153e5591",5)
+    many(18,i=>at(i*12+6,3,1,()=>{
+        line("0 0L12 12L0 24 M12 0L0 12L12 24","bce7d9",1.9)
     }))
-    rect(0,0,232,5,tomato);rect(0,25,232,5,ink)
+    rect(0,0,232,6,tomato,2);rect(0,25,232,5,ink,2)
+    for(const x of [0,224]){
+        rect(x,0,8,30,ink,3)
+        dot(x+4,5,2,gold)
+    }
 })
 platform("nest",160,38,()=>{
     path("0 3Q72 -3 160 3L141 33Q80 43 19 33","9e513f")

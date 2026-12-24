@@ -121,8 +121,8 @@ func ready_street()->void:
 		text_at(s.cargo.title,547,394,441,34,false,true)
 		text_at(English.TASKS[s.cargo.id],547,447,445,23)
 	elif s.letter!="":
-		paper(546,400,499,100)
-		text_at(s.letter,546,400,464,25)
+		paper(455,359,364,82)
+		text_at(s.letter,455,359,338,24)
 
 func drive_prompt()->void:
 	var series:=flow.mode=="series"

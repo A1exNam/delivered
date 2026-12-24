@@ -47,6 +47,7 @@ const TOUR_WINS={"melody":"Three notes in a row!","duet":"Both notes in tune!","
 static func tour_prompt(s:LevelSpec)->String:
 	var job:=TourGoals.task(s.id)
 	if job=="target":
+		if s.surface=="water":return "Center the crowned duck in the ring"
 		if s.cargo.id=="CF":return "Center all four cups on the mark"
 		if s.cargo.id=="EG":return "Land the egg intact on the mark"
 		if s.cargo.id=="BA":return "Center the weight with all balloons"
@@ -55,7 +56,7 @@ static func tour_prompt(s:LevelSpec)->String:
 		return "Land intact between the marks"
 	return TOUR_PROMPTS.get(job,drive_goal(s))
 
-# The pause sheet and the receipt describe the same task as the street.
+# The order sheet and the receipt describe the same task as the street.
 static func tour_stamps(s:LevelSpec)->Array:
 	var job:=TourGoals.task(s.id)
 	if job in TOUR_STAMPS:return TOUR_STAMPS[job]
@@ -65,7 +66,7 @@ static func tour_stamps(s:LevelSpec)->Array:
 	if job in ["awning","bank"]:
 		titles[0]="Bounce"
 		goals[0]="Bounce off the awning." if job=="awning" else "Bounce onto the mark."
-	if job=="target":goals[0]="Land between the marks."
+	if job=="target":goals[0]="Float in the ring." if s.surface=="water" else "Land between the marks."
 	return [titles,goals]
 
 const NO_BOUNCE="No bounce"
