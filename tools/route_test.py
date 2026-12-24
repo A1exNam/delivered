@@ -1,4 +1,4 @@
-"""Play five orders (seven with --special-orders) with real inputs. No Godot debug API, only HTTP and screenshots."""
+"""Play through the four coffees with real inputs, screenshots and the public Web save."""
 import time, os, sys, json, io, threading, functools, http.server
 from pathlib import Path
 from PIL import Image, ImageStat
@@ -16,7 +16,10 @@ def sample(data, region):
     return ImageStat.Stat(gray.crop(area)).mean[0]
 
 
-def route(browser, device, destination, delays):
+def route(browser, device, destination, special_orders):
+    delays = [1690,1200,2430,1550,2390,1200,1800]
+    if special_orders:
+        delays = [2460,2700,1800,2400,2220,2470,2530]
     page = browser.new_page(viewport={"width":800,"height":450}, has_touch=device=="touch")
     errors = []
     page.on("console", lambda m:errors.append(m.text) if m.type=="error" else None)
@@ -61,14 +64,20 @@ def route(browser, device, destination, delays):
         if not accepted:
             break
     saved = None
-    if len(delays)==5 and not errors:
+    if not special_orders and not errors:
         def read_save():
             return page.evaluate("JSON.parse(localStorage.getItem('delivered.coast.v1'))")
         # Reload on the result screen. A deferred filesystem sync used to
         # discard this final win when the tab closed immediately.
         snapshot = read_save()
-        saved = sorted(snapshot["marks"])
-        assert saved == sorted(["01", "27", "42", "35", "05"]), (device, saved)
+        fresh = page.locator("html[data-fresh]").count() > 0
+        if fresh:
+            assert snapshot is None, (device, "Playtest wrote a save")
+        else:
+            assert snapshot is not None, (device, "Missing Coast progress")
+            saved = sorted(snapshot["marks"])
+            assert saved == sorted(["01", "27", "42", "35", "05", "36", "07"]), (device, saved)
+            assert snapshot["marks"]["07"][0] == 3, (device, "Missing saucer delivery")
         page.reload(wait_until="domcontentloaded")
         page.wait_for_function('document.querySelector("#message")?.textContent==="" && !document.querySelector("progress")',timeout=90000)
         page.wait_for_timeout(1500)
@@ -83,9 +92,7 @@ def route(browser, device, destination, delays):
 
 
 if __name__=="__main__":
-    delays = [1690,1200,2430,1550,2390]
-    if "--special-orders" in sys.argv[3:]:
-        delays = [2460,2700,1800,2400,2220,2470,2530]
+    special_orders = "--special-orders" in sys.argv[3:]
     web = Path(sys.argv[1]).resolve()
     out = Path(sys.argv[2]).resolve()
     out.mkdir(exist_ok=True,parents=True)
@@ -97,10 +104,10 @@ if __name__=="__main__":
                     args=["--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
                 reports=[]
                 for device in ["keyboard","mouse","touch"]:
-                    reports.append(route(browser, device, out, delays))
+                    reports.append(route(browser, device, out, special_orders))
                     (out/"routes.json").write_text(json.dumps(reports,indent=2)+"\n")
                 browser.close()
         finally:
             server.shutdown()
-    assert all(not r["errors"] and r["completed"]==len(delays) for r in reports)
-    print(f"All three input methods reached Next level #{len(delays)+1:02d}. Check the final screenshots.")
+    assert all(not r["errors"] and r["completed"]==7 for r in reports)
+    print("All three input methods reached Next #08. Check the final screenshots.")
