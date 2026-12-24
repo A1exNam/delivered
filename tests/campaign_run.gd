@@ -170,7 +170,7 @@ func check_tour_goals()->void:
 		f.prepare(id)
 		shoot(Coast.ideal(id))
 	f.primary()
-	require(not f.assisted() and f.guide_ranges().is_empty(),"First melody by eye")
+	require(not f.assisted() and f.guide_ranges()==[[75,86]],"First melody has a road mark without the timing cue")
 	for n in [94,167]:
 		var failed:=shoot(n)
 		require(failed.reason=="melody" and not f.goal_met() and not f.session.can_play("05"),"Bypassing a note must not unlock #05")
@@ -179,7 +179,7 @@ func check_tour_goals()->void:
 		require(f.guide_ranges()==[[75,86]] and f.assisted()==(n==167),"Escalating timing assistance")
 	require(shoot(81).stars==3,"Pad, awning, window")
 	f.primary()
-	require(not f.assisted() and f.guide_ranges().is_empty(),"Assistance resets at the next stop")
+	require(not f.assisted() and f.guide_ranges()==[[127,137]],"The next stop has its own mark without extra help")
 	require(shoot(150).reason=="tiers" and not f.session.can_play("36"),"Partial cake blocks #06")
 	f.primary()
 	require(shoot(132).stars==3 and f.session.can_play("36"),"All three floors open #06")
@@ -190,7 +190,26 @@ func check_tour_goals()->void:
 		f.retry()
 		require(shoot(Coast.ideal(sample[0])).stars>0,"Complete contract "+sample[0])
 
+func check_first_approach()->void:
+	var run:=GameFlow.new()
+	for coast in [true,false]:
+		run.session.coast=coast
+		run.special_orders=not coast
+		for id in Book.LEVELS:
+			run.prepare(id)
+			var zones:=run.guide_ranges()
+			var label:String=("Coast " if coast else "Orders ")+id
+			require(zones.size()==1 and zones[0].size()==2 and zones[0] in run.goal_bands(),"One initial road mark "+label)
+			run.drive()
+			run.tick=40
+			require(run.guide_ranges()==zones,"Fixed road mark in motion "+label)
+			run.advance(true)
+			require(run.guide_ranges().is_empty(),"Hide road mark after launch "+label)
+	run.challenge("01",true)
+	require(run.mode=="series" and run.guide_ranges().is_empty(),"Competitive rounds have no winning mark")
+
 func check_tour_guidance()->void:
+	check_first_approach()
 	f=GameFlow.new()
 	f.session.coast=true
 	f.prepare("01")

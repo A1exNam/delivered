@@ -126,7 +126,6 @@ func ready_street()->void:
 
 func drive_prompt()->void:
 	var series:=flow.mode=="series"
-	var bands:=flow.guide_ranges()
 	var s:=flow.level
 	if flow.on_tour():
 		var msg:="Release" if release else ("Tap" if router.touch else ("Press Space" if router.key_mode else "Click"))
@@ -144,18 +143,16 @@ func drive_prompt()->void:
 	if not series:
 		heart(53,48,38)
 		var goal:String=English.ORDER_PROMPT[s.id] if flow.special_order() else English.drive_goal(s)
-		if s.id=="01" and bands.is_empty():goal=English.TASKS[s.cargo.id]
 		street_line(s.goal+"   "+goal,87,48,705,28,true)
-	if not bands.is_empty():
-		var a:Array=bands[0]
+		var a:Array=flow.guide_ranges()[0]
 		var prompt:=English.TAP_TO_BRAKE if router.touch else English.CLICK_OR_SPACE_TO_BRAKE
-		if flow.tick>=a[0] and flow.tick<=a[1] and a.size()==2:prompt=English.BRAKE
-		if flow.tick<=a[1] and a.size()==2:
+		if flow.assisted() and flow.tick>=a[0] and flow.tick<=a[1]:prompt=English.BRAKE
+		if flow.tick<=a[1]:
 			var fs:=32
 			if prompt==English.BRAKE:fs+=roundi(5*sin(PI*(flow.tick-a[0])/maxf(1,a[1]-a[0])))
 			paper(263,120,419,77,"button_primary")
 			text_at(prompt,263,120,388,fs,true,true)
-	if series:
+	else:
 		for i in 3:pic("ui/dot",49+37*i,51,21,21,0,1.0 if i<=flow.series.shots[flow.series.player].size() else .21)
 
 func brake_advice()->String:

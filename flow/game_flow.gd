@@ -79,10 +79,12 @@ func predicted()->PackedVector2Array:
 		preview=Coast.arc(level,tick)
 	return preview
 
-# First try after the introduction is by eye. A miss reveals the
-# brake zone, a second miss restores the exact cue and midair rescue.
+# The road mark is always visible in campaign play. The exact timing
+# cue and midair rescue are extra help for tutorials and retries.
 func assisted()->bool:
-	return guide>0 or TourGoals.task(level.id)=="learn" or session.misses.get(level.id,0)>=2
+	if mode=="series":return false
+	var tutorial:=TourGoals.task(level.id)=="learn" if on_tour() else level.id=="01"
+	return guide>0 or tutorial or session.misses.get(level.id,0)>=2
 
 func lined_up()->bool:
 	if not assisted():return false
@@ -308,27 +310,14 @@ func closest_band(x:float,perfect:=false)->Array:
 			distance=d
 	return nearest
 
-func automatic_zone()->bool:
-	if on_tour():
-		return (level.id=="01" and session.main_count==0) or session.misses.get(level.id,0)>0
-	return level.id=="01" and session.best.get("01",{}).get("stars",0)==0
-
 func can_request_hint()->bool:
-	if mode=="series" or guide!=0 or stack.is_empty() or stack.back()[0] not in ["READY","DRIVE"]:return false
-	# The first miss can show the stripe without the launch cue. The
-	# second and third tutorials initially show the cue without a stripe.
-	return not automatic_zone() or (on_tour() and not assisted())
+	return mode=="campaign" and not stack.is_empty() and stack.back()[0] in ["READY","DRIVE"] and not assisted()
 
 func guide_ranges()->Array:
 	if mode=="series" or phase not in ["READY","DRIVE"]:return []
-	var edges_only:=not on_tour() and level.id=="02" and guide==0
-	if guide==0 and not automatic_zone() and not edges_only:return []
 	if on_tour():return [tour_band()]
-	var best:Array=goal_bands()[0].duplicate()
-	if not previous.is_empty() and guide!=0:
-		best=closest_band(previous[0][0]+19).duplicate()
-	if edges_only:best.append(true)
-	return [best]
+	if previous.is_empty():return [goal_bands()[0]]
+	return [closest_band(previous[0][0]+19.0)]
 
 static func poses_at(model:ShotSim, moment:float)->Array:
 	var list:=model.frames
