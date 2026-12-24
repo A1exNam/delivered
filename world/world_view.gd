@@ -385,6 +385,29 @@ func people(who:String,seat:float,height:float,expression:String,bottom:float,mi
 	if not state.get("reply","").is_empty() and (who=="neighbor" or s.rooms.size()==1):
 		pic("room/phone",anchor-height*.17,bottom-height*.55,height*.13,height*.19,-14)
 
+# Shallow windows need a full-width apron, deep windows can show the legs.
+const COUNTERS:=["room/table","pier/ledge","pier/cloth","pier/cafe_table","pier/worktop","pier/coach_table"]
+
+func counter_style(thickness:float)->String:
+	if thickness<14:return "pier/ledge"
+	if not s.bus.is_empty():return "pier/coach_table"
+	if thickness>=34:return "room/table"
+	if s.id=="03" or s.cargo.id in ["CF","PZ"]:return "pier/cafe_table"
+	if s.cargo.id=="CA":return "pier/cloth"
+	return "pier/worktop"
+
+func landing_spot(venue:String,aim:float,y:float)->void:
+	var precise:=tour_task in ["target","bank"]
+	if venue=="nest":
+		# The egg rests directly in the basket, including on the moving trolley.
+		if not s.tray.is_empty():pic("mech/nest",aim,y+6,133,17)
+	elif s.cargo.id in ["CA","CF","PZ"]:
+		pic("room/dish",aim,y+1,132,19)
+	else:
+		pic("pier/mat",aim,y+1,132,14)
+	if precise:
+		pic("pier/inlay",aim,y-3,2*TourGoals.radius(s),9)
+
 func room(k:int) -> void:
 	var r:Array=s.rooms[k]
 	var bottom:=sill_y(r)
@@ -466,12 +489,11 @@ func room(k:int) -> void:
 		if venue=="umbrella":middle=gate-29
 		if venue=="umbrella":
 			pic("room/umbrella",middle,floor_y+depth*.5,width,depth)
-		elif venue in ["water","net","nest"]:
+		elif venue in ["water","net"] or (venue=="nest" and not is_moving):
 			pic("mech/"+venue,middle,base_y+(depth-cart_h)*.5,width,depth-cart_h)
 		else:
 			var thickness:=bottom-base_y
-			var cloth:="pier/ledge" if thickness<14 else ("pier/cloth" if thickness<34 else "room/table")
-			pic(cloth,middle,(base_y+bottom)*.5,width,thickness)
+			pic(counter_style(thickness),middle,(base_y+bottom)*.5,width,thickness)
 		if is_moving:
 			pic("mech/cart",aim,floor_y+10,154,20)
 			for dx in [-52,52]:pic("van/wheel",aim+dx,base_y-8,16,16)
@@ -484,13 +506,7 @@ func room(k:int) -> void:
 		elif venue=="water":
 			if k==0:life_ring(aim,floor_y,pool_scale())
 		elif k==0 or venue in ["plate2","plate3"]:
-			pic("room/dish",aim,floor_y+1,132,19)
-			if tour_task in ["target","bank"]:
-				var radius:=TourGoals.radius(s)
-				pic("world/lane_mark",aim,floor_y-4,radius*2,6).modulate=Color("007977")
-				for side in [-1,1]:
-					pic("world/lane_mark",aim+side*radius,floor_y-9,11,21)
-					pic("world/lane_mark",aim+side*radius,floor_y-9,6,16).modulate=Color("007977")
+			landing_spot(venue,aim,floor_y)
 		if k==0 and s.id in ["07","49","R02"]:
 			var saucer_x:=ContactSolver.SAUCER_X if s.id=="07" else 202.0
 			pic("room/dish",gate+saucer_x,base_y-1,59,12)
@@ -567,22 +583,14 @@ func set_dressing(x:float,y:float,floor_y:float)->void:
 func awning_support(x:float,y:float,w:float,angle:float)->void:
 	var slope:=tan(deg_to_rad(angle))
 	if s.id=="03":
-		var counter:=y+107
-		pic("room/interior",x,(y+609)*.5,w-24,589-y)
-		pic("room/stand",x,552,w-15,91,0,1,.69)
-		pic("room/address_plate",x,550,w-43,55)
-		words("CAFÉ",x,549,w-53,30,true)
-		pic("room/rail",x,y+62,w-24,7,0,1,.56)
-		for j in 3:
-			pic("room/bench",x-42+25*j,y+47,18,24,0,1,.62)
-		pic("room/lamp",x+39,y+69,43,75,0,1,.81)
-		pic("room/dish",x-19,counter-3,53,10)
-		coffee_cup(x-19,counter-21,26,36)
-		pic("room/bench",x,counter+6,w,14)
-		pic("room/sill",x,595,w,12,0,1,.61)
+		pic("pier/coffee_bar",x,500,w-14,200)
+		words("CAFÉ",x,549,97,28,true)
+		pic("room/dish",x-14,507,46,9)
+		coffee_cup(x-14,490,25,34)
+		return
 	# One curved bracket reaches back to the masonry, even when the
 	# projecting side of the awning lies well outside the facade.
-	if s.id!="03" and y<528:
+	if y<528:
 		var outer:=x-w*.5+9
 		var wall:=clampf(gate+facade_left(s)+23,x+4,x+w*.5-12)
 		var upper:=y+(outer-x)*slope+11
@@ -591,9 +599,7 @@ func awning_support(x:float,y:float,w:float,angle:float)->void:
 	for side in [-1,1]:
 		var dx:float=side*(w*.5-14)
 		var start:=y+dx*slope+11
-		if s.id=="03":
-			pic("room/rail",x+dx,(start+591)*.5,9,591-start,0,1,.5)
-		elif start<582:
+		if start<582:
 			# Brackets keep the other windows below the awning visible.
 			pic("room/rail",x+dx,start+15,7,38,0,1,.46)
 			pic("room/rail",x+dx-14*side,start+17,42,6,side*45,1,.46)

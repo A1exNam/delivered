@@ -97,10 +97,24 @@ platform("net",232,30,()=>{
         dot(x+4,5,2,gold)
     }
 })
-platform("nest",160,38,()=>{
-    path("0 3Q72 -3 160 3L141 33Q80 43 19 33","9e513f")
-    many(10,i=>line(i*13+4+" 5l20 19",orange,6))
-    line("23 31L140 7M36 6L129 32",gold,6)
+platform("nest",230,28,()=>{
+    // A shallow woven basket. The rim and the willow strands follow its curve.
+    oval(115,24,91,4,"5d343e")
+    path("2 4H228Q214 29 175 26H55Q17 28 2 4Z","994038")
+    path("7 6H223Q212 23 177 23H53Q20 23 7 6Z","d57542")
+    for(let i=0;i<13;i++)at(19+i*16,9,1,()=>{
+        path("0 1L4 13H10L7 1Z","a74c37")
+        path("1 1L4 11H7L5 1Z","fda358")
+    },(5.5-i)*2)
+    line("15 13Q44 21 115 18T215 13","fcb051",3.7)
+    line("23 16Q57 22 107 21T208 17","af4a35",1.9)
+    oval(115,5,114,5,"8c4537")
+    oval(115,4,91,4,"ffc068")
+    path("41 4Q68 1 101 3T146 2T191 4Q171 9 114 8T41 4Z","ffe5a0")
+    path("2 3Q115 14 228 3Q222 13 115 13T2 3Z","db7742")
+    many(18,i=>at(3+i*12.3,4+4.8*Math.sin(i*Math.PI/17),1,()=>{
+        path("0 2Q2 -4 13 -2Q10 4 0 2Z","ffd476")
+    },8-i))
 })
 platform("fan",80,80,()=>{
     dot(40,40,40,ink)

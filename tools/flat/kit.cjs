@@ -58,10 +58,16 @@ function tank(){
     rect(6,81,188,3,teal,1)
 }
 function dish(){
-    path("0 5H132Q123 18 100 18H32Q11 18 0 5",gold)
-    path("0 4H132Q120 13 100 13H32Q12 13 0 4",milk)
-    rect(0,2,132,6,milk,3)
-    rect(10,2,112,3,"ffc555",1)
+    // Glazed porcelain with a rolled edge, a blue underglaze and a foot.
+    oval(66,16,45,2.7,"65364869")
+    rect(26,12,80,5,"216680",2.5)
+    path("1 5Q10 16 42 16H90Q122 16 131 5Z","8ed5d4")
+    path("3 5Q11 13 40 14H92Q117 14 129 5Z",milk)
+    path("2 6Q33 15 130 6Q96 17 30 12Q11 11 2 6","309da5")
+    oval(66,5,66,5,milk)
+    oval(66,4.6,58,3.8,"ffc15b")
+    oval(66,5,54,3.1,"fff1cf")
+    line("11 5q6 -1 16 -1M100 6h11",white,1.9)
 }
 function platform(){
     rect(11,32,154,12,ink,5)

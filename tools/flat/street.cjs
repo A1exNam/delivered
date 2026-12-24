@@ -63,14 +63,7 @@ function pot(){
     path("9 57H51L47 94H18Z","f06e3b")
     rect(5,55,70,12,tomato,4)
 }
-function bench(){
-    rect(18,22,13,33,"754047")
-    rect(217,22,13,33,"754047")
-    rect(3,0,242,25,"bb5151",4)
-    rect(0,0,248,9,"fff5d8",3)
-    rect(1,9,246,7,"f4a854")
-    many(12,i=>oval(12+i*20.4,16,10.3,8,milk))
-}
+const furniture=require("./furniture.cjs")
 function bowl(){
     path("16 5H62Q92 35 60 60H18Q-11 35 16 5",milk)
     path("13 20H65Q77 39 57 55H20Q4 42 13 20",sea)
@@ -89,12 +82,20 @@ art("pier/facade",1120,640,()=>{
     cell(466,522,70,96,18,20,()=>path("0 0H10L18 20H8Z",sun))
     cell(690,522,114,96,34,24,wheelArrow)
 },[1120,640])
-art("pier/decor",1024,944,()=>{
+art("pier/decor",1024,1320,()=>{
     cell(8,8,520,664,275,350,palm)
     cell(544,8,220,272,80,94,pot)
     cell(782,8,232,180,78,60,bowl)
-    cell(8,704,984,220,248,55,bench)
-},[1024,944])
+    cell(8,704,496,110,248,55,furniture.consoleTable)
+    cell(8,834,496,48,248,24,furniture.banquet)
+    cell(8,902,496,48,248,24,furniture.cafeTable)
+    cell(8,970,496,48,248,24,furniture.worktop)
+    cell(8,1038,496,48,248,24,furniture.coachTable)
+    cell(8,1106,496,18,248,9,furniture.lip)
+    cell(8,1144,396,42,132,14,furniture.mat)
+    cell(8,1206,336,30,112,10,furniture.inlay)
+    cell(544,704,456,579,152,193,furniture.coffeeBar)
+},[1024,1320])
 function light(){
     line("0 0 V33",ink,3)
     dot(0,47,9,"fff6ba")
@@ -298,7 +299,7 @@ for (const id of ["window_top","jamb_left","jamb_right","sill","address_plate","
         case "jamb_left":case "jamb_right":case "rail":tile(10,80,()=>rect(0,0,10,80,milk));break
         case "sill":tile(356,16,sill);break
         case "address_plate":tile(92,60,()=>rect(0,0,92,60,ink,14));break
-        case "table":tile(248,55,bench);break
+        case "table":tile(248,55,furniture.consoleTable);break
         case "bowl":tile(78,60,bowl);break
         case "lamp":tile(54,90,()=>{
             rect(24,33,6,52,ink)

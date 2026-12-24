@@ -15,7 +15,7 @@ const EVENTS:={"melody":"F16","tiers":"F04","saucer":"F06","hatch":"F13","late_c
 static func task(id:String)->String:
 	return TASKS.get(id,"target")
 
-# The middle of the load must land between the two markers. The extra
+# The middle of the load must land on the coloured inset. The extra
 # margin narrows until the last two districts use the actual dish tolerance.
 static func radius(spec:LevelSpec)->int:
 	var stop:=Coast.STOPS.find(spec.id)+1

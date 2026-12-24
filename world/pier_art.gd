@@ -42,9 +42,15 @@ const INTERIORS:={
 const DECOR:={
 	"coast/palm":Rect2(8,8,520,664),
 	"coast/pot":Rect2(544,8,220,272),
-	"room/table":Rect2(8,704,984,220),
-	"pier/cloth":Rect2(8,704,984,100),
-	"pier/ledge":Rect2(8,704,984,36),
+	"room/table":Rect2(8,704,496,110),
+	"pier/cloth":Rect2(8,834,496,48),
+	"pier/cafe_table":Rect2(8,902,496,48),
+	"pier/worktop":Rect2(8,970,496,48),
+	"pier/coach_table":Rect2(8,1038,496,48),
+	"pier/ledge":Rect2(8,1106,496,18),
+	"pier/mat":Rect2(8,1144,396,42),
+	"pier/inlay":Rect2(8,1206,336,30),
+	"pier/coffee_bar":Rect2(544,704,456,579),
 	"room/bowl":Rect2(782,8,232,180),
 }
 const FACES:={

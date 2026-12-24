@@ -49,11 +49,11 @@ static func tour_prompt(s:LevelSpec)->String:
 	if job=="target":
 		if s.surface=="water":return "Center the crowned duck in the ring"
 		if s.cargo.id=="CF":return "Center all four cups on the mark"
-		if s.cargo.id=="EG":return "Land the egg intact on the mark"
+		if s.cargo.id=="EG":return "Land the egg safely in the basket"
 		if s.cargo.id=="BA":return "Center the weight with all balloons"
 		if s.cargo.id=="PO":return "Fully inflate the pool on the mark"
 		if not s.bus.is_empty():return "Land intact on the moving mark"
-		return "Land intact between the marks"
+		return "Land intact on the mark"
 	return TOUR_PROMPTS.get(job,drive_goal(s))
 
 # The order sheet and the receipt describe the same task as the street.
@@ -66,7 +66,7 @@ static func tour_stamps(s:LevelSpec)->Array:
 	if job in ["awning","bank"]:
 		titles[0]="Bounce"
 		goals[0]="Bounce off the awning." if job=="awning" else "Bounce onto the mark."
-	if job=="target":goals[0]="Float in the ring." if s.surface=="water" else "Land between the marks."
+	if job=="target":goals[0]="Float in the ring." if s.surface=="water" else "Land on the mark."
 	return [titles,goals]
 
 const NO_BOUNCE="No bounce"

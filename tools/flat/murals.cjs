@@ -19,17 +19,25 @@ function bird(x,y,z,c=milk){
     at(x,y,z,()=>line("-23 -6Q-9 -9 0 4Q8 -9 23 -6",c,5))
 }
 function groves(){
-    for(const [x,y,a,z] of [[48,104,-3,.74],[89,97,145,.9],[131,99,-53,.83],
-        [270,83,-8,1.08],[279,82,52,1.08],[250,89,95,.65],[299,90,90,.63]])sprig(x,y,z,a)
-    dot(123,94,63,"ec693c");dot(123,94,54,gold)
-    path("96 58Q104 50 119 50",null,butter,9)
-    sprig(135,41,.79,30)
-    at(203,114,1,()=>{
-        dot(0,0,59,orange);dot(0,0,52,cream)
-        many(8,i=>at(0,0,1,()=>path("3 -9L3 -45Q18 -45 28 -34Z",i%2?gold:orange),i*45))
-        dot(0,0,7,sun)
+    // A lemon, blossom and slice. Both sprays curve back into the panel.
+    for(const [x,y,a,z] of [[85,99,-87,.88],[92,93,159,.83],[99,101,132,.72],
+        [247,84,-10,.99],[261,79,49,.92],[259,91,93,.92],[237,95,115,.69]])sprig(x,y,z,a)
+    path("152 60Q162 13 209 11Q204 55 152 60Z",teal)
+    path("158 51Q188 11 222 26Q199 60 158 51Z","53a868")
+    line("151 56Q176 40 202 33",cream,3)
+    path("67 117C45 64 92 31 130 44Q154 48 164 37Q178 36 178 54C203 97 158 153 104 147Q86 146 77 153Q62 155 67 137Z","ef892d")
+    path("68 114C52 66 96 33 132 45Q155 48 167 39C207 82 155 143 104 137Q73 133 68 114Z","ffd340")
+    line("82 90Q87 66 117 61",cream,8)
+    for(const [x,y] of [[87,117],[96,112],[99,123],[108,115],[127,59]])dot(x,y,3.3,"ffac25")
+    at(203,109,1,()=>{
+        dot(0,0,60,"ef8836");dot(0,0,55,sun);dot(0,0,49,cream)
+        many(8,i=>at(0,0,1,()=>{
+            path("3 -11L3 -39Q3 -45 11 -43Q18 -42 25 -37Q30 -34 26 -30L8 -9Q3 -5 3 -11Z",i%2?"ffbf27":"ff9e26")
+            path("8 -33Q11 -40 16 -36L10 -27Z",butter)
+        },i*45-9))
+        dot(0,0,6,sun)
     })
-    daisy(277,64,.91);daisy(53,73,.56);daisy(305,121,.68)
+    daisy(277,63,.89);daisy(49,92,.71);daisy(298,122,.64)
 }
 function sunset(){
     dot(172,89,78,"ef7961");dot(172,89,64,gold)
@@ -42,7 +50,7 @@ function sunset(){
     glint(215,92,25,cream);glint(228,71,13,cream)
 }
 function coffee(){
-    sprig(104,116,.93,-65);sprig(92,126,.86,191)
+    sprig(104,116,.93,-65);sprig(92,120,.82,191)
     sprig(267,128,.94,18);sprig(247,102,.68,-17)
     oval(170,148,114,18,coral)
     oval(170,143,99,13,cream)
@@ -59,11 +67,13 @@ function coffee(){
     daisy(300,127,.77);daisy(32,99,.58)
 }
 function shoal(){
-    for(const [x,y,z,c] of [[111,87,1.03,ocean],[242,49,.78,teal],[278,131,.73,coral]]){
+    for(const [x,y,z,c] of [[111,87,1.03,ocean],[242,51,.77,teal],[278,131,.73,coral]]){
         at(x,y,z,()=>{
-            path("-41 0Q18 -82 79 -2Q19 81 -41 0L-88 38Q-75 -1 -88 -37Z",c)
-            path("-13 -27Q4 -40 18 -38L-15 24Q-24 18 -29 12Z",mint)
-            path("36 -33L49 -26L13 36L-1 32Z",cream)
+            path("-19 -17Q-22 -49 22 -47L34 -24Z M1 22Q-9 53 24 48L42 25Z",c)
+            path("-41 0C-11 -50 48 -54 79 -2C50 49 -6 50 -41 0Q-51 26 -85 32Q-75 -1 -85 -33Q-51 -28 -41 0Z",c)
+            path("-17 -23Q-6 -33 7 -35Q-5 -3 8 35Q-7 32 -17 23Q-28 -1 -17 -23Z",mint)
+            path("21 -36Q35 -36 43 -31Q32 -3 43 29Q32 37 21 36Q10 -3 21 -36Z",cream)
+            path("21 4Q-4 -5 -8 15Q11 20 21 4Z",teal)
             dot(55,-7,7,cream);dot(57,-7,3.8,ocean)
         })
     }
@@ -74,23 +84,28 @@ function shoal(){
 function sails(){
     dot(212,81,69,gold)
     bird(55,78,.97,ocean);bird(103,46,.65,ocean);bird(291,29,1.1,ocean)
-    path("110 123L275 111L241 145H140Z",ocean)
-    path("179 13L179 106H102Z",milk)
+    path("97 117Q198 122 285 103L254 139Q220 161 141 143Z",ocean)
+    path("97 117Q201 119 285 103L275 114Q210 128 110 126Z",coral)
+    for(const x of [165,195,225,255])dot(x,138-(x-165)*.08,4,cream)
+    path("176 16L176 107Q132 99 97 109Q142 75 176 16Z",milk)
+    path("176 16Q161 68 110 103Q148 66 176 16Z",butter)
     path("188 12Q242 42 264 99L188 105Z",coral)
     path("188 35Q228 55 247 73L255 85L188 76Z",cream)
     line("183 15V117",teal,5)
-    path("182 15H149L182 2Z",coral)
+    path("182 19Q161 22 143 17Q162 14 182 8Z",coral)
     line("37 144Q56 129 75 144T113 144T151 144T189 144T227 144T265 144T303 144T341 144",teal,12)
     line("75 164Q94 149 113 164T151 164T189 164T227 164T265 164",cream,5)
 }
 function meadow(){
-    for(const [x,y,z,angle] of [[37,139,.83,-46],[57,139,1.1,8],[104,149,.9,64],[222,126,.83,-25],[283,124,.95,6],[267,94,.84,145]])sprig(x,y,z,angle)
+    for(const [x,y,z,angle] of [[37,139,.83,-46],[57,139,1.1,8],[97,136,.86,63],[222,126,.83,-25],[276,124,.87,6],[267,94,.76,145]])sprig(x,y,z,angle)
     daisy(122,100,1.4);daisy(244,111,1.48);daisy(300,65,.93);daisy(57,66,.68)
-    for(const [x,y,z] of [[179,56,.98],[324,125,.53]]){
+    for(const [x,y,z] of [[179,63,.94],[320,124,.53]]){
         at(x,y,z,()=>{
             path("0 0Q-10 -52 -49 -42Q-62 -14 -31 2Q-53 40 -27 43Q-11 45 0 9Q14 45 27 43Q58 39 31 2Q62 -14 49 -42Q10 -52 0 0Z",coral)
             oval(-29,-19,9,11,butter);oval(29,-19,9,11,butter)
+            path("-8 15Q-22 8 -32 21Q-19 38 -8 15Z M8 15Q22 8 32 21Q19 38 8 15Z","f79866")
             line("0 -7V17 M-12 -21L0 -9L12 -21",ocean,5)
+            dot(-12,-21,4,ocean);dot(12,-21,4,ocean)
         },-13)
     }
 }
@@ -112,3 +127,16 @@ art("pier/murals",1480,1490,()=>{
     })))
     cell(10,1240,1440,240,432,72,coach)
 },[1480,1490])
+
+// Even at half resolution, every leaf and petal must clear its atlas cell.
+if(process.argv[2]==="--check"){
+    require("sharp")("art/pier/murals.png").extractChannel("alpha").raw().toBuffer().then(alpha=>{
+        for(let i=0;i<6;i++){
+            const start=10+i%2*740+(10+Math.floor(i/2)*380)*1480
+            for(let y=0;y<360;y++)for(let x=0;x<720;x++){
+                if(x>=6 && x<714 && y>=6 && y<354)continue
+                if(alpha[start+y*1480+x])throw Error("Cropped facade painting "+i)
+            }
+        }
+    })
+}

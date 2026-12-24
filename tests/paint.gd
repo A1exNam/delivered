@@ -1,7 +1,7 @@
 extends SceneTree
 
 var failures:=0
-var counters:=[ArtLayer.texture_for("room/table"),ArtLayer.texture_for("pier/ledge"),ArtLayer.texture_for("pier/cloth")]
+var counters:=WorldView.COUNTERS.map(ArtLayer.texture_for)
 var interiors:=[Art.ITEMS["room/interior"][0],ArtLayer.texture_for("pier/pool_arch"),ArtLayer.texture_for("pier/pool_tile")]+PierArt.INTERIORS.keys().map(ArtLayer.texture_for)
 
 func check_addresses(view:WorldView,shot:="")->void:
@@ -111,7 +111,7 @@ func check_depth(view:WorldView,parts:Array)->void:
 			trim=maxi(trim,sprite.z_index)
 		if tex==ArtLayer.texture_for("room/sill") and bounds.size.x>320:
 			sill_top=minf(sill_top,bounds.position.y)
-		if tex in counters or tex==Art.ITEMS["mech/nest"][0]:
+		if tex in counters:
 			deck_top=minf(deck_top,bounds.position.y)
 		if tex==Art.ITEMS["mech/cart"][0]:cart_top=bounds.position.y
 		if tex in [ArtLayer.texture_for("cargo/cake/tier_bottom"),ArtLayer.texture_for("cargo/cake/tier_middle"),ArtLayer.texture_for("cargo/cake/tier_top"),Art.ITEMS["ui/core_heart"][0]]:
@@ -150,6 +150,39 @@ func check_pools(view:WorldView)->void:
 		if rear<0 or rear>=duck or duck>=rim:
 			push_error("Floating duck outside its ring layers "+view.s.id)
 			failures+=1
+
+func check_landing_spots(view:WorldView)->void:
+	for id in Coast.STOPS:
+		var spec:LevelSpec=Book.LEVELS[id]
+		view.tour_task=TourGoals.task(id)
+		var precise:=view.tour_task in ["target","bank"] and spec.surface!="water"
+		for tick in [0,93,185]:
+			view.paint(spec,tick,-1,[],{},0)
+			var inlays:=0
+			var baskets:=0
+			for i in view.next:
+				var item:=view.sprites[i]
+				var box:=item.transform*item.get_rect()
+				if item.texture==ArtLayer.texture_for("pier/inlay"):
+					inlays+=1
+					if absf(box.get_center().x-spec.target(view.physical))>.01 or absf(box.size.x-TourGoals.radius(spec)*2)>.01:
+						push_error("Target width or position "+id)
+						failures+=1
+				if item.texture==ArtLayer.texture_for("world/lane_mark") and box.size.y>box.size.x and box.position.x>view.gate:
+					push_error("Vertical post on a landing spot "+id)
+					failures+=1
+				if item.texture==ArtLayer.texture_for("mech/nest"):
+					baskets+=1
+					if not spec.tray.is_empty() and (absf(box.get_center().x-spec.target(view.physical))>.01 or not box.has_point(Vector2(box.get_center().x,spec.floor_y))):
+						push_error("Basket detached from trolley "+id)
+						failures+=1
+				if spec.surface=="nest" and item.texture==ArtLayer.texture_for("room/dish"):
+					push_error("Duplicate dish over the basket "+id)
+					failures+=1
+			if baskets!=int(spec.surface=="nest") or inlays!=int(precise):
+				push_error("Unexpected number of target inlays "+id)
+				failures+=1
+	view.tour_task=""
 
 func check_brake_marks(view:WorldView)->void:
 	# Include the alternate two-tick approach on the lift as well as the
@@ -370,6 +403,7 @@ func test()->void:
 	root.add_child(view)
 	check_atlas(view)
 	check_brake_marks(view)
+	check_landing_spots(view)
 	check_music_shop(view)
 	check_pools(view)
 	check_route_interiors(view)
