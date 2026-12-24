@@ -34,6 +34,7 @@ func paper(x:float,y:float,w:float,h:float,skin:="receipt",opacity:=1.0,amount:=
 	order+=1
 	patch.z_index=order
 	patch.visible=true
+	patch.scale=Vector2.ONE
 	patch.texture=Art.ITEMS["ui/"+skin][0]
 	patch.position=Vector2(x-w/2,y-h/2)
 	patch.size=Vector2(w,h)
@@ -57,6 +58,26 @@ func text_at(value:String,x:float,y:float,w:float,fs:=27,light:=false,heavy:=fal
 	l.size=Vector2(w,fs*1.65)
 	l.position=Vector2(x,y)-l.size*.5
 	return l
+
+# Animate a consecutive group of pooled sprites, text and panels as one
+# unit. Each draw starts with fresh transforms. Input stays in layout space.
+func cursor()->Vector3i:
+	return Vector3i(next,written,used)
+
+func reveal(first:Vector3i,dx:float,opacity:float,zoom:=1.0,pivot:=Vector2.ZERO)->void:
+	var offset:=Vector2(roundf(dx),0)+pivot*(1-zoom)
+	var move:=Transform2D(0,Vector2.ONE*zoom,0,offset)
+	for i in range(first.x,next):
+		sprites[i].transform=move*sprites[i].transform
+		sprites[i].modulate.a*=opacity
+	for i in range(first.y,written):
+		labels[i].position=move*labels[i].position
+		labels[i].scale*=zoom
+		labels[i].modulate.a*=opacity
+	for i in range(first.z,used):
+		patches[i].position=move*patches[i].position
+		patches[i].scale*=zoom
+		patches[i].modulate.a*=opacity
 
 func area(action:String,x:float,y:float,w:float,h:float)->void:
 	router.items.append([action,Rect2(x-w*.5,y-h*.5,w,h)])

@@ -109,6 +109,48 @@ func check_partial_deliveries(g:GameFlow)->void:
 			push_error("Missing or incorrect partial result on "+str(item))
 			issue+=1
 
+func check_result_motion(g:GameFlow)->void:
+	var hud:DeliveryHUD=app.hud
+	for won in [true,false]:
+		g.prepare("01",true)
+		app.refresh()
+		g.tick=150 if won else 100
+		g.advance(true)
+		for j in 362:
+			if g.phase=="RESULT":break
+			g.advance(false)
+		app.refresh()
+		var card:=hud.patches[1]
+		var button:=hud.patches[4]
+		var target:Rect2=app.input.items[1][1]
+		if g.goal_met()!=won or card.modulate.a>.001 or button.modulate.a>.001 or app.input.hit(target.get_center())!="primary":
+			push_error("Result flashed or action unavailable")
+			issue+=1
+		var clock_scale:=1.0 if won else 1.4
+		for t in [.12,.22,.33,.60]:
+			# The last step jumps past the deadline to catch a missed final draw.
+			app.age=t/clock_scale
+			app.refresh()
+			if card.modulate.a<.99 or app.input.items[1][1]!=target:
+				push_error("Unstable receipt or moving button target")
+				issue+=1
+			if t==.12 and (hud.labels[5].modulate.a<=0 or hud.labels[7].modulate.a!=0 or button.modulate.a!=0):
+				push_error("Stamp order or button delay")
+				issue+=1
+			if t==.33 and (button.scale.x<=1 or button.scale.x>1.06 or button.modulate.a<.95):
+				push_error("Button spring")
+				issue+=1
+		if button.scale!=Vector2.ONE or button.get_rect()!=target or button.modulate.a<.999:
+			push_error("Button failed to settle")
+			issue+=1
+		g.pause()
+		app.refresh()
+		g.back()
+		app.refresh()
+		if card.modulate.a<.999 or button.scale!=Vector2.ONE or button.modulate.a<.999:
+			push_error("Entrance replayed after pause")
+			issue+=1
+
 func test()->void:
 	app=load("res://main/Main.tscn").instantiate()
 	root.add_child(app)
@@ -126,6 +168,7 @@ func test()->void:
 		g.back()
 	render_tour(g)
 	check_partial_deliveries(g)
+	check_result_motion(g)
 	g.session=SessionState.new()
 	for id in Book.LEVELS:
 		g.choose(id)

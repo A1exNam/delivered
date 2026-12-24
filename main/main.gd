@@ -121,6 +121,10 @@ func changed()->void:
 	input.reset()
 	dirty=true
 	age=0
+	if game.phase=="RESULT" and last_phase not in ["DRIVE","FLIGHT","SETTLE"]:
+		# Returning to an existing receipt must not replay its entrance.
+		age=DeliveryHUD.RESULT_TIME
+	hud.result_age=age
 	if game.phase in ["MAP","SETTINGS","GARAGE","CHALLENGE","READY","SCORE","PASS","ORDER"]:audio.stop_effects()
 	audio.focus(focused and game.phase not in ["PAUSED","ROTATE"])
 	last_phase=game.phase
@@ -248,7 +252,7 @@ func refresh()->void:
 				for pose in poses:pose[1]+=offset
 			if g.phase!="RESULT":tail=g.trace
 		world.paint(g.level,n,time,poses,info,clock,g.road_mark(),tail,release_tick)
-	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or (g.phase=="FLIGHT" and g.impulse!=0 and g.sim.step_count<65) or (g.phase=="RESULT" and age<.4):
+	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or (g.phase=="FLIGHT" and g.impulse!=0 and g.sim.step_count<65) or (g.phase=="RESULT" and hud.result_age<DeliveryHUD.RESULT_TIME):
 		hud.clock=clock
 		hud.result_age=age
 		hud.render()

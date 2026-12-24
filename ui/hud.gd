@@ -3,6 +3,9 @@ extends Paper
 
 const ROAD_FONT:=preload("res://text/fonts/LilitaOne-Regular.ttf")
 var clock:=0.0
+const BUTTON_DELAY:=.21
+const BUTTON_TIME:=.24
+const RESULT_TIME:=BUTTON_DELAY+BUTTON_TIME
 var result_age:=0.0
 var release:=false
 var duo:=false
@@ -173,6 +176,8 @@ func result_strip()->void:
 	var won:=flow.goal_met()
 	var series:=flow.mode=="series"
 	var review:=English.comment(r)
+	var t:=result_age if won else result_age*1.4
+	var card:=cursor()
 	paper(313,199,566,344)
 	var verdict:=English.DELIVERED if won else English.MISSED
 	if flow.on_tour() or flow.special_order():verdict=English.TOUR_MISSES.get(r.reason,verdict)
@@ -194,7 +199,9 @@ func result_strip()->void:
 	elif flow.special_order() and r.id=="07" and r.stars==3:note=English.CUP_SAVED
 	elif flow.level.cargo.id=="CF":note=English.fact(r,true)
 	elif series:note=English.TRY_COUNT%flow.series.shots[flow.series.player].size()
+	var feedback:=cursor()
 	text_at(note,313,121,512,26,false,not won,true)
+	if t<.14:reveal(feedback,0,smoothstep(.035,.14,t))
 	paper(313,256,536,203,"panel")
 	var steps:=TourGoals.progress(r) if flow.on_tour() and not won else []
 	var heading_text:=English.STAMP_COUNT%r.stars
@@ -205,14 +212,22 @@ func result_strip()->void:
 	var goals:Array=details[1]
 	for j in 3:
 		var y:=227+50*j
-		var age:=maxf(0,sin(clampf((result_age-.08*j)/.19,0,1)*PI))
-		var size:=37.0+age*14.0
+		var row:=cursor()
+		var local_time:=t-.075-.052*j
+		var row_opacity:=smoothstep(0,.098,local_time)
+		var earned:bool=steps[j] if steps else r.stars>j
+		var pulse:=sin(clampf(local_time/.19,0,1)*PI) if earned else 0.0
+		var size:=37.0*(.76+.24*row_opacity)+10*pulse*pulse
 		if steps:
 			pic("ui/heart_plate",86,y,size,size).modulate=Color.WHITE if steps[j] else Color("ffd8cd")
 			pic("ui/check" if steps[j] else "ui/close",86,y,size*.73,size*.73)
 		else:stamp(r,j,86,y,size)
 		text_at(titles[j],178,y,120,21,false,true,true)
 		text_at(goals[j],400,y,324,21,false,false,true)
+		if row_opacity<1:reveal(row,-9*(1-row_opacity),row_opacity)
+	if t<.18:
+		reveal(card,-28*pow(1-t/.18,3),smoothstep(0,.10,t))
+	var controls:=cursor()
 	if series:
 		var pass_turn:bool=flow.series.shots[flow.series.player].size()==3
 		var turn:String=English.COPY.results if flow.series.finished else (English.PASS if pass_turn else English.COPY.turn)
@@ -224,6 +239,14 @@ func result_strip()->void:
 		var primary:String=English.COPY.back if won else English.COPY.retry
 		if r.ending!="":primary=English.COPY.summary
 		btn("primary",201,632,342,88,true,primary,"",33)
+	# Keep the verdict still while the action settles. Rapid retries,
+	# keyboard focus and presses are live even on the first frame.
+	if t<RESULT_TIME and active not in ["primary","stop"] and focus not in ["primary","stop"]:
+		var progress:=clampf((t-BUTTON_DELAY)/BUTTON_TIME,0,1)
+		var remaining:=pow(1-progress,3)
+		var spring:=sin(PI*progress)
+		var zoom:=1-.14*remaining+(.052 if won else .029)*spring*spring
+		reveal(controls,-12*remaining,smoothstep(0,.56,progress),zoom,Vector2(313 if series else 201,632))
 
 func next_button(item:LevelSpec)->void:
 	# Align both lines to the thumbnail, including for short stop names.
