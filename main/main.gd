@@ -38,7 +38,7 @@ func _ready()->void:
 	game.star_collected.connect(func():audio.effect("rare",1.23,-10))
 	game.result_committed.connect(func(_shot:Dictionary):game.session.save_local())
 	game.impact.connect(audio.contact)
-	game.result_committed.connect(audio.finish)
+	game.result_committed.connect(func(_shot:Dictionary):audio.finish(game))
 	get_window().focus_exited.connect(lose_focus)
 	get_window().focus_entered.connect(gain_focus)
 	get_window().size_changed.connect(resized)
@@ -99,6 +99,7 @@ func _physics_process(_dt:float)->void:
 		# Consume just this press. The held latch stays set until release.
 		# Leave the street celebration and the committed result untouched.
 		hud.result_age=DeliveryHUD.RESULT_TIME
+		audio.skip_receipt()
 	else:
 		if game.phase=="DRIVE":audio.engine(game.tick)
 		if game.on_tour() and game.phase=="DRIVE":
@@ -257,7 +258,9 @@ func refresh()->void:
 		world.paint(g.level,n,time,poses,info,clock,g.road_mark(),tail,release_tick)
 	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or (g.phase=="FLIGHT" and g.impulse!=0 and g.sim.step_count<65) or hud.revealing_result():
 		hud.clock=clock
-		if g.phase=="RESULT":hud.result_age=maxf(hud.result_age,age)
+		if hud.revealing_result():
+			hud.result_age=age
+			audio.advance_receipt(age)
 		hud.render()
 		last_capture=input.capture
 		last_hover=input.hover

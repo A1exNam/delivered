@@ -8,7 +8,7 @@ var muted:=false
 var since:={}
 var settings:Dictionary
 var next:=2
-var fanfare:=0.0
+var receipt:Array[ReceiptCue]=[]
 
 func _ready()->void:
 	for i in 10:
@@ -55,6 +55,9 @@ func effect(key:String,pitch:=1.0,volume:=-14.0)->void:
 	var now:=Time.get_ticks_msec()
 	if now-since.get(key,-1000)<45:return
 	since[key]=now
+	_play_effect(key,pitch,volume)
+
+func _play_effect(key:String,pitch:float,volume:float)->void:
 	_start(next,key,volume,pitch)
 	next=2+(next-1)%8
 
@@ -85,8 +88,21 @@ func contact(ev:Array)->void:
 	if sound!="":effect(sound,clampf(.96+ev[4]*.00026,.94,1.14))
 	if ev[5]=="DU" and ev[4]>0:effect("duck")
 
-func finish(result:Dictionary)->void:
+func finish(flow:GameFlow)->void:
 	voices[1].stop()
-	if result.stars>0:effect("stamp_"+str(result.stars),1,-10)
-	else:effect("cup_fall",.7)
-	if result.get("reward",false):effect("rare")
+	receipt=ReceiptCue.sequence(flow)
+
+func advance_receipt(elapsed:float)->void:
+	# Consume each cue once, even on mute. A slow frame should never turn
+	# several missed points into a burst or replay them on the next draw.
+	var latest:ReceiptCue
+	while not receipt.is_empty() and receipt[0].at<=elapsed:
+		latest=receipt.pop_front()
+	if latest==null or elapsed-latest.at>.12:return
+	if muted or not unlocked or settings.volume==0:return
+	_play_effect(latest.key,latest.pitch,latest.db)
+
+func skip_receipt()->void:
+	receipt.clear()
+	stop_effects()
+	effect("receipt_click",1.08,-12)

@@ -252,9 +252,10 @@ func result_rows(r:Dictionary,won:bool)->void:
 	var rows:=mini(3,1+floori(elapsed/ROW_GAP))
 	var panel:=cursor()
 	paper(313,256,536,203,"panel")
-	var steps:=TourGoals.progress(r) if flow.on_tour() and not won else []
-	var heading_text:=English.STAMP_COUNT%mini(r.stars,rows)
-	if steps:heading_text=English.TOUR_PROGRESS[r.id]%steps.slice(0,rows).count(true)
+	var steps:=flow.receipt_checks()
+	var partial:bool=flow.on_tour() and not won and r.id in English.TOUR_PROGRESS
+	var caption:String=English.TOUR_PROGRESS[r.id] if partial else English.STAMP_COUNT
+	var heading_text:=caption%steps.slice(0,rows).count(true)
 	text_at(heading_text,313,181,492,23,false,true,true)
 	if elapsed<.25:reveal(panel,0,smoothstep(0,.25,elapsed))
 	var details:=stamp_details()
@@ -265,10 +266,10 @@ func result_rows(r:Dictionary,won:bool)->void:
 		var row:=cursor()
 		var local_time:=elapsed-ROW_GAP*j
 		var row_opacity:=smoothstep(0,.27,local_time)
-		var earned:bool=steps[j] if steps else r.stars>j
+		var earned:bool=steps[j]
 		var pulse:=sin(clampf(local_time/.38,0,1)*PI) if earned else 0.0
 		var size:=37.0*(.80+.20*row_opacity)+8*pulse*pulse
-		if steps or not earned:
+		if partial or not earned:
 			pic("ui/heart_plate",86,y,size,size).modulate=Color.WHITE if earned else Color("ffd8cd")
 			pic("ui/check" if earned else "ui/close",86,y,size*.73,size*.73)
 		else:stamp(r,j,86,y,size)

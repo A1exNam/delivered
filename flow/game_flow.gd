@@ -143,6 +143,14 @@ func grade_order(shot:Dictionary)->Dictionary:
 func goal_met()->bool:
 	return result.stars>0
 
+# A failed melody or split cake can still have successful individual steps.
+# The result sounds and the visible checks must use the same three flags.
+func receipt_checks()->Array:
+	if on_tour() and not goal_met():
+		var partial:=TourGoals.progress(result)
+		if not partial.is_empty():return partial
+	return [result.stars>0,result.stars>1,result.stars>2]
+
 func retry(immediate:=true)->void:
 	var assistance:=guide
 	prepare(level.id,immediate)

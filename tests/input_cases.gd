@@ -74,10 +74,14 @@ func check_result_skip()->void:
 		app._process(t)
 		var attempt:=g.attempt_id
 		expect(g.phase=="RESULT" and app.hud.revealing_result() and not g.goal_met(),"Miss at "+str(t))
+		var before:int=app.audio.next
 		tap(201,632)
 		expect(g.phase=="RESULT" and g.attempt_id==attempt and not app.hud.revealing_result(),"Reveal only at "+str(t))
+		expect(app.audio.receipt.is_empty() and app.audio.voices[before].stream==AudioDirector.Clips.SOUNDS.receipt_click,"Skip clears the remaining sounds")
+		var after:int=app.audio.next
 		expect(app.hud.labels[1].visible_characters==-1 and app.hud.labels[10].text=="2/5","Complete hint and neighbor score")
 		app._process(.05)
+		expect(after==app.audio.next,"No delayed cue after skip")
 		expect(router.hit(Vector2(201,632))=="primary","Skipped result stays open")
 		tap(201,632)
 		expect(g.phase=="DRIVE" and g.attempt_id==attempt+1,"One retry per new press")
@@ -88,6 +92,72 @@ func check_result_skip()->void:
 	app._process(DeliveryHUD.RESULT_TIME+.01)
 	tap(201,632)
 	expect(g.phase=="DRIVE" and g.level.id=="27","Single press on a settled Next")
+
+func receipt_shot(id:String,tick:int)->void:
+	g.prepare(id,true)
+	app.refresh()
+	g.tick=tick
+	g.advance(true)
+	frame(390)
+	expect(g.phase=="RESULT" and not app.audio.receipt.is_empty(),"Result audio scheduled")
+
+func sound_frame(at:float,clip:="")->void:
+	var director:AudioDirector=app.audio
+	var voice:=director.next
+	app.age=at
+	app.refresh()
+	if clip=="":
+		expect(voice==director.next,"Unexpected audio at "+str(at))
+	else:
+		expect(director.next==2+(voice-1)%8 and director.voices[voice].stream==AudioDirector.Clips.SOUNDS["receipt_"+clip],"Expected "+clip+" at "+str(at))
+
+func check_receipt_audio()->void:
+	g.session=SessionState.new()
+	g.session.coast=true
+	app.audio.settings=g.session.settings
+	receipt_shot("01",150)
+	sound_frame(.59)
+	sound_frame(.61,"paper")
+	sound_frame(.81,"stamp")
+	sound_frame(1.06,"spark")
+	for j in 3:sound_frame(2.01+.45*j,"pop")
+	sound_frame(3.26,"paper")
+	for j in 4:sound_frame(3.51+.15*j,"bead")
+	sound_frame(4.11,"spring")
+	sound_frame(4.21,"spark")
+	sound_frame(4.62,"click")
+	app.dirty=true
+	sound_frame(4.62)
+	sound_frame(5.0)
+	expect(app.audio.receipt.is_empty(),"All cues consumed once")
+
+	# Two earned steps in a failed order can be in different rows.
+	for sample in [["35",104,["click","pop","pop"]],["05",150,["pop","pop","click"]]]:
+		receipt_shot(sample[0],sample[1])
+		sound_frame(1.06,"keys")
+		for j in 3:sound_frame(2.01+.45*j,sample[2][j])
+
+	receipt_shot("01",100)
+	sound_frame(1.72) # A dropped frame must not replay old typing.
+	app.set_volume(0,true)
+	sound_frame(2.01)
+	app.set_volume(100,true)
+	sound_frame(2.02)
+	sound_frame(2.46,"click")
+	app.lose_focus()
+	var age:float=app.age
+	app._process(2)
+	expect(age==app.age and app.audio.muted,"Focus loss freezes the receipt")
+	app.gain_focus()
+	sound_frame(2.91,"click")
+	sound_frame(3.51,"bead")
+	sound_frame(3.66,"spring")
+	sound_frame(3.76)
+	g.pause()
+	app.refresh()
+	g.back()
+	app.refresh()
+	sound_frame(5.0)
 
 func _init()->void:
 	call_deferred("test")
@@ -397,6 +467,7 @@ func test()->void:
 	g.session=SessionState.new()
 	g.session.coast=true
 	check_result_skip()
+	check_receipt_audio()
 	print("Input checks=",checks," errors=",errors)
 	# Allow the audio server to mix the last batch of events before stopping it.
 	app.set_process(false)
