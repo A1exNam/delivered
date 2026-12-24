@@ -225,6 +225,39 @@ func check_crossings(view:WorldView)->void:
 			view.paint(spec,sim.n,sim.t,parts,sim.result if not sim.result.is_empty() else {"facts":sim.facts},sim.t)
 			check_depth(view,parts)
 
+func check_counted_cargo(view:WorldView)->void:
+	# Completed neighbor requests add room decorations on later visits.
+	# Neither those nor separated bodies should produce extra items.
+	view.decor={"R02":true,"R09":true}
+	for id in Book.LEVELS:
+		var spec:LevelSpec=Book.LEVELS[id]
+		if spec.cargo.id not in ["CF","PZ"]:continue
+		var coffee:=spec.cargo.id=="CF"
+		var piece:=ArtLayer.texture_for("cargo/coffee/cup" if coffee else "cargo/pizza/bundle")
+		var total:=4 if coffee else 5
+		for tick in [-1,85,132,152,Hints.WINDOWS[id][1][0][0]]:
+			var expected:=total
+			if tick<0:
+				view.paint(spec,0,-1,[],{},0)
+			else:
+				var shot:=ShotSim.simulate(id,tick)
+				expected=0
+				var units:=0
+				for body in shot.parts:
+					units+=body[8]
+					if not body[13]:expected+=body[8]
+				if units!=total:
+					push_error("Incorrect cargo total "+id)
+					failures+=1
+				view.paint(spec,tick,shot.time,shot.parts,shot,2)
+			var drawn:=0
+			for i in view.next:
+				if view.sprites[i].texture==piece:drawn+=1
+			if drawn!=expected:
+				push_error("Visible cargo on %s at %s: %d instead of %d"%[id,tick,drawn,expected])
+				failures+=1
+	view.decor={}
+
 func check_coffee(view:WorldView)->void:
 	view.paint(Book.LEVELS["06"],0,-1,[],{},0)
 	check_tray(view,[],4)
@@ -259,6 +292,7 @@ func test()->void:
 	root.add_child(view)
 	check_atlas(view)
 	check_pools(view)
+	check_counted_cargo(view)
 	check_coffee(view)
 	check_crossings(view)
 	var count:=0

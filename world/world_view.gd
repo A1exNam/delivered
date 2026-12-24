@@ -520,8 +520,9 @@ func set_dressing(x:float,y:float,floor_y:float)->void:
 				pic("room/fish_tank",x,floor_y-25,83,53)
 				pic("room/fish",x,floor_y-22,34,22)
 			"R02":
-				coffee_cup(x,floor_y-23,36,45)
-				pic("fx/glint",x,floor_y-24,16,16)
+				# Celebrate a solved request without adding a fifth cup.
+				pic("fx/glint",x-18,y,22,22)
+				pic("fx/glint",x-2,y+12,12,12)
 			"R03":
 				pic("cargo/tv/body",x,y,89,55)
 				pic("world/cloud_b",x-4,y-8,43,19)
