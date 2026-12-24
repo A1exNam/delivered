@@ -28,8 +28,9 @@ def wait_for_receipt(page, *, complete=True, timeout=9):
         action = red > 200 and green < 105 and blue < 95
         if min(card) > 230 and action == complete:
             if complete:
-                # The action takes 180 ms to settle and become interactive.
-                page.wait_for_timeout(200)
+                # Let the 300 ms entrance finish before sending input.
+                page.wait_for_timeout(325)
+                return page.screenshot()
             return shot
         page.wait_for_timeout(100)
     raise AssertionError("Missing complete receipt" if complete else "Missed the reveal")

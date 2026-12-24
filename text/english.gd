@@ -260,9 +260,11 @@ static func rating(r:Dictionary)->String:
 	return NEIGHBOR_RATING if r.room>0 or r.reply!="" else CUSTOMER_RATING
 
 # A reaction can be funny even on a miss. Only the outcome sets the score.
+static func rating_points(r:Dictionary)->int:
+	return 2+r.stars if r.stars>0 else (2 if r.room>0 else 1)
+
 static func comment(r:Dictionary)->Array:
-	var score:int=2+r.stars if r.stars>0 else (2 if r.room>0 else 1)
-	return [reaction(r),score]
+	return [reaction(r),rating_points(r)]
 
 static func reaction(r:Dictionary)->String:
 	var level:LevelSpec=Book.LEVELS[r.id]

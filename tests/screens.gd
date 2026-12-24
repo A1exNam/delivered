@@ -114,7 +114,7 @@ func check_partial_deliveries(g:GameFlow)->void:
 func result_frame(t:float)->void:
 	app.age=t
 	app.refresh()
-	if t<DeliveryHUD.RESULT_TIME and (app.input.items.size()!=1 or app.input.hit(Vector2(201,632))!=""):
+	if app.hud.revealing_result() and (app.input.items.size()!=1 or app.input.hit(Vector2(201,632))!=""):
 		push_error("Hidden result control at "+str(t))
 		issue+=1
 
@@ -130,26 +130,31 @@ func check_result_motion(g:GameFlow)->void:
 			g.advance(false)
 		var target:=Rect2(30,578,342,108) if won else Rect2(30,588,342,88)
 		app.refresh()
-		result_frame(.44)
+		result_frame(.59)
 		if g.goal_met()!=won or hud.used!=1 or hud.written!=0:
 			push_error("Receipt obscured the landing")
 			issue+=1
-		result_frame(.50)
+		result_frame(.73)
 		var card:=hud.patches[1]
 		if hud.written!=1 or card.modulate.a<=0 or card.modulate.a>=1 or hud.labels[0].scale.x>=1:
 			push_error("Verdict fade or initial size")
 			issue+=1
-		result_frame(.58)
+		result_frame(.87)
 		if (hud.labels[0].scale.x>1)!=won or hud.written!=1:
 			push_error("Only a successful verdict should overshoot")
 			issue+=1
-		result_frame(.74)
+		result_frame(1.34)
 		var note:=hud.labels[1]
 		if hud.written!=2 or (not won and (note.visible_characters<=0 or note.visible_characters>=note.text.length())):
 			push_error("Feedback did not follow the verdict")
 			issue+=1
+		var typed:=note.visible_characters
+		result_frame(1.65)
+		if hud.written!=2 or (not won and (note.visible_characters<=typed or note.visible_characters>=note.text.length())):
+			push_error("Hint must keep typing before the first row")
+			issue+=1
 		for j in 3:
-			result_frame(.97+.25*j)
+			result_frame(2.10+.45*j)
 			var heading:=English.STAMP_COUNT%mini(g.result.stars,j+1)
 			if hud.written!=5+2*j or hud.labels[2].text!=heading or note.visible_characters!=-1:
 				push_error("Unexpected stamp sequence at row "+str(j))
@@ -157,32 +162,42 @@ func check_result_motion(g:GameFlow)->void:
 			if card.get_rect()!=Rect2(30,27,566,344) or card.modulate.a<.999 or hud.labels[0].scale!=Vector2.ONE:
 				push_error("Receipt layout moved during the reveal")
 				issue+=1
-		result_frame(1.59)
+		result_frame(3.24)
 		if hud.written!=9 or hud.used!=3:
 			push_error("Rating revealed before the third row settled")
 			issue+=1
+		result_frame(3.38)
+		if hud.written!=10 or hud.used!=4 or hud.labels[9].text!=English.rating(g.result) or hud.labels[9].modulate.a>=1:
+			push_error("The rating caption should fade in before the points")
+			issue+=1
 		var score:int=English.comment(g.result)[1]
-		for point in range(1,6):
-			result_frame(1.63+.06*(point-1))
+		for point in range(1,score+1):
+			result_frame(3.58+.15*(point-1))
 			var value:=hud.labels[10]
-			if value.text!="%d/5"%mini(point,score) or (point<=score and value.scale.x<=1):
+			if value.text!="%d/5"%point or value.scale.x<=1 or hud.written!=11:
 				push_error("Rating skipped a point or exceeded the earned score")
 				issue+=1
-		result_frame(1.895)
-		if (hud.labels[10].scale.x>1.10)!=(score==5):
-			push_error("Only 5/5 should get the final accent")
+		var final_at:=3.50+.15*(score-1)
+		result_frame(final_at+.14)
+		var peak:=hud.labels[10].scale.x
+		if peak<1.4 or (peak>1.55)!=(score==5) or hud.labels[9].scale!=Vector2.ONE or hud.patches[3].scale!=Vector2.ONE:
+			push_error("Only the number should spring, with the largest peak at 5/5")
 			issue+=1
-		result_frame(1.94)
-		if hud.written!=11 or hud.used!=4 or hud.labels[9].text!=English.rating(g.result) or hud.labels[10].text!="%d/5"%score:
-			push_error("Wrong rating or early button")
+		result_frame(final_at+.26)
+		if hud.labels[10].scale.x>=.95:
+			push_error("Numeric rating lacks compression")
 			issue+=1
-		result_frame(2.05)
+		result_frame(final_at+.36)
+		if hud.labels[10].scale.x<=1.02 or hud.labels[10].text!="%d/5"%score or hud.used!=4:
+			push_error("Missing rebound or early button")
+			issue+=1
+		result_frame(final_at+.62)
 		var button:=hud.patches[4]
 		if button.scale.x<=1 or button.scale.x>1.06 or button.modulate.a<.95 or hud.labels[10].scale!=Vector2.ONE:
 			push_error("Button spring")
 			issue+=1
 		# Jump past the deadline to catch a missed final draw.
-		result_frame(2.60)
+		result_frame(final_at+.80)
 		if button.scale!=Vector2.ONE or button.get_rect()!=target or button.modulate.a<.999 or app.input.hit(target.get_center())!="primary":
 			push_error("Button failed to settle")
 			issue+=1

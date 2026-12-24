@@ -45,6 +45,7 @@ func text_at(value:String,x:float,y:float,w:float,fs:=27,light:=false,heavy:=fal
 	words(value,x,y,w,fs,light)
 	var l:=labels[written-1]
 	l.visible_characters=-1
+	l.oversampling_with_scale=OVERSAMPLING_WITH_SCALE_PARENT_NODE
 	l.modulate=Color.WHITE
 	l.pivot_offset=Vector2.ZERO
 	l.scale=Vector2.ONE

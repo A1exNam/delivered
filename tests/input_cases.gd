@@ -65,7 +65,7 @@ func check_pause(actions:Array)->void:
 		previous_bottom=bounds.end.y
 
 func check_result_skip()->void:
-	for t in [.49,.74,1.21,1.72,2.06]:
+	for t in [.49,.77,1.44,2.12,2.55,2.98,3.38,3.58,3.80,4.24]:
 		g.prepare("01",true)
 		app.refresh()
 		g.tick=100
@@ -85,7 +85,7 @@ func check_result_skip()->void:
 	g.tick=150
 	g.advance(true)
 	frame(270)
-	app._process(2.2)
+	app._process(DeliveryHUD.RESULT_TIME+.01)
 	tap(201,632)
 	expect(g.phase=="DRIVE" and g.level.id=="27","Single press on a settled Next")
 

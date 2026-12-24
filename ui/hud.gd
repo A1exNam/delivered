@@ -3,15 +3,19 @@ extends Paper
 
 const ROAD_FONT:=preload("res://text/fonts/LilitaOne-Regular.ttf")
 # Seconds from the committed landing, shared by every result and input method.
-const VERDICT_AT:=.45
-const NOTE_AT:=.65
-const FIRST_ROW_AT:=.85
-const ROW_GAP:=.25
+const VERDICT_AT:=.60
+const CARD_FADE:=.36
+const NOTE_AT:=1.05
+const TYPE_TIME:=.75
+const FIRST_ROW_AT:=NOTE_AT+TYPE_TIME+.10
+const ROW_GAP:=.45
 const RATING_AT:=FIRST_ROW_AT+3*ROW_GAP
-const POINT_TIME:=.06
-const BUTTON_DELAY:=1.95
-const BUTTON_TIME:=.18
-const RESULT_TIME:=BUTTON_DELAY+BUTTON_TIME
+const FIRST_POINT_AT:=RATING_AT+.25
+const POINT_TIME:=.15
+const FINAL_SPRING:=.45
+const BUTTON_TIME:=.30
+# Upper bound for skips, captures and returning to a completed receipt.
+const RESULT_TIME:=FIRST_POINT_AT+4*POINT_TIME+FINAL_SPRING+BUTTON_TIME
 var clock:=0.0
 var result_age:=0.0
 var release:=false
@@ -23,8 +27,11 @@ var confirm_action:=""
 func storage_note()->String:
 	return "Saved on this device" if flow.session.persistent else "This session only"
 
+static func button_at(score:int)->float:
+	return FIRST_POINT_AT+(score-1)*POINT_TIME+FINAL_SPRING
+
 func revealing_result()->bool:
-	return flow.phase=="RESULT" and result_age<RESULT_TIME
+	return flow.phase=="RESULT" and result_age<button_at(English.rating_points(flow.result))+BUTTON_TIME
 
 # While the receipt is opening, a press belongs to the field. Only Pause
 # can take focus or capture a pointer before the final button has settled.
@@ -200,7 +207,8 @@ func result_strip()->void:
 	result_rows(r,won)
 	if result_age<RATING_AT:return
 	result_rating(r,review[1])
-	if result_age>=BUTTON_DELAY:result_buttons(r,won,series)
+	var since_button:=result_age-button_at(review[1])
+	if since_button>=0:result_buttons(r,won,series,since_button)
 
 func result_title(r:Dictionary,won:bool)->void:
 	var elapsed:=result_age-VERDICT_AT
@@ -212,11 +220,11 @@ func result_title(r:Dictionary,won:bool)->void:
 	if r.stars==3:verdict="Perfect!"
 	var title:=cursor()
 	text_at(verdict,172,72,234,45,false,true,true).add_theme_color_override("font_color",Color("007e79") if won else Color("ce3245"))
-	if elapsed<.24:
-		var zoom:=lerpf(.90,1,smoothstep(0,.20,elapsed))
-		if won:zoom=.75+.33*smoothstep(0,.13,elapsed)-.08*smoothstep(.13,.24,elapsed)
+	if elapsed<.45:
+		var zoom:=lerpf(.88,1,smoothstep(0,.39,elapsed))
+		if won:zoom=.78+.31*smoothstep(0,.27,elapsed)-.09*smoothstep(.27,.45,elapsed)
 		reveal(title,0,1,zoom,Vector2(172,72))
-		reveal(card,0,smoothstep(0,.13,elapsed))
+		reveal(card,0,smoothstep(0,CARD_FADE,elapsed))
 
 func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
 	var note:="“"+comment+"”"
@@ -233,10 +241,11 @@ func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
 	elif series:note=English.TRY_COUNT%flow.series.shots[flow.series.player].size()
 	var feedback:=text_at(note,313,121,512,26,false,not won,true)
 	# Size the whole sentence once. Only the launch hint is typed.
-	if not won and not series and result_age<FIRST_ROW_AT:
-		feedback.visible_characters=ceili(note.length()*inverse_lerp(NOTE_AT,FIRST_ROW_AT,result_age))
+	if not won and not series:
+		if result_age<NOTE_AT+TYPE_TIME:
+			feedback.visible_characters=ceili(note.length()*(result_age-NOTE_AT)/TYPE_TIME)
 	else:
-		feedback.modulate.a=smoothstep(NOTE_AT,NOTE_AT+.14,result_age)
+		feedback.modulate.a=smoothstep(NOTE_AT,NOTE_AT+.42,result_age)
 
 func result_rows(r:Dictionary,won:bool)->void:
 	var elapsed:=result_age-FIRST_ROW_AT
@@ -247,7 +256,7 @@ func result_rows(r:Dictionary,won:bool)->void:
 	var heading_text:=English.STAMP_COUNT%mini(r.stars,rows)
 	if steps:heading_text=English.TOUR_PROGRESS[r.id]%steps.slice(0,rows).count(true)
 	text_at(heading_text,313,181,492,23,false,true,true)
-	if elapsed<.12:reveal(panel,0,smoothstep(0,.12,elapsed))
+	if elapsed<.25:reveal(panel,0,smoothstep(0,.25,elapsed))
 	var details:=stamp_details()
 	var titles:Array=details[0]
 	var goals:Array=details[1]
@@ -255,9 +264,9 @@ func result_rows(r:Dictionary,won:bool)->void:
 		var y:=227+50*j
 		var row:=cursor()
 		var local_time:=elapsed-ROW_GAP*j
-		var row_opacity:=smoothstep(0,.14,local_time)
+		var row_opacity:=smoothstep(0,.27,local_time)
 		var earned:bool=steps[j] if steps else r.stars>j
-		var pulse:=sin(clampf(local_time/.23,0,1)*PI) if earned else 0.0
+		var pulse:=sin(clampf(local_time/.38,0,1)*PI) if earned else 0.0
 		var size:=37.0*(.80+.20*row_opacity)+8*pulse*pulse
 		if steps or not earned:
 			pic("ui/heart_plate",86,y,size,size).modulate=Color.WHITE if earned else Color("ffd8cd")
@@ -265,27 +274,39 @@ func result_rows(r:Dictionary,won:bool)->void:
 		else:stamp(r,j,86,y,size)
 		text_at(titles[j],178,y,120,21,false,true,true)
 		text_at(goals[j],400,y,324,21,false,false,true)
-		if row_opacity<1:reveal(row,-9*(1-row_opacity),row_opacity)
+		if row_opacity<1:reveal(row,-14*(1-row_opacity),row_opacity)
+
+# Only the number scales. The last point springs past full size, compresses
+# and rebounds once, keeping the caption and score plate stationary.
+static func point_scale(elapsed:float,points:int,score:int)->float:
+	if points<score:
+		var bump:=sin(PI*clampf(elapsed/POINT_TIME,0,1))
+		return 1+.17*bump*bump
+	if elapsed>=FINAL_SPRING:return 1.0
+	var peak:=1.65 if score==5 else 1.45
+	if elapsed<.14:return lerpf(.56,peak,smoothstep(0,.14,elapsed))
+	if elapsed<.26:return lerpf(peak,.86,smoothstep(.14,.26,elapsed))
+	if elapsed<.36:return lerpf(.86,1.08,smoothstep(.26,.36,elapsed))
+	return lerpf(1.08,1,smoothstep(.36,FINAL_SPRING,elapsed))
 
 func result_rating(r:Dictionary,score:int)->void:
-	# Derive the count from elapsed time so a dropped frame or a skip always
-	# lands on the actual rating without replaying intermediate points.
-	var elapsed:=result_age-RATING_AT
-	var points:=mini(score,1+floori(elapsed/POINT_TIME))
 	var rating:=cursor()
 	text_at(English.rating(r),380,71,170,22)
 	paper(521,72,98,55,"panel")
+	var elapsed:=result_age-FIRST_POINT_AT
+	if elapsed<0:
+		reveal(rating,0,smoothstep(RATING_AT,FIRST_POINT_AT,result_age))
+		return
+	# Derive the count from elapsed time so a dropped frame or a skip always
+	# lands on the actual rating without replaying intermediate points.
+	var points:=mini(score,1+floori(elapsed/POINT_TIME))
 	var value:=cursor()
-	text_at("%d/5"%points,521,71,86,34,false,true)
+	text_at("%d/5"%points,521,71,86,34,false,true).oversampling_with_scale=OVERSAMPLING_WITH_SCALE_ENABLED
 	var since_point:=elapsed-(points-1)*POINT_TIME
-	var duration:=.11 if points==score else POINT_TIME
-	if since_point<duration:
-		var bump:=sin(PI*since_point/duration)
-		var zoom:=1+(.15 if points==5 else .065)*bump*bump
-		reveal(value,0,1,zoom,Vector2(521,71))
-	if elapsed<.08:reveal(rating,0,smoothstep(0,.08,elapsed))
+	var zoom:=point_scale(since_point,points,score)
+	if zoom!=1.0:reveal(value,0,1,zoom,Vector2(521,71))
 
-func result_buttons(r:Dictionary,won:bool,series:bool)->void:
+func result_buttons(r:Dictionary,won:bool,series:bool,elapsed:float)->void:
 	var controls:=cursor()
 	if series:
 		var pass_turn:bool=flow.series.shots[flow.series.player].size()==3
@@ -298,8 +319,8 @@ func result_buttons(r:Dictionary,won:bool,series:bool)->void:
 		var primary:String=English.COPY.back if won else English.COPY.retry
 		if r.ending!="":primary=English.COPY.summary
 		btn("primary",201,632,342,88,true,primary,"",33)
-	if result_age<RESULT_TIME:
-		var progress:=(result_age-BUTTON_DELAY)/BUTTON_TIME
+	if elapsed<BUTTON_TIME:
+		var progress:=elapsed/BUTTON_TIME
 		var remaining:=pow(1-progress,3)
 		var spring:=sin(PI*progress)
 		var zoom:=1-.10*remaining+(.046 if won else .028)*spring*spring
