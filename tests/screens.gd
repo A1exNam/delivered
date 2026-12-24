@@ -10,7 +10,7 @@ func _init()->void:
 func render()->void:
 	app.hud.render()
 	screen_count+=1
-	if app.game.phase in ["READY","DRIVE","RESULT","ORDER","MAP"]:
+	if app.game.phase in ["READY","DRIVE","RESULT","ORDER","MAP","GARAGE","SETTINGS","PAUSED"]:
 		for i in app.hud.written:
 			var label:Label=app.hud.labels[i]
 			var size:=label.get_theme_font_size("font_size")
@@ -152,7 +152,6 @@ func test()->void:
 	g.session=SessionState.new()
 	for id in Book.LEVELS:
 		var r:=ShotSim.simulate(id,Hints.WINDOWS[id][1][0][0])
-		r.skins=[]
 		r.decor={}
 		r.number=1
 		g.session.apply(r,Book.LEVELS[id].order,[])
@@ -165,9 +164,11 @@ func test()->void:
 	render()
 	g.back()
 	g.push("GARAGE")
-	for p in 14:
-		g.page=p
+	for i in SessionState.DRIVERS.size():
+		g.session.choose_driver(i)
 		render()
+		for item in app.input.items:
+			if item[0]!="back" and not item[0].begins_with("paint_") and not item[0].begins_with("driver_"):issue+=1
 	g.back()
 	g.push("CHALLENGE")
 	render()

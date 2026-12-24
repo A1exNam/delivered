@@ -182,25 +182,19 @@ func dispatch(action:String)->void:
 
 func menu_action(action:String)->void:
 	var g:=game
-	var ss:=game.session
+	var ss:=g.session
+	if g.phase=="GARAGE" and (action.begins_with("paint_") or action.begins_with("driver_")):
+		var index:=int(action.get_slice("_",1))
+		if action.begins_with("paint_"):ss.choose_paint(index)
+		else:ss.choose_driver(index)
+		ss.save_local()
+		dirty=true
+		return
 	match action:
 		"map_resume":g.choose(ss.recommended)
 		"neighbors","main":
 			g.tab=int(action=="neighbors")
 			g.page=0 if g.tab==1 else ss.page_for(g.level)
-		"equip":
-			ss.equip(g.page)
-			ss.save_local()
-			if g.page in [1,5]:audio.effect("horn_double" if g.page==1 else "horn_squeak")
-		"paint":
-			ss.paint_job=(ss.paint_job+1)%(Coast.paint(ss.stars.size())+1)
-			ss.save_local()
-		"default":
-			ss.equipped=[]
-			ss.paint_job=0
-			ss.save_local()
-			audio.effect("horn")
-		"listen":audio.effect("horn_double" if g.page==1 else "horn_squeak")
 		"summary":
 			g.ending=""
 			g.push("SUMMARY")
@@ -228,7 +222,7 @@ func refresh()->void:
 	var g:=game
 	var alpha:=Engine.get_physics_interpolation_fraction()
 	if world.visible:
-		world.skins=g.session.equipped
+		world.driver_skin=g.session.driver
 		world.decor=g.session.solved if g.mode!="series" else {}
 		world.highlight_order=g.special_order()
 		world.tour_task=TourGoals.task(g.level.id) if g.on_tour() else ""

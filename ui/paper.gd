@@ -97,8 +97,6 @@ func pager(page:int,total:int,y:=568.0)->void:
 
 func stamp(r:Dictionary,j:int,x:float,y:float,size:float)->void:
 	var art:="stamp_"+str(j+1)
-	for index in r.get("skins",[]):
-		if index in [3,6,9] and j==2:art={3:"stamp_window",6:"stamp_note",9:"stamp_wings"}[index]
 	pic("ui/"+art,x,y,size,size,0,1.0 if r.get("stars",0)>j else .19)
 
 func stamps(r:Dictionary,x:float,y:float,size:float)->void:

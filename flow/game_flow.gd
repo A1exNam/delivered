@@ -187,7 +187,6 @@ func commit()->void:
 	result=grade_order(sim.result)
 	result.mode=mode
 	result.number=attempt_id
-	result.skins=session.equipped.duplicate()
 	result.decor=session.solved.duplicate() if mode!="series" else {}
 	result.ending=""
 	if result.invalid:

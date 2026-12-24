@@ -174,7 +174,7 @@ const COPY={
 "hint":"Show hint",
 "daily":"Daily","duel":"Pass & Play","solo":"Solo",
 "launch":"Start","choose":"Choose","neighbors":"Neighbors",
-"equip":"Equip","default":"Default","listen":"Listen","stop":"Finish early","new":"New series","summary":"Summary",
+"stop":"Finish early","new":"New series","summary":"Summary",
 "pass":"Ready","results":"Results","turn":"Next try","rematch":"Rematch","run":"Run again","exit_series":"Leave series",
 "confirm":"Confirm","cancel":"Cancel","main":"Campaign","series_restart":"New series","clean_off":"Full view","solved":"Solved"}
 
@@ -195,7 +195,7 @@ const ATTEMPTS = "Best of 3 tries"
 const TAP_TO_BRAKE = "Tap to brake"
 const CLICK_OR_SPACE_TO_BRAKE = "Click or Space to brake"
 const BRAKE = "BRAKE!"
-const REWARD = "%s unlocked"
+
 const TRY_COUNT = "Try %d of 3"
 const NEIGHBOR_RATING = "Neighbor rating"
 const CUSTOMER_RATING = "Customer rating"
@@ -213,11 +213,7 @@ const DISPATCHER_PICK = "Dispatcher’s pick"
 const NEW_FROM = "New from "
 const SOLVED_ID = "Solved  ·  "
 const RESUME = "Resume  ·  "
-const REWARDS = "     ·     %d / 14 rewards"
-const EQUIPPED = "Equipped"
-const AVAILABLE = "Available"
-const COMPLETE = "Complete "
-const FINISH_LEVELS = "Finish %d levels"
+
 const TOTALS = "%d/50 deliveries    ·    %d/180 stamps"
 const SERIES_RULES = "3 tries each   ·   One device   ·   No hints"
 const DAILY_DELIVERY = "Daily delivery"

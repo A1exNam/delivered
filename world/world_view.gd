@@ -14,7 +14,6 @@ var window_center:float
 const ROOF_CLEARANCE:=34.0
 var highlight_order:=false
 var tour_task:=""
-var skins:=[]
 var decor:={}
 var age:=0.0
 var kick:=Vector2.ZERO
@@ -78,7 +77,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	if star!=Vector2.ZERO:star_path()
 	var center:=Ballistics.van(tick)
 	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
-	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,skins,false)
+	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,false)
 	if elapsed<0 or poses.is_empty():
 		var c:=s.cargo
 		cargo_pose([c.id,center+55,450-c.h*.5,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],clock)

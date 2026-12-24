@@ -174,8 +174,6 @@ func result_strip()->void:
 	var series:=flow.mode=="series"
 	var review:=English.comment(r)
 	paper(313,199,566,344)
-	for skin in r.skins:
-		if skin>=10:paper(313,199,574,352,["frame_corners","frame_perforated","frame_double","frame_ribbon"][skin-10])
 	var verdict:=English.DELIVERED if won else English.MISSED
 	if flow.on_tour():verdict=English.TOUR_MISSES.get(r.reason,verdict)
 	if r.reason=="no_bounce":verdict=English.NO_BOUNCE
@@ -185,7 +183,9 @@ func result_strip()->void:
 	paper(521,72,98,55,"panel")
 	text_at("%d/5"%review[1],521,71,86,34,false,true)
 	var note:String="“"+review[0]+"”"
-	if r.get("new_paint",false):note=flow.session.paint_name()+" paint unlocked!"
+	if r.get("reward",false) and r.get("new_paint",false):note="New van paint and driver in Garage!"
+	elif r.get("reward",false):note="New driver in Garage!"
+	elif r.get("new_paint",false):note="New van paint in Garage!"
 	elif flow.armed and won:note="Saved in midair!"
 	elif r.reason=="no_bounce":note=English.HIT_AWNING
 	elif not won and not series:note=brake_advice()
@@ -194,7 +194,6 @@ func result_strip()->void:
 	elif flow.special_order() and r.id=="07" and r.stars==3:note=English.CUP_SAVED
 	elif flow.level.cargo.id=="CF":note=English.fact(r,true)
 	elif series:note=English.TRY_COUNT%flow.series.shots[flow.series.player].size()
-	elif r.get("route_done",false):note=English.REWARD%Book.REWARDS[flow.session.block(flow.level)]
 	text_at(note,313,121,512,26,false,not won,true)
 	paper(313,256,536,203,"panel")
 	var steps:=TourGoals.progress(r) if flow.on_tour() and not won else []
@@ -221,15 +220,6 @@ func result_strip()->void:
 		btn("stop",494,632,214,86)
 	elif won and r.ending=="" and flow.level.order<=50:
 		next_button(Book.LEVELS[flow.next_order()])
-		if flow.on_tour():
-			var current:=flow.session.stars.size()
-			var unlocked:=Coast.paint(current)
-			var hint:="All stars!"
-			if unlocked<Coast.MILESTONES.size():
-				hint="%d more for %s"%[Coast.MILESTONES[unlocked]-current,Coast.PAINTS[unlocked]]
-			paper(567,660,345,66)
-			pic("ui/star",435,660,39,39,0,1.0 if flow.picked_at>=0 else .48)
-			text_at(hint,593,659,252,24,false,true)
 	else:
 		var primary:String=English.COPY.back if won else English.COPY.retry
 		if r.ending!="":primary=English.COPY.summary
@@ -285,15 +275,9 @@ func order_sheet()->void:
 	text_at(s.cargo.title+"   →   "+s.goal,792,255,620,40,false,true)
 	var goals:Array=stamp_details()[1]
 	for j in 3:
-		stamp({"stars":3,"skins":flow.session.equipped},j,486,326+65*j,48)
+		stamp({"stars":3},j,486,326+65*j,48)
 		text_at(goals[j],813,326+65*j,580,28,false,false,true)
 	btn("back_order",640,622,292,83,true,English.COPY.back)
-
-func rank_line()->String:
-	var ss:=flow.session
-	var i:=ss.rank_index()
-	var limit:int=[15,45,90,150,180,180][i]
-	return "%s   %d/%d"%[English.RANK[i],ss.main_sum+ss.reply_sum,limit]
 
 func route_map()->void:
 	var archive:=flow.tab==1
@@ -341,41 +325,61 @@ func route_map()->void:
 	text_at(storage_note(),640,666,974,24)
 
 func garage()->void:
-	var index:=flow.page
 	var ss:=flow.session
-	pages=14
-	heading(English.COPY.garage,rank_line()+English.REWARDS%ss.unlocked.size())
-	paper(640,353,1065,383)
-	text_at(Book.REWARDS[index],640,213,796,40,false,true)
-	var options:=ss.equipped.duplicate()
-	for category in [[0,2,7],[4,8]]:
-		if index in category:
-			for existing in category:options.erase(existing)
-	if not index in options:options.append(index)
-	if index in [3,6,9]:
-		pic("ui/"+{3:"stamp_window",6:"stamp_note",9:"stamp_wings"}[index],637,345,167,167)
-	elif index>=10:
-		text_at(English.DELIVERED,640,345,274,40,false,true)
-		paper(640,345,367,211,["frame_corners","frame_perforated","frame_double","frame_ribbon"][index-10])
-	else:
-		van(640,1.3,-1,false,options,true)
-		# Translate the entire articulated truck for the preview.
-		for i in next:
-			if sprites[i].position.y>432:sprites[i].position.y-=176
-	if index in ss.unlocked:
-		text_at(English.EQUIPPED if index in ss.equipped else English.AVAILABLE,640,497,740,26,false,true)
-	else:
-		var unlock:String=English.COMPLETE+ss.route_name(index) if index<10 else English.FINISH_LEVELS%[(index-9)*10]
-		text_at(unlock,640,497,768,26)
-	btn("prev_page",163,343,86,80,false,"","arrow_left")
-	btn("next_page",1117,343,86,80,false,"","arrow_right")
-	btn("default",376,596,216)
-	if index in ss.unlocked:btn("equip",629,596,241,78,true)
-	elif index not in [1,5]:text_at("%d / 14"%(index+1),640,596,191,26)
-	if index in [1,5]:btn("listen",886,596,216)
-	if ss.coast and not ss.stars.is_empty():
-		btn("paint",640,674,541,68,false,"Change paint   •   "+ss.paint_name(),"",25)
-	else:text_at(storage_note(),640,673,744,23)
+	driver_skin=ss.driver
+	heading(English.COPY.garage)
+	pic("pier/bay",296,365,480,405)
+	var first:=next
+	van(640,1.3,-1,false,true)
+	var zoom:=1.68
+	var placement:=Transform2D(0,Vector2.ONE*zoom,0,Vector2(296,507)-Vector2(640,611)*zoom)
+	for i in range(first,next):sprites[i].transform=placement*sprites[i].transform
+	text_at(ss.paint_name()+"  •  "+SessionState.DRIVERS[driver_skin],296,611,474,30,false,true)
+	paper(897,365,663,405)
+	text_at("Van paint",737,214,278,34,false,true,true)
+	var points:=ss.paint_points()
+	var info:="%d stars"%points if ss.coast else "%d levels"%points
+	if ss.coast and points==1:info="1 star"
+	text_at(info,1085,214,216,25,false,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	var limit:=Coast.paint(points)
+	for i in Coast.COLORS.size():
+		var x:=628+i*67
+		var selected:=i==paint_job
+		var locked:=i>limit
+		var key:="paint_"+str(i)
+		if not locked:area(key,x,284,64,69)
+		var size:=54 if locked or key!=over else 60
+		if selected:
+			pic("ui/heart_plate",x,284,66,66).modulate=INK
+			pic("ui/heart_plate",x,284,58,58)
+			size=50
+		pic("ui/heart_plate",x,284,size,size).modulate=Color(Color(Coast.COLORS[i]),.68 if locked else 1.0)
+		if i==8:pic("fx/glint",x,284,33,33)
+		if locked:
+			var cost:int=Coast.MILESTONES[i-1]
+			if ss.coast:pic("ui/star",x-14,337,24,24)
+			text_at(str(cost),x+12 if ss.coast else x,337,31,21,false,true)
+		elif selected:
+			pic("ui/check",x,337,31,31)
+	pic("world/lane_mark",897,369,597,3).modulate=Color("daebe8")
+	text_at("Driver",731,407,266,34,false,true,true)
+	var cleared:="%d levels cleared"%ss.main_count
+	if ss.main_count==1:cleared="1 level cleared"
+	text_at(cleared,1050,407,284,24,false,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	for i in SessionState.DRIVERS.size():
+		var x:=646+i*100
+		var threshold:int=SessionState.DRIVER_LEVELS[i]
+		var locked:=threshold>ss.main_count
+		var key:="driver_"+str(i)
+		if not locked:area(key,x,492,93,119)
+		if driver_skin==i:
+			pic("ui/heart_plate",x,477,86,86).modulate=INK
+			pic("ui/heart_plate",x,477,78,78).modulate=Color("ffdf75")
+		else:pic("ui/heart_plate",x,477,79,79).modulate=Color("dfedea" if locked else "b9e8e7")
+		var size:=74 if key==over and not locked else 67
+		pic(driver_key(i),x,477,size,size,0,.65 if locked else 1.0)
+		var title:String="Level "+str(threshold) if locked else SessionState.DRIVERS[i]
+		text_at(title,x,537,94,21,false,driver_skin==i)
 
 func finale()->void:
 	var ss:=flow.session

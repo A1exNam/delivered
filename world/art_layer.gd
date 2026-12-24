@@ -5,6 +5,7 @@ const BOLD=preload("res://text/fonts/Outfit-ExtraBold.ttf")
 const INK:=Color("182e4b")
 const DISPLAY=preload("res://text/fonts/Outfit-Black.ttf")
 const EXTRAS:={
+	"pier/bay":preload("res://art/pier/bay.png"),
 	"coast/title":preload("res://art/coast/title.png"),
 	"coast/blue":preload("res://art/coast/blue.png"),
 	"coast/burst":preload("res://art/coast/burst.png"),
@@ -25,6 +26,7 @@ var written:=0
 var group:=Transform2D.IDENTITY
 var order:=0
 var paint_job:=0
+var driver_skin:=0
 
 func begin() -> void:
 	next=0
@@ -196,7 +198,10 @@ func cargo_icon(c:CargoSpec,x:float,y:float,extent:float)->void:
 	cargo_pose([c.id,0,0,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],0,false)
 	group=Transform2D.IDENTITY
 
-func van(center:float, clock:float, braking:float, moving:bool, cosmetics:Array, small_motion:bool) -> void:
+static func driver_key(index:int,face:="driver")->String:
+	return "van/"+face if index==0 else "pier/"+face+str(index)
+
+func van(center:float, clock:float, braking:float, moving:bool, small_motion:bool) -> void:
 	var dip:=0.0
 	if braking>=0 and not small_motion:
 		dip=clampf(braking/.073,0,1)*clampf((.32-braking)/.25,0,1)
@@ -212,11 +217,8 @@ func van(center:float, clock:float, braking:float, moving:bool, cosmetics:Array,
 	if paint_job==8 and not small_motion:paint=Color.from_hsv(fmod(clock*.12,1.0),.77,.99)
 	pic("van/truck_body",0,-48,236,118).modulate=paint
 	pic("coast/trim",0,-48,236,118)
-	for k in cosmetics:
-		if k in [4,8]:pic("van/"+("wrap_stripe" if k==4 else "wrap_checker"),0,-48,236,118)
-		if k in [0,2,7]:pic("van/"+{0:"decal_heart",2:"decal_pizza",7:"decal_balloons"}[k],-9,-56,46,46)
 	var face:="driver_surprise" if braking>=0 and braking<1 else ("driver_blink" if fmod(clock,3.8)>.0 and fmod(clock,3.8)<.115 else "driver")
-	pic("van/"+face,51,-64-2*int(clock<.7),46,46)
+	pic(driver_key(driver_skin,face),51,-64-2*int(clock<.7),46,46)
 	if braking>=0:pic("van/brake_light",-110,-35,10,13)
 	group=Transform2D.IDENTITY
 	# The cargo starts at center+55, with its underside at y=450.

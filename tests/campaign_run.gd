@@ -247,12 +247,13 @@ func check_coast()->void:
 		require(r.stars>0 and r.get("new_star",false),"Star route "+id+" "+str(n))
 		require(f.session.stars.size()==slot,"Earn one star per address")
 		if slot<50:f.primary()
-	require(f.session.completed.size()==10 and f.session.unlocked.size()==14 and f.session.paint_job==8,"Tour rewards")
+	require(f.session.completed.size()==10 and f.session.main_count>=SessionState.DRIVER_LEVELS[-1] and f.session.paint_job==8,"Tour rewards")
 	var restored:=SessionState.new()
 	restored.coast=true
-	f.session.equip(4)
+	f.session.choose_driver(4)
+	f.session.choose_paint(2)
 	restored.import_data(f.session.export_data())
-	require(restored.main_sum==f.session.main_sum and restored.main_count==50 and restored.stars.size()==50 and restored.equipped==[4],"Local progress")
+	require(restored.main_sum==f.session.main_sum and restored.main_count==50 and restored.stars.size()==50 and restored.driver==4 and restored.paint_job==2 and restored.pinned_paint,"Local progress")
 	require(not restored.secure("27"),"No duplicate")
 	f=GameFlow.new()
 
@@ -268,7 +269,7 @@ func _init()->void:
 	check_special_orders()
 	f=GameFlow.new()
 	unlock_through(50)
-	require(f.session.unlocked.size()==14,"All rewards through deliveries alone")
+	require(f.session.main_count>=SessionState.DRIVER_LEVELS[-1],"All rewards through deliveries alone")
 	f=GameFlow.new()
 	for id in Book.LEVELS:
 		var pair:Array=Hints.WINDOWS[id][1][0]
@@ -288,7 +289,7 @@ func _init()->void:
 		require(r.hash==z.hash,k+" original")
 		f.choose(z.level)
 		require(shoot(z.tick).hash==z.hash,k+" duplicate")
-	require(f.session.main_sum==150 and f.session.reply_sum==30 and f.session.unlocked.size()==14 and f.session.endings.size()==2,"Finals")
+	require(f.session.main_sum==150 and f.session.reply_sum==30 and f.session.main_count>=SessionState.DRIVER_LEVELS[-1] and f.session.endings.size()==2,"Finals")
 	var active:=f.session
 	f=GameFlow.new()
 	for key in cases:
@@ -318,5 +319,5 @@ func _init()->void:
 		f.prepare("01")
 		shoot(n)
 	require(f.series.best(0).n==150 and f.session.day_records.has(20) and f.session.best.is_empty(),"Daily scoring")
-	print("Campaign checks=",checks," errors=",failures," stamps=",active.main_sum+active.reply_sum," rewards=",active.unlocked.size())
+	print("Campaign checks=",checks," errors=",failures," stamps=",active.main_sum+active.reply_sum," drivers=",SessionState.DRIVER_LEVELS.filter(func(n):return active.main_count>=n).size())
 	quit(int(failures>0 or checks<300))

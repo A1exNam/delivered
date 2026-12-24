@@ -5,8 +5,10 @@ var settings:={"volume":100}
 var best:={}
 var replies:={}
 var solved:={}
-var unlocked:={}
-var equipped:=[]
+const DRIVERS:=["Cat","Puppy","Panda","Bunny","Raccoon","Duck"]
+const DRIVER_LEVELS:=[0,3,5,10,20,35]
+var driver:=0
+var pinned_paint:=false
 var completed:={}
 var ghosts:={}
 var misses:={}
@@ -43,22 +45,33 @@ func page_for(s:LevelSpec)->int:
 func route_name(index:int)->String:
 	return Coast.NAMES[index] if coast else Book.ROUTES[index]
 
+func paint_points()->int:
+	return stars.size() if coast else main_count
+
+func choose_paint(index:int)->void:
+	if index>=0 and index<=Coast.paint(paint_points()):
+		paint_job=index
+		pinned_paint=true
+
+func choose_driver(index:int)->void:
+	if index>=0 and index<DRIVERS.size() and main_count>=DRIVER_LEVELS[index]:driver=index
+
 func paint_name()->String:
 	return Coast.PAINTS[paint_job-1] if paint_job else "Tangerine"
 
 func secure(id:String)->bool:
 	if stars.has(id):return false
 	stars[id]=true
-	if stars.size() in Coast.MILESTONES:paint_job=Coast.paint(stars.size())
+	if not pinned_paint and stars.size() in Coast.MILESTONES:paint_job=Coast.paint(stars.size())
 	return true
 
 # No shot bodies, cookies, remote calls or personal data. Only best scores,
-# unlocked side jobs, paint, preferences and equipment survive a restart.
+# unlocked side jobs, paint, preferences and the selected driver survive a restart.
 func export_data()->String:
 	var marks:={}
 	for id in best:
 		if best[id].stars>0:marks[id]=best[id].score
-	return JSON.stringify({"marks":marks,"stars":stars.keys(),"replies":replies,"settings":settings,"equipped":equipped,"paint":paint_job})
+	return JSON.stringify({"marks":marks,"stars":stars.keys(),"replies":replies,"settings":settings,"driver":driver,"pinned_paint":pinned_paint,"paint":paint_job})
 
 func import_data(data:String)->void:
 	var raw=JSON.parse_string(data)
@@ -86,10 +99,9 @@ func import_data(data:String)->void:
 	last_id=-1
 	var shade=raw.get("paint")
 	if (shade is float or shade is int) and shade>=0 and shade<=Coast.paint(stars.size()):paint_job=int(shade)
-	var items=raw.get("equipped")
-	if items is Array:
-		for i in items:
-			if (i is float or i is int) and i>=0 and i<14:equip(int(i))
+	pinned_paint=raw.get("pinned_paint")==true
+	var face=raw.get("driver")
+	if face is int or face is float:choose_driver(int(face))
 
 # Editor playtests start clean. Only the normal storage path can enable
 # save_local(), so an isolated run cannot overwrite the existing profile.
@@ -153,14 +165,6 @@ func rank_index()->int:
 		if main_sum+reply_sum>=boundary:index+=1
 	return index
 
-func equip(i:int)->void:
-	if not unlocked.has(i):return
-	var sets:=[[0,2,7],[1,5],[3,6,9],[4,8],[10,11,12,13]]
-	for group in sets:
-		if i in group:
-			for other in group:equipped.erase(other)
-	equipped.append(i)
-
 func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 	if attempt<=last_id or r.invalid:return false
 	last_id=attempt
@@ -170,6 +174,7 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 	misses[id]=0 if r.stars>0 else misses.get(id,0)+1
 	var previous:int=best[id].stars if best.has(id) else 0
 	var gain:=maxi(0,r.stars-previous)
+	var before:=main_count
 	if s.order<=50:
 		main_sum+=gain
 		if previous==0 and gain>0:main_count+=1
@@ -179,17 +184,13 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 	if not r.reply.is_empty() and not replies.has(r.reply):
 		replies[r.reply]=id
 	if compare(r,best.get(id,{}))>0:best[id]=r
-	var before:=unlocked.size()
-	for i in 4:
-		if main_count>=(i+1)*10:unlocked[10+i]=true
 	var route_index:=block(s)
 	if s.order<=50 and not completed.has(route_index) and route_progress(route_index)==5:
 		completed[route_index]=true
-		unlocked[route_index]=true
 		r.route_done=true
 		var target:="R%02d"%(route_index+1)
 		if not replies.has(target):replies[target]=""
-	r.reward=unlocked.size()>before
+	r.reward=main_count>before and main_count in DRIVER_LEVELS
 	r.ending=""
 	for condition in [[main_count==50,"campaign"],[main_sum+reply_sum==180,"perfect"]]:
 		if condition[0] and not endings.has(condition[1]):

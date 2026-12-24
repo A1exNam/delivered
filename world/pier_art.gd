@@ -3,6 +3,7 @@ extends RefCounted
 
 # Keep the original transparent sheets. Each sprite is a view into one of
 # them so the game can draw a detached tier without its neighbours.
+const DRIVERS:=preload("res://art/pier/drivers.png")
 const KIT:=preload("res://art/pier/kit.png")
 const STREET:=preload("res://art/pier/facade.png")
 const WALLS:=preload("res://art/pier/interiors.png")
@@ -61,6 +62,10 @@ static func region(sheet:Texture2D,bounds:Rect2)->AtlasTexture:
 
 static func make_atlas()->Dictionary:
 	var result:={}
+	for i in 5:
+		for mood in 3:
+			var face:String=["driver","driver_surprise","driver_blink"][mood]
+			result["pier/%s%d"%[face,i+1]]=region(DRIVERS,Rect2(i*220+10,mood*220+10,200,200))
 	for key in PROPS:result[key]=region(KIT,PROPS[key])
 	for key in EXTERIOR:result[key]=region(STREET,EXTERIOR[key])
 	for key in DECOR:result[key]=region(DETAILS,DECOR[key])

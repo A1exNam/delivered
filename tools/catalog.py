@@ -27,7 +27,7 @@ profiles={
 for c,v in profiles.items():save('cargo/'+c,'CargoSpec',dict(id=c,**dict(zip('title w h kx ky kg angle_limit units spin neutral core mass material parts'.split(),v))))
 routes=['Wedding Run','Morning Rush','Dinner & TV','Moving In','Handle With Care','Pool Party','Heavy Notes','Up in the Air','In Transit','The Penthouse']
 districts=['Happy Suburbs','Downtown','Rich Hills','Construction Site','Absolute Chaos']
-rewards=['Heart decal','Double horn','Pizza decal','Window stamp','Racing stripe','Squeaky horn','Music stamp','Balloon decal','Checkered wrap','Wing stamp','Corner frame','Perforated frame','Double frame','Ribbon frame']
+
 hints=['Give the fish a taste.','Find the other couple.','Bounce off the awning.','One tier on every plate.','Lose just one cup.','Catch the last cup.','Send one box downstairs.','Crack the screen and deliver.','Leave the door outside.','Cover the lamp upside down.','Ride the lift into the room.','Park on the umbrella.','Hatch before the nest.','Keep the crown downstairs.','Inflate against the arch.','Play three different notes.','Land with one bunch.','Catch a bus moving away.','Send the last cup late.','Perfect. No detours.']
 daily='03 07 F03 13 16 R01 21 24 27 F05 29 31 R05 35 36 F11 40 42 45 R09 47 F08 49 50 05 F14 19 30 43 F20'.split()
 # Room arrays contain address, center, opening, surface, top, start and end relative to the portal.
@@ -80,7 +80,7 @@ for j,(i,title,c,goal,y,h,tx,tol,letter) in enumerate(orders,1):
     save('levels/'+i,'LevelSpec',data,c)
     book[i]=data|dict(cargo=c)
 special={'F%02d'%k:[a,b,hints[k-1]] for k,(a,b) in enumerate(photos,1)}
-Path('content/book.gd').write_text('class_name Book\nextends RefCounted\n\nconst LEVELS := {\n'+''.join('\t"%s": preload("res://content/levels/%s.tres"),\n'%(i,i) for i in book)+'}\n'+''.join('const %s := %s\n'%(a,q(z)) for a,z in dict(ROUTES=routes,DISTRICTS=districts,REWARDS=rewards,SPECIAL=special,DAILY=daily).items()))
+Path('content/book.gd').write_text('class_name Book\nextends RefCounted\n\nconst LEVELS := {\n'+''.join('\t"%s": preload("res://content/levels/%s.tres"),\n'%(i,i) for i in book)+'}\n'+''.join('const %s := %s\n'%(a,q(z)) for a,z in dict(ROUTES=routes,DISTRICTS=districts,SPECIAL=special,DAILY=daily).items()))
 # Document the same scoring predicates used by sim/outcome_resolver.gd.
 intact={
 'CA':'3 яруса без разрыва швов',
