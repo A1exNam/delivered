@@ -151,6 +151,38 @@ func check_pools(view:WorldView)->void:
 			push_error("Floating duck outside its ring layers "+view.s.id)
 			failures+=1
 
+func check_music_shop(view:WorldView)->void:
+	var spec:LevelSpec=Book.LEVELS["35"]
+	var roof:Array=spec.fixtures[0]
+	var shot:=ShotSim.new(spec,81)
+	var faces:=PierArt.FACES.values()
+	var recipient:=WorldView.residents(spec,0)[0] as String
+	var poses:=[]
+	for mood in PierArt.FACES:poses.append(ArtLayer.texture_for("people/"+recipient+"/"+mood))
+	# Check the actual cast and contact surface through all three impacts.
+	while true:
+		var data:=shot.result if shot.result else {"facts":shot.facts,"events":shot.events}
+		view.paint(spec,81,shot.t,shot.snapshot()[1],data,shot.t)
+		var people:=[]
+		var cap:=Rect2()
+		for i in view.next:
+			var sprite:=view.sprites[i]
+			if sprite.texture is AtlasTexture and sprite.texture.atlas in faces:people.append(sprite.texture)
+			if sprite.texture==ArtLayer.texture_for("pier/kiosk_roof"):cap=sprite.transform*sprite.get_rect()
+		if people.size()!=1 or people[0] not in poses:
+			push_error("Unexpected resident at the piano delivery "+str(shot.t))
+			failures+=1
+			return
+		if not cap.is_equal_approx(Rect2(roof[1]-roof[3]*.5,roof[2],roof[3],30)):
+			push_error("Kiosk roof moved off its contact plane "+str(shot.t))
+			failures+=1
+			return
+		if shot.result:break
+		shot.step()
+	if not shot.facts.has_all(["note1","note2","note3"]):
+		push_error("Piano did not reach all three notes")
+		failures+=1
+
 func check_atlas(view:WorldView)->void:
 	for key in PierArt.TEXTURES:
 		var piece:AtlasTexture=ArtLayer.texture_for(key)
@@ -308,6 +340,7 @@ func test()->void:
 	var view:=WorldView.new()
 	root.add_child(view)
 	check_atlas(view)
+	check_music_shop(view)
 	check_pools(view)
 	check_route_interiors(view)
 	check_counted_cargo(view)

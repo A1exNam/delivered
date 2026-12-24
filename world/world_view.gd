@@ -443,8 +443,6 @@ func room(k:int) -> void:
 			var seat:=148.0 if k>0 and not s.bus.is_empty() else 216.0
 			if s.id=="05":seat=aim-gate+116
 			people(cast[0],seat,height,expr,bottom)
-			if k==0 and s.order==35 and facts.has("note3"):
-				people("bride",-5,height,"joy",bottom)
 			if k==0 and s.order==30 and facts.has("pad"):
 				pic("room/address_plate",gate+150,bottom-height*.7,57,38,-9)
 				words("10",gate+150,bottom-height*.7-2,53,22,true)
@@ -616,8 +614,9 @@ func fixture(f:Array)->void:
 			var deflect:=clampf(1-absf(dt-.085)*11.5,0,1)*9
 			if s.id=="35":
 				if kind=="pad":
-					pic("pier/booth",x,497,108,202)
-					pic("pier/keys",x,y+15+deflect,w,30)
+					var top:=y+24
+					pic("pier/booth",x,(top+598)*.5,w-16,598-top)
+					pic("pier/kiosk_roof",x,y+15,w,30)
 				else:
 					pic("pier/records",x,499,160,197)
 					pic("pier/canopy",x,y+16+deflect,w,32,f[4])

@@ -106,35 +106,68 @@ function note(x,y,z,c){
         oval(0,26,9,6,c);oval(23,21,9,6,c)
     },-9)
 }
-function keys(){
-    rect(0,0,124,27,plum,6)
-    rect(0,0,124,6,gold,3)
-    rect(2,5,120,4,cherry,1)
-    many(14,i=>{
-        rect(7+i*8,9,7,14,milk,1)
-        if(i>0&&![0,3].includes(i%7))rect(4+i*8,9,5,9,ink,1)
-    })
-    rect(0,25,124,5,tomato,2)
+function kioskRoof(){
+    // Copper cap with standing seams. The flat coping spans the full contact.
+    rect(0,0,124,9,deep,3)
+    rect(1,0,122,4,mint,2)
+    path("7 7H117L124 21H0Z",teal)
+    path("9 7H115L117 11H7Z",sea)
+    for(const x of [12,35,62,89,112]){
+        const end=x+(x-62)*.1
+        line(x+" 8L"+end+" 20",deep,3)
+        line((x+1)+" 8L"+(end+1)+" 18","57c5b7",1.6)
+    }
+    rect(0,19,124,8,deep,3)
+    rect(0,19,124,4,"58c5b6",2)
+    rect(6,25,112,5,ink,2)
+    rect(6,25,112,2,sun)
 }
 function booth(){
-    // Single closed ticket kiosk. The roof itself is the first instrument.
-    rect(7,0,94,189,cherry,5)
-    rect(13,0,82,177,"de5745")
-    rect(18,17,72,103,plum,8)
-    rect(22,22,64,92,"56c9bd",4)
-    dot(54,54,24,milk);vinyl(54,54,20,tomato)
-    note(47,46,.42,milk)
-    many(5,i=>star(32+11*i,88,8,sun))
-    rect(32,98,44,4,milk,2);rect(37,105,34,3,milk,1)
-    for(const x of [12,96])many(6,i=>dot(x,24+i*17,2.4,sun))
-    rect(1,121,106,11,gold,4)
-    rect(6,132,95,5,cherry)
-    rect(21,143,66,33,cherry,5)
-    rect(28,148,52,5,plum,2)
-    path("39 150H68L64 171H35Z",milk)
-    star(51,161,13,tomato)
-    rect(4,184,100,14,plum,5)
-    rect(1,194,106,8,ink,3)
+    // Seafront box office. A brass speaking grille sits on the closed glass.
+    const dark="134957",green="126669",wood="a45633",ivory="ffe9b9"
+    rect(4,0,100,196,dark,3)
+    rect(7,3,94,188,teal)
+    rect(12,7,84,119,ivory,3)
+    rect(17,12,74,110,wood,3)
+    rect(20,15,68,104,"24677c")
+    rect(20,15,68,35,"17475c")
+    // Curtains gathered against the frame, behind the glazing.
+    for(const left of [true,false])group(left?"":"translate(108 0) scale(-1 1)",()=>{
+        path("20 23H42Q41 58 26 82Q34 93 35 119H20Z",cherry)
+        path("20 23H35Q35 57 23 78L27 119H20Z",tomato)
+        rect(20,78,10,5,gold,2)
+    })
+    group("",()=>{
+        path("20 69L48 39H63L20 87Z M48 119L88 75V90L62 119Z",mint)
+        line("20 97L70 43",mint,4)
+    },.24)
+    // An enamel ticket sign, under the eave rather than on the roof.
+    rect(12,6,84,36,dark,4)
+    rect(14,8,80,31,green,3,gold,2)
+    at(54,24,1,()=>{
+        path("-20 -10H20V-4A4 4 0 0 0 20 4V10H-20V4A4 4 0 0 0 -20 -4Z",sun)
+        star(-4,0,16,wood)
+        many(3,i=>rect(10,-8+i*6,2,4,wood))
+    },-9)
+    for(const x of [22,86])dot(x,23,2.4,milk)
+    dot(54,76,15,dark);dot(54,75,13,gold);dot(54,75,10,ivory)
+    dot(54,75,2.2,wood)
+    many(6,i=>at(54,75,1,()=>dot(0,6,1.8,wood),60*i))
+    path("39 121V115A15 15 0 0 1 69 115V121Z",gold)
+    path("43 121V115A11 11 0 0 1 65 115V121Z",dark)
+    for(const x of [6,94]){
+        rect(x,33,8,89,green)
+        rect(x,33,3,89,"54b7a6")
+    }
+    rect(4,127,100,10,dark)
+    rect(0,119,108,11,wood,3)
+    rect(0,119,108,6,ivory,2)
+    rect(13,141,82,39,dark,3)
+    rect(17,145,74,31,green,2)
+    many(7,i=>rect(20+i*10,146,3,28,teal,1))
+    rect(6,182,96,5,gold,1)
+    rect(3,186,102,10,green,2)
+    rect(0,193,108,9,dark,2)
 }
 function recordShop(){
     // The music shop is closed. Its painted shutter is flush with the facade.
@@ -186,7 +219,7 @@ art("pier/venues",2048,1024,()=>{
     cell(698,10,668,370,334,185,()=>poolRoom(false))
     cell(1386,10,414,114,138,38,buoyFront)
     cell(1386,147,345,54,115,18,board)
-    cell(1386,222,372,90,124,30,keys)
+    cell(1386,222,372,90,124,30,kioskRoof)
     cell(1830,10,174,150,58,50,()=>{
         rect(0,0,58,50,deep)
         rect(0,0,58,6,milk)

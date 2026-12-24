@@ -13,7 +13,7 @@ const SEAFRONT:={
 	"pier/buoy":Rect2(1386,10,414,114),
 	"pier/pool_step":Rect2(1830,10,174,150),
 	"pier/board":Rect2(1386,147,345,54),
-	"pier/keys":Rect2(1386,222,372,90),
+	"pier/kiosk_roof":Rect2(1386,222,372,90),
 	"pier/ladder":Rect2(10,405,324,561),
 	"pier/booth":Rect2(354,405,324,606),
 	"pier/records":Rect2(698,405,480,591),
