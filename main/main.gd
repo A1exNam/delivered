@@ -27,6 +27,7 @@ func _ready()->void:
 	add_child(input)
 	input.volume_input.connect(set_volume)
 	audio.settings=game.session.settings
+	if audio.settings.volume>0:last_volume=audio.settings.volume
 	add_child(audio)
 	hud.router=input
 	hud.flow=game
@@ -135,8 +136,9 @@ func changed()->void:
 
 func set_volume(value:int,finished:bool)->void:
 	var prefs:=game.session.settings
-	if prefs.volume>0:last_volume=prefs.volume
 	prefs.volume=clampi(value,0,100)
+	# Remember a completed adjustment, not the last pixel before silence.
+	if finished and prefs.volume>0:last_volume=prefs.volume
 	audio.settings=prefs
 	audio.enable()
 	audio.sync()

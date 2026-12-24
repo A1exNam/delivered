@@ -53,7 +53,7 @@ func street()->void:
 		if not marks.is_empty():
 			var band:Array=marks[0]
 			var x:=(Ballistics.wheel(band[0])+Ballistics.wheel(band[1]))*.5
-			text_at("Front wheel",clampf(x,95,1185),674,178,23,true,true).modulate=Color("ffdf75")
+			text_at("Front wheel here",clampf(x,122,1158),674,232,23,true,true).modulate=Color("ffdf75")
 	btn("pause",1215,57,66,66,false,"","pause")
 	match flow.phase:
 		"READY":ready_street()
@@ -238,7 +238,7 @@ func pause_menu()->void:
 	heading(English.PAUSED,"#"+flow.session.number(flow.level.id)+"   ·   "+flow.level.title+"   /   "+flow.level.cargo.title)
 	var choices:=["resume","restart","hint","settings","routes","garage"]
 	if flow.mode=="series":choices=["resume","series_restart","settings","stop"]
-	elif flow.guide or flow.stack.is_empty() or flow.stack.back()[0] not in ["READY","DRIVE"]:
+	elif not flow.can_request_hint():
 		choices[2]=""
 	for i in choices.size():
 		if choices[i]=="":continue
@@ -255,7 +255,8 @@ func settings()->void:
 	pic("ui/music",364,251,45,45)
 	text_at("Volume",509,251,220,38,false,true,true)
 	text_at(str(value)+"%",868,250,146,42,false,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
-	area("volume",mid.x,mid.y,track.size.x,track.size.y)
+	# The thumb extends past the track at 0% and 100%.
+	area("volume",mid.x,mid.y,track.size.x+56,track.size.y)
 	pic("world/lane_mark",mid.x,mid.y,track.size.x,14).modulate=Color("c5dcdb")
 	if value>0:pic("world/lane_mark",(track.position.x+x)*.5,mid.y,x-track.position.x,14).modulate=Color("008984")
 	var size:=52 if focus=="volume" or active=="volume" or over=="volume" else 45
