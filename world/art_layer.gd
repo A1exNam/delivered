@@ -57,7 +57,7 @@ func pic(key:String,x:float,y:float,w:float,h:float,deg:=0.0,alpha:=1.0,shade:=1
 	var tex:=texture_for(key)
 	if item.texture!=tex:
 		item.texture=tex
-		item.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC if tex is AtlasTexture else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		item.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC if tex is AtlasTexture or key.begins_with("mech/") else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var sz:=tex.get_size()
 	var sc:=Vector2(w,h)/sz
 	if not tex is AtlasTexture and Art.ITEMS.has(key) and absf(sz.aspect()-Art.ITEMS[key][1].aspect())>.005:

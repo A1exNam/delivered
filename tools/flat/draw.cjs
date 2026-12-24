@@ -20,6 +20,8 @@ function art(key,w,h,draw,res=catalog.get(key)) {
     keys.add(key)
     if (!filter.test(key)) return
     if (!res) throw Error("No dimensions for " + key)
+    // High-DPI art for cables, platform edges, water and moving vehicles.
+    if(key.startsWith("mech/"))res=res.map(n=>n*(res[0]>=376?2:3))
     svg=""; serial=0
     draw(key.split("/").pop())
     if (!svg || /NaN|undefined/.test(svg)) throw Error("Invalid drawing " + key)

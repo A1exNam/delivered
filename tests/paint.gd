@@ -2,9 +2,13 @@ extends SceneTree
 
 var failures:=0
 var counters:=[ArtLayer.texture_for("room/table"),ArtLayer.texture_for("pier/ledge"),ArtLayer.texture_for("pier/cloth")]
-var interiors:=[Art.ITEMS["room/interior"][0],ArtLayer.texture_for("pier/rose"),ArtLayer.texture_for("pier/sea"),ArtLayer.texture_for("pier/open_rose"),ArtLayer.texture_for("pier/open_sea"),ArtLayer.texture_for("pier/wide_rose"),ArtLayer.texture_for("pier/wide_sea")]
+var interiors:=[Art.ITEMS["room/interior"][0],ArtLayer.texture_for("pier/pool_arch"),ArtLayer.texture_for("pier/pool_tile")]+PierArt.INTERIORS.keys().map(ArtLayer.texture_for)
 
 func check_addresses(view:WorldView,shot:="")->void:
+	for i in view.written:
+		if view.labels[i].text=="BUS":
+			push_error("Redundant label in moving vehicle")
+			failures+=1
 	var eaves:=0.0
 	var plates:=[]
 	var awnings:=[]
@@ -16,7 +20,7 @@ func check_addresses(view:WorldView,shot:="")->void:
 		if sprite.texture in [ArtLayer.texture_for("pier/clay"),ArtLayer.texture_for("pier/glaze")]:
 			eaves=bounds.end.y
 		if sprite.texture in interiors and bounds.size.x>=320:openings.append(bounds)
-		if sprite.texture==Art.ITEMS["mech/awning"][0]:awnings.append(bounds)
+		if sprite.texture in [Art.ITEMS["mech/awning"][0],ArtLayer.texture_for("pier/canopy")]:awnings.append(bounds)
 		if sprite.texture in counters:
 			var pane:Rect2=openings.back()
 			if view.s.id=="05" and (bounds.position.x<pane.position.x+15.99 or bounds.end.x>pane.end.x-15.99):
@@ -113,6 +117,27 @@ func check_depth(view:WorldView,parts:Array)->void:
 		var contact:=cart_top if p[7]=="tray" else deck_top
 		if absf(p[2]+p[4]*.5-contact)>.01:
 			push_error("Contact at wrong height on "+view.s.id+" "+str(p))
+			failures+=1
+
+func check_pools(view:WorldView)->void:
+	for item in [["26",143],["27",96],["30",165]]:
+		var shot:=ShotSim.simulate(item[0],item[1])
+		view.paint(Book.LEVELS[item[0]],item[1],shot.time,shot.parts,shot,2)
+		var rear:=-1
+		var duck:=-1
+		var rim:=-1
+		for i in view.next:
+			var sprite:=view.sprites[i]
+			if sprite.texture==ArtLayer.texture_for("mech/ring"):rear=i
+			if sprite.texture==ArtLayer.texture_for("cargo/duck/body"):duck=i
+			if sprite.texture==ArtLayer.texture_for("pier/buoy"):rim=i
+			if sprite.texture==ArtLayer.texture_for("world/lane_mark"):
+				var bounds:=sprite.transform*sprite.get_rect()
+				if bounds.size.y>bounds.size.x and bounds.position.x>view.gate:
+					push_error("Precision marks on water "+view.s.id)
+					failures+=1
+		if rear<0 or rear>=duck or duck>=rim:
+			push_error("Floating duck outside its ring layers "+view.s.id)
 			failures+=1
 
 func check_atlas(view:WorldView)->void:
@@ -222,6 +247,7 @@ func test()->void:
 	var view:=WorldView.new()
 	root.add_child(view)
 	check_atlas(view)
+	check_pools(view)
 	check_coffee(view)
 	check_crossings(view)
 	var count:=0

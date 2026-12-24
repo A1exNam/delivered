@@ -95,7 +95,10 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 				var seconds:float=elapsed-facts.get("water",elapsed)
 				water_pose[2]+=6*sin(seconds*19)*exp(-seconds*3.4)
 				cargo_pose(water_pose,clock,k==0)
-				pic("mech/ripple",p[1],p[2]+38,134,14,0,.68)
+				var surface:float=s.rooms[p[6]][4]
+				pic("mech/ripple",p[1],surface+2,126,14,0,.8)
+				# Only the near edge passes in front of a floating duck.
+				if p[6]==0:pic("pier/buoy",s.target(physical),surface,138,38)
 			else:cargo_pose(p,clock,k==0)
 			if p[0]=="AQ" and p[14] and absf(p[5])>150 and s.order==19:
 				pic("room/lamp",s.tx,s.floor_y-26,33,53)
@@ -253,14 +256,14 @@ func building()->void:
 		pic(path+"facade",middle,(roof+600)*.5,right-left,600-roof)
 		var tiles:="pier/glaze" if s.district in [1,3,4] else "pier/clay"
 		pic(tiles,middle,eaves-height*.5,right-left+41,height)
-		if s.rooms.size()==1 and sill_y(s.rooms[0])<491:
+		if s.id=="35":
+			pic("pier/music",1092,467,304,189)
+		elif s.rooms.size()==1 and sill_y(s.rooms[0])<491:
 			for x in [left+64,right-62]:
 				pic("coast/pot",x,547,79,94)
 			pic("pier/flowers",left+185,569,251,57)
 	else:
 		pic("mech/bus_body",middle,(roof+580)*.5,right-left,580-roof)
-		pic("room/address_plate",left+67,roof+41,81,39)
-		words("BUS",left+67,roof+40,77,24,true)
 		for j in 3:
 			pic("world/lane_mark",left+58,505+j*12,53,6,0,.8)
 		pic("van/brake_light",left+15,545,16,32)
@@ -315,6 +318,9 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 		for j in 3:
 			pic("mech/bus_window",gate+8+96*j,cy-h*.12,83,h*.56,0,1,.66)
 		return
+	if s.rooms[k][3]=="water":
+		pic("pier/pool_arch" if k==0 else "pier/pool_tile",x,cy,window_width,h)
+		return
 	var key:="pier/open_" if open_room else "pier/"
 	if s.id=="05":key="pier/wide_"
 	key+="rose" if (s.district+k)%2==0 else "sea"
@@ -357,11 +363,11 @@ func room(k:int) -> void:
 	furnish(k,cy,h,open_room)
 	for side in [-1,1]:
 		pic("room/jamb_left" if side<0 else "room/jamb_right",x+side*(window_width*.5+4),cy,10,h)
-	if open_room:
+	if open_room and venue!="water":
 		pic("room/rail",x,bottom-12,window_width,9,0,1,.64)
 	pic("room/window_top",x,top-5,window_width+18,13)
 	if venue=="tank":
-		people(cast[0],218,minf(154,h*.91),expr,bottom)
+		people(cast[0],218,minf(139,h*.82),expr,bottom)
 		var xx:=gate+88
 		var shelf:=bottom-21
 		pic("pier/cabinet",xx,(bottom+shelf)*.5,207,bottom-shelf+3)
@@ -380,7 +386,7 @@ func room(k:int) -> void:
 				for j in 4:
 					pic("fx/drop",gate+54+(97+53*j)*dt,floor_y-(164+32*j)*dt+627*dt*dt,12,16,19*j,1-dt*2.6)
 	else:
-		var height:=minf(184,h*.91)
+		var height:=minf(166,h*.82)
 		if cast.size()==2 and s.cargo.id=="CA":
 			people(cast[1],220,height,expr,bottom)
 			people(cast[0],-80 if s.id=="05" else -6,height*.95,expr,bottom,true)
@@ -389,7 +395,7 @@ func room(k:int) -> void:
 			if s.id=="05":seat=aim-gate+116
 			people(cast[0],seat,height,expr,bottom)
 			if k==0 and s.order==35 and facts.has("note3"):
-				people("bride",51,height*.79,"joy",bottom)
+				people("bride",-5,height,"joy",bottom)
 			if k==0 and s.order==30 and facts.has("pad"):
 				pic("room/address_plate",gate+150,bottom-height*.7,57,38,-9)
 				words("10",gate+150,bottom-height*.7-2,53,22,true)
@@ -432,8 +438,10 @@ func room(k:int) -> void:
 		if highlight_order and s.id=="05" and k==0:
 			# The upper tier can land anywhere across the wide serving plate.
 			pic("room/dish",gate+SERVING_X,floor_y+1,156,17)
+		elif venue=="water":
+			if k==0:life_ring(aim,floor_y)
 		elif k==0 or venue in ["plate2","plate3"]:
-			pic("room/dish" if venue!="water" else "mech/ring",aim,floor_y+1,132,19)
+			pic("room/dish",aim,floor_y+1,132,19)
 			if tour_task in ["target","bank"]:
 				var radius:=TourGoals.radius(s)
 				pic("world/lane_mark",aim,floor_y-4,radius*2,6).modulate=Color("007977")
@@ -453,6 +461,10 @@ func room(k:int) -> void:
 			pic("people/groom/joy",x+15,cy,37,37)
 		if (k>0 or s.rooms.size()==1 or s.order>50):
 			set_dressing(gate+74,top+46,base_y)
+
+func life_ring(x:float,y:float,factor:=1.0)->void:
+	pic("mech/ring",x,y,138*factor,38*factor)
+	pic("pier/buoy",x,y,138*factor,38*factor)
 
 func address(k:int)->void:
 	var r:Array=s.rooms[k]
@@ -484,7 +496,7 @@ func set_dressing(x:float,y:float,floor_y:float)->void:
 				pic("people/guest/joy",x,y+39,43,43)
 			"R06":
 				pic("cargo/duck/body",x,floor_y-24,46,41)
-				pic("mech/ring",x,floor_y-4,84,21)
+				life_ring(x,floor_y-4,.62)
 			"R07":
 				for i in 3:pic("fx/note",x+i*23,y+5*sin(i*3.1),23,28)
 			"R08":pic("cargo/balloons/knot",x,y,52,35,-8)
@@ -540,20 +552,25 @@ func fixture(f:Array)->void:
 	var w:float=f[3]
 	match kind:
 		"awning","pad":
-			if kind=="awning":awning_support(x,y,w,f[4])
-			elif kind=="pad":
-				var foot:=minf(x,gate+sign_offset(s)-76)
-				var h:=maxf(20,586-y-22)
-				pic("mech/cable",foot,(y+607)*.5,13,h)
-				for j in [-1,1]:
-					var d:float=x-foot+j*w*.42
-					pic("mech/cable",foot+d*.5,y+50,8,sqrt(d*d+56*56),rad_to_deg(atan2(d,56)))
-				pic("mech/lift",foot,581,61,12)
-				pic("pier/flowers",foot-47,574,163,42)
 			var dt:float=elapsed-facts.get(kind,-2)
-			var deflect:=clampf(1-absf(dt-.085)*11.5,0,1)*11
-			pic("mech/"+kind,x,y+12+deflect,w,24,f[4])
-			if f[6]>0:pic("mech/spring",x,y+35,39,28)
+			var deflect:=clampf(1-absf(dt-.085)*11.5,0,1)*9
+			if s.id=="35":
+				if kind=="pad":
+					pic("pier/booth",x,497,108,202)
+					pic("pier/keys",x,y+15+deflect,w,30)
+				else:
+					pic("pier/records",x,499,160,197)
+					pic("pier/canopy",x,y+16+deflect,w,32,f[4])
+			elif kind=="pad":
+				var start:=y+10
+				# Offset the cantilever at 2D to clear the apartment number.
+				var side:=s.id=="27"
+				var support_x:=x-51 if side else x
+				pic("pier/ladder",support_x,(start+598)*.5,83.0 if side else w*.9,598-start)
+				pic("pier/board",x,y+9+deflect,w,18,f[4])
+			else:
+				awning_support(x,y,w,f[4])
+				pic("mech/awning",x,y+12+deflect,w,24,f[4])
 		"arm","bus","lift":
 			if kind!="bus":
 				pic("mech/cable",x,y*.5,4,y)
@@ -574,6 +591,11 @@ func fixture(f:Array)->void:
 				pic("mech/cable",x,(y+108)/2,3,y-108)
 			pic("mech/pin",x,y-8,26,24)
 		"sign":pic("room/bench",x+w/2,y+15,w,28)
+		"lip":
+			if s.surface=="water":
+				var lower:=sill_y(s.rooms[0])
+				pic("pier/pool_step",x+w*.5,(y+lower)*.5,w,lower-y)
+			else:pic("mech/lip",x+w*.5,y,w,12)
 		"antenna":pic("room/antenna",x+w/2,y,w,74)
 		"net":pic("mech/net",x,y+11,w,24)
 		"canopy":pic("mech/awning",x+w/2,y+10,w,19)

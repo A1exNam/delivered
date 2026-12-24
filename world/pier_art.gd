@@ -4,6 +4,20 @@ extends RefCounted
 # Keep the original transparent sheets. Each sprite is a view into one of
 # them so the game can draw a detached tier without its neighbours.
 const DRIVERS:=preload("res://art/pier/drivers.png")
+const VENUES:=preload("res://art/pier/venues.png")
+const SEAFRONT:={
+	"pier/pool_arch":Rect2(10,10,668,370),
+	"pier/pool_tile":Rect2(698,10,668,370),
+	"pier/buoy":Rect2(1386,10,414,114),
+	"pier/pool_step":Rect2(1830,10,174,150),
+	"pier/board":Rect2(1386,147,345,54),
+	"pier/keys":Rect2(1386,222,372,90),
+	"pier/ladder":Rect2(10,405,324,561),
+	"pier/booth":Rect2(354,405,324,606),
+	"pier/records":Rect2(698,405,480,591),
+	"pier/canopy":Rect2(1198,405,516,96),
+	"pier/music":Rect2(1198,528,660,408),
+}
 const KIT:=preload("res://art/pier/kit.png")
 const STREET:=preload("res://art/pier/facade.png")
 const WALLS:=preload("res://art/pier/interiors.png")
@@ -66,6 +80,7 @@ static func make_atlas()->Dictionary:
 		for mood in 3:
 			var face:String=["driver","driver_surprise","driver_blink"][mood]
 			result["pier/%s%d"%[face,i+1]]=region(DRIVERS,Rect2(i*220+10,mood*220+10,200,200))
+	for key in SEAFRONT:result[key]=region(VENUES,SEAFRONT[key])
 	for key in PROPS:result[key]=region(KIT,PROPS[key])
 	for key in EXTERIOR:result[key]=region(STREET,EXTERIOR[key])
 	for key in DECOR:result[key]=region(DETAILS,DECOR[key])

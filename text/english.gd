@@ -16,12 +16,12 @@ const ORDER_GOALS={
 "05":["Land the top tier in 4B.","Split the cake.","One tier on each plate."],
 "07":["Land the tray in 3A.","Deliver all four cups.","Catch a cup on the saucer."]}
 const TOUR_PROMPTS={
-"melody":"Play three notes • Pad, awning, window",
+"melody":"Play three notes • Kiosk, awning, window",
 "tiers":"Serve one tier on each floor",
 "saucer":"Deliver all 4 cups • Catch the last one",
 "lift":"Ride the lift and deliver intact",
 "awning":"Bounce off the awning into the window",
-"bounce":"Bounce off the pad into the pool",
+"bounce":"Bounce off the board into the pool",
 "hatch":"Hatch the egg before it lands",
 "duet":"Play two notes • Awning, window",
 "bank":"Bounce off the awning onto the mark",
@@ -30,13 +30,13 @@ const TOUR_PROMPTS={
 const TOUR_MISSES={
 "off_target":"Off target","damaged":"Damaged","melody":"Wrong tune",
 "tiers":"Floor missed","saucer":"Cup missed","lift":"Lift missed",
-"awning":"No bounce","bounce":"Pad missed","hatch":"Unhatched",
+"awning":"No bounce","bounce":"Board missed","hatch":"Unhatched",
 "duet":"Wrong tune","late_cup":"Cup missed","finale":"Rough landing"}
 const TOUR_PROGRESS={"35":"Melody steps   %d of 3","05":"Floors served   %d of 3"}
 const TOUR_STAMPS={
 "tiers":[["4B","3B","2B"],["Serve the couple.","Serve the guest.","Serve the chef."]],
-"bounce":[["Bounce","Pool","Crown"],["Bounce off the pad.","Land in the pool.","Keep the crown on the duck."]],
-"melody":[["Pad","Awning","Window"],["Start on the spring pad.","Hit the awning next.","Finish in the window."]],
+"bounce":[["Bounce","Pool","Crown"],["Bounce off the board.","Land in the pool.","Keep the crown on the duck."]],
+"melody":[["Kiosk","Awning","Window"],["Start on the kiosk roof.","Hit the awning next.","Finish in the window."]],
 "lift":[["Lift","Window","Intact"],["Catch the moving lift.","Ride it to the window.","Keep the load intact."]],
 "duet":[["Awning","Two notes","Window"],["Bounce off the awning.","Play the second note.","Land in the window."]],
 "hatch":[["Shell","Hatch","Nest"],["Crack the shell.","Hatch before entering.","Land in the nest."]],

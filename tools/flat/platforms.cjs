@@ -19,18 +19,29 @@ platform("bus_window",80,120,()=>{
     rect(0,86,80,34,marine,6)
 })
 platform("bus_wheel",100,100,wheel)
-platform("water",240,32,()=>{
-    rect(0,3,240,29,teal,4)
-    rect(0,3,240,22,"27c2dc",4)
-    let wave="0 5"
-    many(8,()=>wave+="q7.5 -7 15 0 t15 0")
-    line(wave,mint,6)
-    for(const [x,y,w] of [[10,16,28],[61,12,17],[94,20,52],[168,13,20],[210,16,18]])rect(x,y,w,3,milk,2)
+platform("water",250,32,()=>{
+    rect(0,5,250,27,"086393",4)
+    path("0 6Q22 1 43 5T88 5T132 4T177 5T225 4L250 6V20H0Z","09a2c6")
+    path("0 3Q22 0 43 3T88 3T132 3T177 3T225 3L250 3V10Q219 6 180 11T103 10T35 10L0 11Z","46d9df")
+    line("0 3Q22 0 43 3T88 3T132 3T177 3T225 3L250 3",mint,2.4)
+    for(const [x,y,w] of [[8,8,24],[33,15,12],[63,6,36],[121,17,13],[156,14,35],[203,7,23],[231,14,11]])rect(x,y,w,2.5,"b6fff1",1.3)
+    rect(0,21,250,7,"237eaf")
+    many(12,i=>rect(2+i*21,21,17,6,i%2?mint:"76cadd",1))
+    rect(0,28,250,4,"124777")
+    for(const x of [1,243])rect(x,0,6,29,milk,2)
 })
-platform("ripple",128,16,()=>oval(64,8,61,6,null,white,3))
-platform("ring",134,20,()=>{
-    oval(67,10,62,6,null,tomato,8)
-    for(const x of [32,94])rect(x,2,11,16,milk,3)
+platform("ripple",128,16,()=>{
+    line("2 6Q5 11 33 12 M95 12Q123 12 126 7",white,2)
+    line("9 2L22 3 M100 3H114 M41 13H60",mint,2)
+})
+platform("ring",138,38,()=>{
+    oval(69,23,67,13,"134c7e")
+    oval(69,17,67,14,"ac3245")
+    oval(69,14,67,14,tomato)
+    oval(69,14,55,6,"972843")
+    oval(69,16,52,4,"48cfe4")
+    path("15 6L34 2L42 9L29 10Z M123 6L104 2L96 9L109 10Z",milk)
+    line("47 4Q68 1 86 4","ff9965",2)
 })
 platform("awning",190,24,()=>{
     rect(0,0,190,16,tomato,3)
