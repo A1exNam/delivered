@@ -199,7 +199,7 @@ const YOUR_DELIVERY_IS_PAUSED = "Your delivery is paused."
 const TAP_TO_DRIVE = "Tap to drive"
 const CLICK_OR_SPACE_TO_DRIVE = "Click or Space to drive"
 const TITLE = "DELIVERED!"
-const HEART_GOAL = "Land the heart on the %s."
+const CARGO_GOAL = "Deliver to the %s."
 const COFFEE_GOAL = "Land the tray on the %s."
 const PLAYER_TRIES = "Player %d   ·   3 tries"
 const ATTEMPTS = "Best of 3 tries"
@@ -246,7 +246,7 @@ const PLAYER = "Player %d"
 const TRY = "Try %d"
 const BEST_BADGE = "  ·  Best"
 static func delivery_goal(s:LevelSpec)->String:
-	return (COFFEE_GOAL if s.cargo.id=="CF" else HEART_GOAL)%floor_name(s)
+	return (COFFEE_GOAL if s.cargo.id=="CF" else CARGO_GOAL)%floor_name(s)
 
 static func stamp_goals(s:LevelSpec,special:=false)->Array:
 	if special:return ORDER_GOALS[s.id]

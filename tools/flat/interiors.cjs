@@ -1,6 +1,6 @@
 // Cutaway interiors. Most residents stand on the right, with the worktop
 // across the lower quarter. Small props stay above that landing area.
-const {art,rect,oval,dot,path,line,group,at,many,cell,heart,star,ink,marine,teal,sea,mint,
+const {art,rect,oval,dot,path,line,group,at,many,cell,star,ink,marine,teal,sea,mint,
     pink,tomato,red,gold,sun,orange,milk,white}=require("./draw.cjs")
 const brass="ed9851",wood="984843",walnut="693747",pine="176761",aqua="7cc6bc",
     ivory="fff1c8",jade="348563",shade="252e5926",slate="244669"
@@ -275,8 +275,13 @@ function conservatory(){
             blossom(89,70,.93,milk);blossom(107,40,1.16,pink);blossom(129,25,.8,milk)
         })
     })
-    dot(166,71,25,"ffdb89")
-    heart(166,73,33,"eb5949")
+    // A small floral swag hangs from the arch, clear of the landing.
+    line("137 31Q166 56 195 31",pine,4)
+    leaf(148,39,.63,-58,jade)
+    leaf(184,39,.63,58,jade)
+    blossom(155,40,.90,milk)
+    blossom(177,40,.90,milk)
+    blossom(166,44,1.14,pink)
     drapes("c84450","9b3749","ed7565")
 }
 // A free section above the shelf holds the order-specific souvenir.

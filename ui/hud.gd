@@ -78,11 +78,12 @@ func street()->void:
 	if flow.level.id=="01" and flow.phase in ["READY","DRIVE"]:
 		var mark:=flow.road_mark()
 		if mark!=Vector2.ZERO:
-			var caption:=text_at("Front wheel here",mark.y+124,647,222,28,true,false,false,ROAD_FONT)
+			var right:=mark.y-WorldView.CAMERA_X
+			var caption:=text_at("Front wheel here",right+124,647,222,28,true,false,false,ROAD_FONT)
 			caption.pivot_offset=caption.size*.5
 			caption.rotation_degrees=-3.5
 			caption.modulate=Color("ffdf75")
-			pic("pier/swoop",mark.y-20,663,84,25)
+			pic("pier/swoop",right-20,663,84,25)
 	btn("pause",1215,57,66,66,false,"","pause")
 	match flow.phase:
 		"READY":ready_street()
@@ -142,8 +143,7 @@ func ready_street()->void:
 	btn("order",357,65,273,78,false,"#%s   %s"%[flow.session.number(s.id),s.title],"",24)
 	if s.id=="01" and flow.attempt_id==0 and not series:
 		street_line(English.TITLE,28,141,195,30,true)
-	heart(51,192,43)
-	street_line(English.ORDER_PROMPT[s.id] if flow.special_order() else English.delivery_goal(s),86,192,560,29,true)
+	street_line(English.ORDER_PROMPT[s.id] if flow.special_order() else English.delivery_goal(s),30,192,616,29,true)
 	if series:
 		paper(547,397,478,170)
 		text_at(English.PLAYER_TRIES%(flow.series.player+1) if flow.series.duel else English.ATTEMPTS,547,345,430,23)
@@ -170,9 +170,8 @@ func drive_prompt()->void:
 		street_line(English.floor_name(s)+"  •  "+goal,33,134,616,31,true)
 		return
 	if not series:
-		heart(53,48,38)
 		var goal:String=English.ORDER_PROMPT[s.id] if flow.special_order() else English.drive_goal(s)
-		street_line(English.floor_name(s)+"  •  "+goal,87,48,705,28,true)
+		street_line(English.floor_name(s)+"  •  "+goal,33,48,759,28,true)
 		var a:Array=flow.guide_ranges()[0]
 		var prompt:=English.TAP_TO_BRAKE if router.touch else English.CLICK_OR_SPACE_TO_BRAKE
 		if flow.assisted() and flow.tick>=a[0] and flow.tick<=a[1]:prompt=English.BRAKE

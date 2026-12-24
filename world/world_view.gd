@@ -6,7 +6,10 @@ const PEOPLE=["bride","barista","chef","mover","waiter","guest","conductor","wor
 const SERVING_X:=81.0
 const WINDOW_RIGHT:=272.0
 const WEDDING_LEFT:=-190.0
-const JAMB_MARGIN:=28.0
+const JAMB_MARGIN:=48.0
+# Keep the entire right wall in frame. A single fixed camera offset
+# preserves wheel, cargo, platform and collision alignment.
+const CAMERA_X:=JAMB_MARGIN-28.0
 const WORKSHOPS:={"13":"worker","14":"mover","16":"mover","34":"worker","48":"mover"}
 const SINGLE_DECKERS:={
 	"41":{"riders":["passenger","worker"],"emblem":"sails"},
@@ -16,6 +19,7 @@ const SINGLE_DECKERS:={
 }
 var window_left:float
 var window_width:float
+var resident_height:float
 var window_center:float
 const ROOF_CLEARANCE:=34.0
 var highlight_order:=false
@@ -34,6 +38,9 @@ var physical:=0.0
 var s:LevelSpec
 var gate:=0.0
 var elapsed:=-1.0
+func _init()->void:
+	position.x=-CAMERA_X
+
 func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,guide:=Vector2.ZERO,tail:=[],release_tick:=-1) -> void:
 	begin()
 	s=spec
@@ -50,7 +57,9 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	state=data
 	facts=state.get("facts",{})
 	time=clock
+	group.origin.x=CAMERA_X
 	backdrop()
+	group=Transform2D.IDENTITY
 	building()
 	for index in s.rooms.size():room(index)
 	window_trim()
@@ -81,12 +90,12 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 				var water_pose:Array=p.duplicate()
 				var seconds:float=elapsed-facts.get("water",elapsed)
 				water_pose[2]+=6*sin(seconds*19)*exp(-seconds*3.4)
-				cargo_pose(water_pose,clock,k==0)
+				cargo_pose(water_pose,clock)
 				var surface:float=s.rooms[p[6]][4]
 				pic("mech/ripple",p[1],surface+2,126,14,0,.8)
 				# Only the near edge passes in front of a floating duck.
 				if p[6]==0:pic("pier/buoy",s.target(physical),surface,138*pool_scale(),38*pool_scale())
-			else:cargo_pose(p,clock,k==0)
+			else:cargo_pose(p,clock)
 			if p[0]=="AQ" and p[14] and absf(p[5])>150 and s.order==19:
 				pic("room/lamp",s.tx,s.floor_y-26,33,53)
 			if p[0]=="AQ" and s.order in [19,20,51] and state.get("stars",0)==3:
@@ -97,7 +106,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		# A detached cup is in front of the tray, including at the saucer.
 		for p in poses:
 			if p[0]!="cup" or p[13]:continue
-			cargo_pose(p,clock,false)
+			cargo_pose(p,clock)
 			if p[7]=="saucer":
 				pic("fx/glint",p[1]-16,p[2]-18,17,17)
 	finish_effects()
@@ -235,12 +244,19 @@ func backdrop()->void:
 
 func building()->void:
 	var path:String="districts/"+THEMES[s.district]+"/"
-	var top:float=s.rooms.map(func(r):return lintel_y(r)).min()
+	# Use one scale for the entire cast. Fit the shortest opening, with
+	# headroom for hats, and stand each person on their own sill.
+	var top:=INF
+	resident_height=158.0
+	for r in s.rooms:
+		var lintel:=lintel_y(r)
+		top=minf(top,lintel)
+		resident_height=minf(resident_height,sill_y(r)-lintel-12)
 	var eaves:=top-ROOF_CLEARANCE
 	var height:=minf(70,eaves-4)
 	var roof:=eaves-height*.29
 	var left:=gate+facade_left(s)
-	var right:=gate+WINDOW_RIGHT+JAMB_MARGIN
+	var right:=gate+WINDOW_RIGHT+(JAMB_MARGIN if s.bus.is_empty() else 28.0)
 	var middle:=(left+right)*.5
 	pic("coast/shadow",middle,597,right-left+82,31,0,.46)
 	if s.bus.is_empty():
@@ -389,7 +405,8 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 
 # Every pose shares the same hat-to-hip frame. Express position in local
 # coordinates so a moving cabin translates all of its passengers together.
-func people(who:String,seat:float,height:float,expression:String,bottom:float,mirror:=false)->void:
+func people(who:String,seat:float,expression:String,bottom:float,mirror:=false)->void:
+	var height:=resident_height
 	var width:=height*144.0/184.0
 	var lean:=0.0
 	if s.bus.is_empty():
@@ -451,7 +468,7 @@ func room(k:int) -> void:
 		pic("room/rail",x,bottom-12,window_width,9,0,1,.64)
 	pic("room/window_top",x,top-5,window_width+18,13)
 	if venue=="tank":
-		people(cast[0],218,minf(139,h*.82),expr,bottom)
+		people(cast[0],218,expr,bottom)
 		var xx:=gate+88
 		var shelf:=bottom-21
 		pic("pier/cabinet",xx,(bottom+shelf)*.5,207,bottom-shelf+3)
@@ -470,15 +487,14 @@ func room(k:int) -> void:
 				for j in 4:
 					pic("fx/drop",gate+54+(97+53*j)*dt,floor_y-(164+32*j)*dt+627*dt*dt,12,16,19*j,1-dt*2.6)
 	else:
-		var height:=minf(166,h*.82)
 		if cast.size()==2 and s.cargo.id=="CA":
-			people(cast[1],220,height,expr,bottom)
-			people(cast[0],-80 if s.id=="05" else -6,height*.95,expr,bottom,true)
+			people(cast[1],220,expr,bottom)
+			people(cast[0],-80 if s.id=="05" else -6,expr,bottom,true)
 		else:
 			var seat:=148.0 if k>0 and not s.bus.is_empty() else 216.0
 			if s.id=="05":seat=aim-gate+116
-			people(cast[0],seat,height,expr,bottom)
-			if cast.size()==2:people(cast[1],53,height*.92,expr,bottom)
+			people(cast[0],seat,expr,bottom)
+			if cast.size()==2:people(cast[1],53,expr,bottom)
 		if k==0 and s.cargo.id=="AQ" and s.id!="R01":
 			pic("room/bowl",gate+181,floor_y-25,64,51)
 			var fish_x:=gate+181

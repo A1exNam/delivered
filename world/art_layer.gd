@@ -86,10 +86,6 @@ func words(value:String,x:float,y:float,width:float,fs:int,light:=false) -> void
 	txt.size=Vector2(width,fs*1.6)
 	txt.position=group*Vector2(x,y)-txt.size*.5
 
-func heart(x:float,y:float,diameter:=29.0) -> void:
-	pic("ui/heart_plate",x,y,diameter,diameter)
-	pic("ui/core_heart",x,y+1,diameter*.84,diameter*.84)
-
 func part(key:String,x:float,y:float,w:float,h:float,angle:=0.0)->void:
 	pic("cargo/"+key,x,y,w,h,angle)
 
@@ -101,7 +97,7 @@ func coffee_tray(units:int)->void:
 	for slot in units:coffee_cup(-46.5+slot*31,-10,30,48)
 	part("coffee/tray",0,0,126,68)
 
-func cargo_pose(p:Array, clock:=0.0, show_core:=true) -> void:
+func cargo_pose(p:Array, clock:=0.0) -> void:
 	var save:=group
 	var kind:String=p[0]
 	var w:float=p[3]
@@ -110,7 +106,6 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true) -> void:
 	var damage:int=p[9]
 	var stage:int=p[11]
 	group=group*Transform2D(deg_to_rad(p[5]),Vector2(p[1],p[2]))
-	var mark:=Vector2.ZERO
 	match kind:
 		"CA":
 			# Each band ends at its own support. A little overlap hides the
@@ -119,11 +114,9 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true) -> void:
 			if units>=2:part("cake/tier_middle",0,44-h*.5,86,40)
 			var berries:=16.0*maxf(0,cos(deg_to_rad(p[5])))
 			part("cake/tier_top",0,15-h*.5-berries*.5,60,30+berries)
-			mark.y=15-h*.5
 		"bottom","middle":part("cake/tier_"+kind,0,0,w,h)
 		"CF":
 			coffee_tray(units)
-			mark=Vector2(0,21)
 		"cup":coffee_cup(0,-6,29,36)
 		"TV":
 			if units==2:part("tv/stand",0,29,60,19)
@@ -131,7 +124,6 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true) -> void:
 			part("tv/glass",0,-3,w,h-4)
 			if p[14]:pic("van/truck_body",-6,-7,54,27)
 			if damage:part("tv/crack",0,0,102,60)
-			mark.x=37
 		"stand":part("tv/stand",0,0,w,h)
 		"FR":
 			part("fridge/body",0,0,w,h)
@@ -142,25 +134,21 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true) -> void:
 				part("fridge/door",center,0,door_width,h-5)
 				part("fridge/handle",center+21,13,11,45)
 				part("fridge/magnet",center-8,-43,17,17,-24)
-			mark=Vector2(-11,10)
 		"door":part("fridge/door",0,0,w,h)
 		"AQ":
 			pic("room/fish_tank",0,0,w,h)
 			if damage:part("tank/crack",0,-2,w*.85,h*.8)
-			mark.y=19
 		"PN":
 			if stage==0:part("piano/lid",0,-34,w,27)
 			var y:=h*.5-36
 			part("piano/body",0,y,w,72)
 			part("piano/keys",0,y-1,120,18)
 			for dx in [-52,52]:part("piano/leg",dx,y+24,15,24)
-			mark=Vector2(-35,y-17)
 		"lid":part("piano/lid",0,0,w,h)
 		"SO":
 			part("sofa/body",0,0,w,h)
 			if units>=2:part("sofa/cushion",23,-12,43,38,7)
 			if units==3:part("sofa/cushion",-22,-12,42,38,-8)
-			mark.y=17
 		"cushion":part("sofa/cushion",0,0,w,h)
 		"BA":
 			for j in units:
@@ -168,34 +156,29 @@ func cargo_pose(p:Array, clock:=0.0, show_core:=true) -> void:
 				part("balloons/string",x*.5,2,13,80,x*.64)
 				pic("cargo/balloons/bunch",x,-41+absf(x)*.39,39,55,x*.44).modulate=Color(["f34c42","ffbd35","1aa49c"][j])
 			part("balloons/weight",0,49,53,30)
-			mark.y=48
 		"PZ":
 			for j in units:
 				part("pizza/bundle",p[12]*j*.25,h*.5-10.6-j*21.2,w,21.2)
-			mark.y=h*.5-15
 		"bundle":part("pizza/bundle",0,0,w,h)
 		"EG":
 			part("egg/chick" if stage else "egg/whole",0,0,w,h)
 			if damage and not stage:part("egg/crack",0,0,w*.74,h*.84)
-			mark=Vector2(-6,9)
 		"DU":
 			part("duck/body",0,0,w,h)
 			part("duck/beak",45,-8,24,16)
 			if units==2:part("duck/crown",16,-36,31,20)
-			mark=Vector2(-12,16)
 		"crown":part("duck/crown",0,0,w,h)
 		"PO":
 			part("pool/"+["folded","stage_1","stage_2","stage_3","open"][stage],0,0,w,h)
 			part("pool/valve",0,3,33,33)
 			for j in range(4-stage):pic("ui/dot",-15+10*j,22,6,6)
 			if damage:part("pool/puncture",w*.33,8,31,28)
-	if show_core:heart(mark.x,mark.y,26)
 	group=save
 
 func cargo_icon(c:CargoSpec,x:float,y:float,extent:float)->void:
 	var size:=extent/maxf(c.w,c.h)
 	group=Transform2D(0,Vector2.ONE*size,0,Vector2(x,y))
-	cargo_pose([c.id,0,0,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],0,false)
+	cargo_pose([c.id,0,0,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false])
 	group=Transform2D.IDENTITY
 
 static func driver_key(index:int,face:="driver")->String:

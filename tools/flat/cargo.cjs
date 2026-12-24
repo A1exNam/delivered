@@ -1,6 +1,6 @@
 // Keep each loose part independent so the same drawing works on the
 // launch pad, in flight, inside a room, and in the order thumbnails.
-const {art,rect,oval,dot,path,line,group,at,many,star,heart,ink,marine,blue,teal,sea,mint,
+const {art,rect,oval,dot,path,line,group,at,many,star,ink,marine,blue,teal,sea,mint,
     pink,tomato,red,gold,sun,orange,milk,white,plum}=require("./draw.cjs")
 const part=(key,w,h,fn)=>art("cargo/"+key,w,h,fn)
 
@@ -78,7 +78,13 @@ part("fridge/handle",11,45,()=>{
     rect(0,2,11,43,teal,5)
     rect(0,0,8,40,milk,4)
 })
-part("fridge/magnet",40,40,()=>{rect(1,1,38,38,milk,4);heart(20,20,30,tomato)})
+part("fridge/magnet",40,40,()=>{
+    rect(1,1,38,38,milk,4)
+    rect(5,5,30,26,mint,2)
+    dot(25,13,6,gold)
+    path("5 25L14 12L27 31H5Z",teal)
+    path("15 31L28 19L35 25V31Z",marine)
+})
 part("piano/body",136,72,()=>{
     rect(9,0,118,61,"482d51",5)
     rect(0,1,136,34,"31365a",5)

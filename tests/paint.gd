@@ -13,6 +13,8 @@ func check_rooms(view:WorldView)->void:
 	var openings:=[]
 	var rooms:=[]
 	var people:=[]
+	var height:=0.0
+	var figures:=0
 	for i in view.next:
 		var sprite:=view.sprites[i]
 		var bounds:=sprite.transform*sprite.get_rect()
@@ -31,6 +33,17 @@ func check_rooms(view:WorldView)->void:
 				failures+=1
 			if absf(bounds.end.y-pane.end.y)>.01 or bounds.size.y<5:
 				push_error("Table and sill "+view.s.id)
+				failures+=1
+		if sprite.texture==ArtLayer.texture_for("ui/core_heart"):
+			push_error("A heart is still on the load or target "+view.s.id)
+			failures+=1
+		# Tiny portraits inside souvenirs are not residents.
+		if sprite.texture is AtlasTexture and sprite.texture.atlas in PierArt.FACES.values() and bounds.size.y>70:
+			var pane:Rect2=openings.back()
+			figures+=1
+			if height==0:height=bounds.size.y
+			if absf(bounds.size.y-height)>.01 or bounds.position.y<pane.position.y+7 or absf(bounds.end.y-pane.end.y-1)>.01:
+				push_error("Inconsistent resident scale or baseline "+view.s.id)
 				failures+=1
 		if sprite.texture==Art.ITEMS["room/address_plate"][0]:
 			push_error("Apartment plate on "+view.s.id)
@@ -51,9 +64,16 @@ func check_rooms(view:WorldView)->void:
 		if pane.size.x<320 or pane.position.y<=eaves or pane.position.x<left or pane.end.x>right:
 			push_error("Window outside facade "+view.s.id)
 			failures+=1
-		if view.s.bus.is_empty() and (absf(pane.position.x-left-28)>.01 or absf(right-pane.end.x-28)>.01):
+		var width:=462 if view.s.id=="05" else 334
+		if absf(pane.size.x-width)>.01:
+			push_error("Opening width changed on "+view.s.id)
+			failures+=1
+		if view.s.bus.is_empty() and (absf(pane.position.x-left-48)>.01 or absf(right-pane.end.x-48)>.01 or right+view.position.x>1280):
 			push_error("Uneven window margins "+view.s.id)
 			failures+=1
+	if figures!=people.size():
+		push_error("Missing or extra residents "+view.s.id)
+		failures+=1
 
 func check_tray(view:WorldView,parts:Array,slots:int)->void:
 	var cups:=0
@@ -89,7 +109,7 @@ func check_depth(view:WorldView,parts:Array)->void:
 		if tex in counters:
 			deck_top=minf(deck_top,bounds.position.y)
 		if tex==Art.ITEMS["mech/cart"][0]:cart_top=bounds.position.y
-		if tex in [ArtLayer.texture_for("cargo/cake/tier_bottom"),ArtLayer.texture_for("cargo/cake/tier_middle"),ArtLayer.texture_for("cargo/cake/tier_top"),Art.ITEMS["ui/core_heart"][0]]:
+		if tex in [ArtLayer.texture_for("cargo/cake/tier_bottom"),ArtLayer.texture_for("cargo/cake/tier_middle"),ArtLayer.texture_for("cargo/cake/tier_top"),ArtLayer.texture_for("cargo/coffee/tray"),ArtLayer.texture_for("cargo/pizza/bundle")]:
 			cargo=mini(cargo,sprite.z_index)
 	if trim==0 or trim>=cargo:
 		push_error("Facade in front of cargo "+view.s.id)
