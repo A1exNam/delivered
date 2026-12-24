@@ -6,10 +6,13 @@ const PEOPLE=["bride","barista","chef","mover","waiter","guest","conductor","wor
 const SERVING_X:=81.0
 const WINDOW_RIGHT:=272.0
 const WEDDING_LEFT:=-190.0
-const JAMB_MARGIN:=48.0
-# Keep the entire right wall in frame. A single fixed camera offset
-# preserves wheel, cargo, platform and collision alignment.
-const CAMERA_X:=JAMB_MARGIN-28.0
+const JAMB_MARGIN:=96.0
+const CAMERA_X:=20.0
+# Wider houses reach the right edge. The foreground road keeps its own
+# fixed origin so the parked van, wheel and brake stripe stay in place.
+const HOUSE_SHIFT:=JAMB_MARGIN-28.0-CAMERA_X
+const CROSSING_TIME:=.38
+var road_offset:=0.0
 const WORKSHOPS:={"13":"worker","14":"mover","16":"mover","34":"worker","48":"mover"}
 const SINGLE_DECKERS:={
 	"41":{"riders":["passenger","worker"],"emblem":"sails"},
@@ -36,8 +39,12 @@ var s:LevelSpec
 var gate:=0.0
 var elapsed:=-1.0
 
-func _init()->void:
-	position.x=-CAMERA_X
+# Cross the gap between the road and facade during unobstructed flight,
+# before the earliest contact. Match the launch and touch-down planes
+# without scrolling the rail or mutating physics positions and replays.
+func flight_offset(seconds:float)->float:
+	var u:=clampf(seconds/CROSSING_TIME,0,1)
+	return road_offset*(1-u)*(1-u)*(1+u)
 
 func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,guide:=Vector2.ZERO,tail:=[],release_tick:=-1) -> void:
 	begin()
@@ -55,7 +62,9 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	state=data
 	facts=state.get("facts",{})
 	time=clock
-	group.origin.x=CAMERA_X
+	road_offset=HOUSE_SHIFT if s.bus.is_empty() else 0.0
+	position.x=-CAMERA_X-road_offset
+	group.origin.x=-position.x
 	backdrop()
 	group=Transform2D.IDENTITY
 	building()
@@ -67,8 +76,8 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		if s.id=="27":
 			pic("ui/heart_plate",807,366,42,42)
 			pic("ui/arrow_right",807,366,35,35,90)
-		if guide!=Vector2.ZERO:brake_mark(guide)
-	var center:=Ballistics.van(tick)
+		if guide!=Vector2.ZERO:brake_mark(guide+Vector2.ONE*road_offset)
+	var center:=Ballistics.van(tick)+road_offset
 	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
 	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,false)
 	if elapsed<0 or poses.is_empty():
@@ -77,7 +86,8 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	else:
 		for k in range(maxi(0,tail.size()-11),tail.size(),2):
 			var sample:Array=tail[k]
-			pic("fx/trail_dot",sample[0],sample[1],14,14,0,clampf(1-(tail.size()-k)*.08,.1,.8))
+			pic("fx/trail_dot",sample[0]+flight_offset(k*4*Ballistics.H),sample[1],14,14,0,clampf(1-(tail.size()-k)*.08,.1,.8))
+		group.origin.x=flight_offset(elapsed)
 		if s.cargo.id=="CA":poses=fallen_tiers(poses)
 		contact_shadows(poses)
 		for k in range(poses.size()-1,-1,-1):
@@ -106,6 +116,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			cargo_pose(p,clock)
 			if p[7]=="saucer":
 				pic("fx/glint",p[1]-16,p[2]-18,17,17)
+		group=Transform2D.IDENTITY
 	finish_effects()
 	end()
 

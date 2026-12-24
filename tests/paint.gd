@@ -68,7 +68,7 @@ func check_rooms(view:WorldView)->void:
 		if absf(pane.size.x-width)>.01:
 			push_error("Opening width changed on "+view.s.id)
 			failures+=1
-		if view.s.bus.is_empty() and (absf(pane.position.x-left-48)>.01 or absf(right-pane.end.x-48)>.01 or right+view.position.x>1280):
+		if view.s.bus.is_empty() and (absf(pane.position.x-left-96)>.01 or absf(right-pane.end.x-96)>.01 or right+view.position.x>1280):
 			push_error("Uneven window margins "+view.s.id)
 			failures+=1
 	if figures!=people.size():
@@ -195,13 +195,13 @@ func check_fleet(view:WorldView)->void:
 				var wheels:=[]
 				for i in view.next:
 					var item:=view.sprites[i]
-					if item.texture==wheel:wheels.append(item.position)
+					if item.texture==wheel:wheels.append(item.global_position)
 					if item.texture in [body,driver]:found.append(item.texture)
 					if item.texture==ArtLayer.texture_for("van/ramp"):
-						if absf(item.position.x-Ballistics.van(n)-24)>.01:
+						if absf(item.position.x+view.position.x+WorldView.CAMERA_X-Ballistics.van(n)-24)>.01:
 							push_error("Shifted lift on "+SessionState.SKINS[model])
 							failures+=1
-				var front:=Vector2(Ballistics.wheel(n),589)
+				var front:=Vector2(Ballistics.wheel(n)-WorldView.CAMERA_X,589)
 				if found!=[body,driver] or wheels.size()!=2 or not wheels[1].is_equal_approx(front) or not wheels[0].is_equal_approx(front-Vector2(148,0)):
 					push_error("Misaligned axles or cabin on "+SessionState.SKINS[model])
 					failures+=1
@@ -228,6 +228,8 @@ func check_brake_marks(view:WorldView)->void:
 				push_error("Unreachable road mark "+id)
 				failures+=1
 			view.paint(spec,band[0],-1,[],{},1,mark)
+			start+=view.road_offset
+			finish+=view.road_offset
 			var paint:=Rect2()
 			var arrows:=[]
 			var stripes:=0
