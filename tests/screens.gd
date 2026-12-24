@@ -10,6 +10,13 @@ func _init()->void:
 func render()->void:
 	app.hud.render()
 	screen_count+=1
+	var g:GameFlow=app.game
+	var labels:Array=app.hud.labels.slice(0,app.hud.written)
+	var captions:=labels.filter(func(label):return label.text=="Front wheel here")
+	var tutorial:=g.level.id=="01" and g.mode=="campaign" and g.phase in ["READY","DRIVE"]
+	if captions.size()!=int(tutorial):
+		issue+=1
+		push_error("Wheel tutorial on "+g.level.id+" in "+g.phase)
 	if app.game.phase in ["READY","DRIVE","RESULT","ORDER","MAP","GARAGE","SETTINGS","PAUSED"]:
 		for i in app.hud.written:
 			var label:Label=app.hud.labels[i]

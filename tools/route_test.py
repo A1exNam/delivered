@@ -17,7 +17,8 @@ def sample(data, region):
 
 
 def route(browser, device, destination, special_orders):
-    delays = [1690,1200,2430,1550,2390,1200,1800]
+    # Midpoints of the seven launch windows, in real time at 60 ticks/s.
+    delays = [2500,1580,2240,1360,2210,2400,2530]
     if special_orders:
         delays = [2460,2700,1800,2400,2220,2470,2530]
     page = browser.new_page(viewport={"width":800,"height":450}, has_touch=device=="touch")

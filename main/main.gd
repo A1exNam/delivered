@@ -112,13 +112,8 @@ func drive_tour(fire:bool)->void:
 	if hold_launch and not input.held:
 		fire=fire or drive_frames>=16
 		hold_launch=false
-	if fire:
-		game.advance(true)
-		return
-	if drive_frames%2 and Coast.focus_time(game.level.id,game.tick):return
-	for step in Coast.pace(game.level,game.tick):
-		game.advance(false)
-		if game.phase!="DRIVE":break
+	# One tick per physics frame, including the entire launch window.
+	game.advance(fire)
 
 func changed()->void:
 	drive_frames=0
@@ -241,7 +236,7 @@ func refresh()->void:
 		var poses:=[]
 		var info:={}
 		var tail:=[]
-		if g.phase=="DRIVE" and not g.on_tour():n+=alpha
+		if g.phase=="DRIVE":n+=alpha
 		elif g.sim!=null:
 			info=g.result if not g.result.is_empty() else {"events":g.sim.events,"facts":g.sim.facts}
 			time=g.sim.t

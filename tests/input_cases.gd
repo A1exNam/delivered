@@ -73,6 +73,15 @@ func test()->void:
 	g=app.game
 	router=app.input
 	expect(g.on_tour(),"F5 starts the coast tour")
+	for id in Coast.STOPS:
+		g.prepare(id,true)
+		for n in g.level.max_brake_tick:
+			app.drive_tour(false)
+			if g.tick!=n+1:
+				expect(false,"Van changed tempo at tick %d on %s"%[n,id])
+				break
+	g.prepare("01")
+	app.refresh()
 	expect(g.guide_ranges().size()==1,"Single road zone before starting")
 	check_clear_sky()
 	tap(1215,57)

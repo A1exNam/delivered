@@ -52,7 +52,7 @@ func street()->void:
 		var marks:=flow.guide_ranges()
 		if not marks.is_empty():
 			var band:Array=marks[0]
-			var x:=Ballistics.wheel(band[1])+26
+			var x:=Ballistics.wheel(band[1])+16
 			text_at("Front wheel here",x+116,636,232,23,true,true,true).modulate=Color("ffdf75")
 	btn("pause",1215,57,66,66,false,"","pause")
 	match flow.phase:

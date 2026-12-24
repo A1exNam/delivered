@@ -160,17 +160,20 @@ func check_brake_marks(view:WorldView)->void:
 			var start:=Ballistics.wheel(band[0])
 			var finish:=Ballistics.wheel(band[1])
 			view.paint(Book.LEVELS[id],band[0],-1,[],{},1,[band])
-			var left:=Rect2()
-			var right:=Rect2()
+			var paint:=Rect2()
 			var arrows:=[]
 			var stripes:=0
 			for i in view.next:
 				var item:=view.sprites[i]
-				if item.texture==ArtLayer.texture_for("pier/left"):left=item.transform*item.get_rect()
-				if item.texture==ArtLayer.texture_for("pier/right"):right=item.transform*item.get_rect()
-				if item.texture==ArtLayer.texture_for("pier/stripe"):stripes+=1
+				if item.texture in [ArtLayer.texture_for("pier/brake"),ArtLayer.texture_for("pier/stripe")]:
+					var bounds:=item.transform*item.get_rect()
+					if item.modulate.a<=0 or item.modulate.a>=1 or bounds.position.x<start-.01 or bounds.end.x>finish+.01:
+						push_error("Opaque or overhanging road paint "+id)
+						failures+=1
+					if item.texture==ArtLayer.texture_for("pier/brake"):paint=bounds
+					else:stripes+=1
 				if item.texture==ArtLayer.texture_for("pier/wheel_arrow"):arrows.append(item.transform*item.get_rect())
-			if not is_equal_approx(left.end.x,start) or not is_equal_approx(right.position.x,finish):
+			if not is_equal_approx(paint.position.x,start) or not is_equal_approx(paint.end.x,finish):
 				push_error("Road mark outside release interval "+id)
 				failures+=1
 			if stripes<1 or arrows.size()!=1 or arrows[0].size.x<32 or not is_equal_approx(arrows[0].get_center().x,(start+finish)*.5):

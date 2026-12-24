@@ -77,30 +77,17 @@ function bowl(){
     rect(10,1,58,7,"b6eddf",3)
     line("14 25Q10 35 16 42",white,3)
 }
-function brakeEnd(){
-    // The inside edge coincides with the first/last successful wheel position.
-    path("13 0V32H5Q0 32 0 27V5Q0 0 5 0Z",ink)
-    path("13 3V29H6Q3 29 3 26V6Q3 3 6 3Z",gold)
-    rect(8,3,5,26,milk,1)
-}
 function wheelArrow(){
-    // A single, constant-sized arrow joins the underside of the painted strip.
-    path("17 3Q19 1 21 3L35 17Q39 22 33 22H26V29Q26 32 23 32H15Q12 32 12 29V22H5Q-1 22 3 17Z",ink)
-    path("19 7L31 19H23V28H15V19H7Z",white)
+    path("3 15L15 3Q17 1 19 3L31 15Q33 18 29 18H23V21Q23 23 21 23H13Q11 23 11 21V18H5Q1 18 3 15Z",milk)
 }
 art("pier/facade",1120,640,()=>{
     cell(10,10,1100,120,540,69,()=>roof(false))
     cell(10,150,1100,120,540,69,()=>roof(true))
     cell(10,290,1100,50,356,16,sill)
     cell(10,360,1100,142,300,54,hedge)
-    cell(10,522,432,96,144,32,()=>rect(0,0,144,32,ink))
-    cell(466,522,70,96,20,24,()=>{
-        path("0 0H11L20 24H9Z",gold)
-        path("0 0H11L12.5 4H1.5Z",sun)
-    })
-    cell(562,522,39,96,13,32,brakeEnd)
-    cell(625,522,39,96,13,32,()=>group("translate(13 0) scale(-1 1)",brakeEnd))
-    cell(690,522,114,96,38,32,wheelArrow)
+    cell(10,522,432,96,144,32,()=>rect(0,0,144,32,gold,5))
+    cell(466,522,70,96,18,20,()=>path("0 0H10L18 20H8Z",sun))
+    cell(690,522,114,96,34,24,wheelArrow)
 },[1120,640])
 art("pier/decor",1024,944,()=>{
     cell(8,8,520,664,275,350,palm)

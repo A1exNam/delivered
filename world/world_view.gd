@@ -164,15 +164,13 @@ func brake_mark(band:Array)->void:
 	var finish:=Ballistics.wheel(band[1])
 	var span:=finish-start
 	var middle:=(start+finish)*.5
-	# Change the hatch count, never the positions of the two timing edges.
-	var count:=maxi(1,ceili(span/17.0))
+	# Fit the translucent paint exactly between the two wheel positions.
+	var count:=maxi(1,roundi(span/18.0))
 	var pitch:=span/count
-	pic("pier/brake",middle,636,span+2,30)
+	pic("pier/brake",middle,636,span,20,0,.24)
 	for i in count:
-		pic("pier/stripe",start+(i+.5)*pitch,636,pitch,22)
-	pic("pier/left",start-6.5,636,13,32)
-	pic("pier/right",finish+6.5,636,13,32)
-	pic("pier/wheel_arrow",middle,658,38,32)
+		pic("pier/stripe",start+(i+.5)*pitch,636,pitch,20,0,.76)
+	pic("pier/wheel_arrow",middle,659,34,24,0,.94)
 
 func draw_star()->void:
 	if picked_at<0:

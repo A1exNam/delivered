@@ -65,7 +65,7 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             click(621,316,3000)
             snap("initial")
             for attempt in range(4):
-                click(156,630,1690 if attempt==3 else 410)
+                click(156,630,2500 if attempt==3 else 410)
                 click(652,333,3000)
                 snap("retry%d"%attempt)
             click(156,634,1050)

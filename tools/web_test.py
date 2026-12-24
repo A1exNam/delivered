@@ -96,7 +96,7 @@ with sync_playwright() as pw:
         tap(179,239)
         page.wait_for_timeout(700)
         frame.evaluate('bench.length=0')
-        tap(400,295,1690)
+        tap(400,295,2500)
         frames('drive_%d'%dpr)
         tap(555,315,3750)
         frames('landing_%d'%dpr)
