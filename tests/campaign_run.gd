@@ -132,12 +132,15 @@ func check_tempo()->void:
 		tour.guide=0
 		var bands:=tour.goal_bands()
 		var streaks:={}
-		for band in bands:
-			for n in range(band[0],band[1]+1):
-				streaks[n]=last.get(n,0)+1
-				total[n]=total.get(n,0)+1
-				longest=maxi(longest,streaks[n])
-				most=maxi(most,total[n])
+		var zone:=tour.road_mark()
+		var active:=tour.tour_band()
+		for n in tour.level.max_brake_tick+1:
+			var release_tick:=Coast.release_tick(n,zone,active,bands)
+			if not bands.any(func(b):return release_tick>=b[0] and release_tick<=b[1]):continue
+			streaks[n]=last.get(n,0)+1
+			total[n]=total.get(n,0)+1
+			longest=maxi(longest,streaks[n])
+			most=maxi(most,total[n])
 		require(streaks.has(Coast.ideal(id)),"Reachable star "+id)
 		widths.append(streaks.size())
 		if widths.size() in [4,5,6,7]:
@@ -152,6 +155,44 @@ func check_tempo()->void:
 	last_ten.sort()
 	require(first[3]>=20 and last_ten[5]<=16,"Narrower median release window at the end")
 	print("Playable frames per stop ",widths)
+
+func check_stripes()->void:
+	var run:=GameFlow.new()
+	run.session.coast=true
+	var corrected:={}
+	for id in Coast.STOPS:
+		run.prepare(id)
+		for band in run.goal_bands():
+			var mark:=Coast.stripe(run.level,band)
+			run.previous=[[Ballistics.wheel(band[0])-19,0]]
+			for n in run.level.max_brake_tick+1:
+				run.tick=n
+				var x:=Ballistics.wheel(n)
+				var release_tick:=run.launch_tick()
+				if x<mark.x or x>mark.y:
+					require(release_tick==n,"Assistance outside stripe "+id)
+					continue
+				require(run.goal_bands().any(func(b):return release_tick>=b[0] and release_tick<=b[1]),"False positive stripe "+id)
+				if release_tick==n:continue
+				require(is_equal_approx(Ballistics.van(release_tick)+Coast.launch_offset(n,release_tick,0),Ballistics.van(n)),"Launch continuity "+id)
+				var key:String=id+"/"+str(release_tick)
+				if corrected.has(key):continue
+				corrected[key]=true
+				var model:=ShotSim.new(run.level,release_tick)
+				while model.t<Coast.BLEND_TIME and model.result.is_empty():model.step()
+				require(model.events.is_empty(),"Contact during launch correction "+key)
+				require(run.grade_order(model.run()).stars>0,"Assisted release misses "+key)
+	require(not corrected.is_empty(),"Exercise input tolerance")
+	# Play the leftmost and rightmost marked throws on a short piano route.
+	for n in [68,92]:
+		run.prepare("35",true)
+		for j in n:run.advance(false)
+		run.advance(true)
+		require(run.tick==n and run.sim.n!=n and is_equal_approx(run.trace[0][0],Ballistics.van(n)+55),"Rack position at release")
+		for j in 362:
+			if run.phase=="RESULT":break
+			run.advance(false)
+		require(run.goal_met() and run.result.photos.has("F16"),"The marked throw really hit all three notes")
 
 func check_tour_goals()->void:
 	f=GameFlow.new()
@@ -210,7 +251,7 @@ func check_tour_guidance()->void:
 		if f.launch_cue():require(n>=road[0] and n<=road[1],"Tutorial cue inside stripe")
 	f.prepare("03") # Coast #10, two different approaches via the awning.
 	for attempt in 2:
-		require(shoot(91).stars==0,"Miss between two timing windows")
+		require(shoot(91 if attempt==0 else 68).stars==0,"Miss near the early bounce")
 		require(f.closest_band(Ballistics.wheel(91))==[80,86],"Advise the earlier bounce")
 		f.primary()
 		require(f.guide_ranges()==[[80,86]],"The retry marks must agree with the advice")
@@ -251,6 +292,7 @@ func check_coast()->void:
 	require(not SessionState.should_persist(false, PackedStringArray(["--fresh"])),"Isolated export")
 	require(not SessionState.should_persist(true, PackedStringArray(["--keep-progress","--fresh"])),"Fresh launch takes precedence")
 	check_tempo()
+	check_stripes()
 	check_tour_goals()
 	check_tour_guidance()
 	f=GameFlow.new()

@@ -34,11 +34,14 @@ var physical:=0.0
 var s:LevelSpec
 var gate:=0.0
 var elapsed:=-1.0
-func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,guide:=[],tail:=[]) -> void:
+func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,guide:=Vector2.ZERO,tail:=[],release_tick:=-1) -> void:
 	begin()
 	s=spec
 	elapsed=flight
-	physical=tick/60.0+maxf(0,flight)
+	var scene_tick:=tick
+	if release_tick>=0 and release_tick!=tick:
+		scene_tick=lerpf(tick,release_tick,smoothstep(0,Coast.BLEND_TIME,flight))
+	physical=scene_tick/60.0+maxf(0,flight)
 	gate=s.gate_x(physical)
 	# The lowest plate starts 174 units to the left of the launch gate.
 	window_left=WEDDING_LEFT if s.id=="05" else -62.0
@@ -57,7 +60,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		if s.id=="27":
 			pic("ui/heart_plate",807,366,42,42)
 			pic("ui/arrow_right",807,366,35,35,90)
-		if not guide.is_empty():brake_mark(guide[0])
+		if guide!=Vector2.ZERO:brake_mark(guide)
 	if star!=Vector2.ZERO:draw_star()
 	var center:=Ballistics.van(tick)
 	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
@@ -155,12 +158,10 @@ func contact_shadows(poses:Array)->void:
 		if p[7]=="saucer":pic("room/dish",p[1],y+1,46,9)
 		pic("coast/shadow",p[1],y+1,rx*2.25,clampf(rx*.23,5,15),0,.68)
 
-func brake_mark(band:Array)->void:
-	var start:=Ballistics.wheel(band[0])
-	var finish:=Ballistics.wheel(band[1])
-	var span:=finish-start
-	var middle:=(start+finish)*.5
-	# Fit the translucent paint exactly between the two wheel positions.
+func brake_mark(guide:Vector2)->void:
+	var start:=guide.x
+	var span:=guide.y-start
+	var middle:=(start+guide.y)*.5
 	var count:=maxi(1,roundi(span/18.0))
 	var pitch:=span/count
 	pic("pier/brake",middle,636,span,20,0,.24)

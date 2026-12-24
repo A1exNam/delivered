@@ -160,14 +160,25 @@ func check_landing_spots(view:WorldView)->void:
 	view.tour_task=""
 
 func check_brake_marks(view:WorldView)->void:
-	# Include the alternate two-tick approach on the lift as well as the
-	# wide introductory ranges. A narrow interval must not squash the arrow.
-	for id in Book.LEVELS:
+	var last_width:=INF
+	var keys:=Coast.STOPS.duplicate()
+	for index in 10:keys.append("R%02d"%(index+1))
+	for id in keys:
+		var spec:LevelSpec=Book.LEVELS[id]
+		var width:=Coast.stripe_width(spec)
+		if width>=last_width or width<12 or (id=="01" and width<155):
+			push_error("Incorrect road width "+id)
+			failures+=1
+		last_width=width
 		var windows:Array=TourWindows.BANDS.get(id,Hints.WINDOWS[id])
 		for band in windows[0]:
-			var start:=Ballistics.wheel(band[0])
-			var finish:=Ballistics.wheel(band[1])
-			view.paint(Book.LEVELS[id],band[0],-1,[],{},1,[band])
+			var mark:=Coast.stripe(spec,band)
+			var start:=mark.x
+			var finish:=mark.y
+			if absf(finish-start-width)>.001 or finish>Ballistics.wheel(spec.max_brake_tick)+.01:
+				push_error("Unreachable road mark "+id)
+				failures+=1
+			view.paint(spec,band[0],-1,[],{},1,mark)
 			var paint:=Rect2()
 			var arrows:=[]
 			var stripes:=0
@@ -227,7 +238,7 @@ func check_atlas(view:WorldView)->void:
 			push_error("Atlas bounds "+key)
 			failures+=1
 	var level:LevelSpec=Book.LEVELS["01"]
-	view.paint(level,0,-1,[],{},0,TourWindows.BANDS["01"][0])
+	view.paint(level,0,-1,[],{},0,Coast.stripe(level,TourWindows.BANDS["01"][0][0]))
 	var ramp:=Rect2()
 	var cake:=Rect2()
 	var road:=Rect2()

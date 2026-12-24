@@ -96,10 +96,24 @@ func tour_band()->Array:
 	var wheel_x:=Ballistics.wheel(Coast.ideal(level.id)) if previous.is_empty() else float(previous[0][0])+19.0
 	return closest_band(wheel_x)
 
+func road_mark()->Vector2:
+	var ranges:=guide_ranges()
+	if ranges.is_empty():return Vector2.ZERO
+	var band:Array=ranges[0]
+	if session.coast:return Coast.stripe(level,band)
+	return Vector2(Ballistics.wheel(band[0]),Ballistics.wheel(band[1]))
+
+func launch_tick()->int:
+	if not on_tour():return tick
+	var band:=tour_band()
+	return Coast.release_tick(tick,Coast.stripe(level,band),band,goal_bands())
+
 func launch_cue()->bool:
 	if not assisted():return false
 	var band:=tour_band()
 	if tick<band[0] or tick>band[1]:return false
+	var mark:=Coast.stripe(level,band)
+	if Ballistics.wheel(tick)<mark.x or Ballistics.wheel(tick)>mark.y:return false
 	# An alternate route can deliver without passing through the gold star.
 	# Keep the star highlight tied to the actual trajectory.
 	var ideal:=Coast.ideal(level.id)
@@ -150,11 +164,11 @@ func advance(pressed:bool)->void:
 			if pressed:drive()
 		"DRIVE":
 			if pressed or tick>=level.max_brake_tick:
-				sim=ShotSim.new(level,tick if pressed else -1)
+				sim=ShotSim.new(level,launch_tick() if pressed else -1)
 				phase="FLIGHT"
 				if pressed:
-					trace=[[sim.core.x,sim.core.y]]
-					if on_tour() and assisted():impulse=AirMail.power(level.id,tick)
+					trace=[[sim.core.x+Coast.launch_offset(tick,sim.n,0),sim.core.y]]
+					if on_tour() and assisted():impulse=AirMail.power(level.id,sim.n)
 					brake_applied.emit()
 				else:commit()
 			else:tick+=1
@@ -170,7 +184,7 @@ func advance(pressed:bool)->void:
 				if on_tour() and picked_at<0 and not sim.core.lost and Coast.point(sim).distance_squared_to(star)<=Coast.RADIUS*Coast.RADIUS:
 					picked_at=sim.t
 					star_collected.emit()
-				if sim.step_count%4==0:trace.append([sim.core.x,sim.core.y])
+				if sim.step_count%4==0:trace.append([sim.core.x+Coast.launch_offset(tick,sim.n,sim.t),sim.core.y])
 				while event_index<sim.events.size():
 					impact.emit(sim.events[event_index])
 					event_index+=1

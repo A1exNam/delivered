@@ -28,6 +28,43 @@ static func ideal(id:String)->int:
 	var band:Array=Hints.WINDOWS[id][1][0]
 	return TRICK.get(id,(band[0]+band[1])>>1)
 
+# Distances in road pixels. The tutorial starts with extra room, followed
+# by a steady taper through the main route and the neighbour deliveries.
+static func stripe_width(spec:LevelSpec)->float:
+	var i:=STOPS.find(spec.id)
+	if i<0:return 18.0-.5*(spec.order-50)
+	return 18.0+.7*(49-i)+116.0*pow(.3,i)
+
+static func stripe(spec:LevelSpec,band:Array)->Vector2:
+	var low:=Ballistics.wheel(band[0])
+	var high:=Ballistics.wheel(band[1])
+	var half:=stripe_width(spec)*.5
+	var mid:=(low+high)*.5
+	# Within a wide physical interval, favour the star. On a tight trick
+	# distribute the extra input tolerance evenly around the actual route.
+	if high-low>2*half and spec.order<=50:
+		var target_tick:=ideal(spec.id)
+		if target_tick>=band[0] and target_tick<=band[1]:
+			mid=clampf(Ballistics.wheel(target_tick),low+half,high-half)
+	mid=minf(mid,Ballistics.wheel(spec.max_brake_tick)-half)
+	return Vector2(mid-half,mid+half)
+
+# Accept edge presses inside the paint. Keep every real route, including
+# unmarked alternatives. No score, stamp or contact is awarded here.
+static func release_tick(n:int,mark:Vector2,band:Array,routes:Array)->int:
+	var x:=Ballistics.wheel(n)
+	if x<mark.x or x>mark.y:return n
+	for route in routes:
+		if n>=route[0] and n<=route[1]:return n
+	return clampi(n,band[0],band[1])
+
+# A corrected launch leaves the rack exactly where the button was pressed.
+# Ease into the simulated path in free flight, before the first impact.
+const BLEND_TIME:=.16
+static func launch_offset(n:int,release:int,t:float)->float:
+	if n==release or release<0 or t>=BLEND_TIME:return 0.0
+	return (Ballistics.van(n)-Ballistics.van(release))*(1-smoothstep(0,BLEND_TIME,t))
+
 static func point(model:ShotSim)->Vector2:
 	return Vector2(model.core.x,model.core.y)
 

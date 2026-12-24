@@ -19,7 +19,7 @@ func render()->void:
 				issue+=1
 	var captions:=labels.filter(func(label):return label.text=="Front wheel here")
 	var tutorial:=g.level.id=="01" and g.mode=="campaign" and g.phase in ["READY","DRIVE"]
-	if captions.size()!=int(tutorial):
+	if captions.size()!=int(tutorial) or (tutorial and captions[0].get_theme_font("font")!=DeliveryHUD.ROAD_FONT):
 		issue+=1
 		push_error("Wheel tutorial on "+g.level.id+" in "+g.phase)
 	if app.game.phase in ["READY","DRIVE","RESULT","ORDER","MAP","GARAGE","SETTINGS","PAUSED"]:
@@ -93,7 +93,7 @@ func render_tour(g:GameFlow)->void:
 		render()
 
 func check_partial_deliveries(g:GameFlow)->void:
-	for item in [["35",104,[false,true,true]],["35",70,[true,true,false]],["05",150,[true,true,false]],["05",125,[false,true,true]],["05",160,[true,false,false]]]:
+	for item in [["35",104,[false,true,true]],["35",65,[true,true,false]],["05",150,[true,true,false]],["05",120,[false,true,true]],["05",160,[true,false,false]]]:
 		g.prepare(item[0])
 		g.drive()
 		g.tick=item[1]

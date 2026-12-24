@@ -85,6 +85,10 @@ art("pier/facade",1120,640,()=>{
     cell(10,522,432,96,144,32,()=>rect(0,0,144,32,gold,5))
     cell(466,522,70,96,18,20,()=>path("0 0H10L18 20H8Z",sun))
     cell(690,522,114,96,34,24,wheelArrow)
+    cell(830,522,252,75,84,25,()=>{
+        path("5 7C28 19 54 22 82 8Q56 28 5 12Z",sun)
+        line("11 19L4 8L18 5",sun,4)
+    })
 },[1120,640])
 // Enamel floor fan. The fixed fork and guard surround the moving impeller.
 function fanStand(){

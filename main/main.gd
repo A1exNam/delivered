@@ -234,6 +234,7 @@ func refresh()->void:
 		var n:=float(g.tick)
 		var time:=-1.0
 		var poses:=[]
+		var release_tick:=-1
 		var info:={}
 		var tail:=[]
 		if g.phase=="DRIVE":n+=alpha
@@ -241,8 +242,12 @@ func refresh()->void:
 			info=g.result if not g.result.is_empty() else {"events":g.sim.events,"facts":g.sim.facts}
 			time=g.sim.t
 			poses=g.sim.snapshot()[1]
+			release_tick=g.sim.n
+			if release_tick!=g.tick and time<Coast.BLEND_TIME:
+				var offset:=Coast.launch_offset(g.tick,release_tick,time)
+				for pose in poses:pose[1]+=offset
 			if g.phase!="RESULT":tail=g.trace
-		world.paint(g.level,n,time,poses,info,clock,g.guide_ranges(),tail)
+		world.paint(g.level,n,time,poses,info,clock,g.road_mark(),tail,release_tick)
 	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or (g.phase=="FLIGHT" and g.impulse!=0 and g.sim.step_count<65) or (g.phase=="RESULT" and age<.4):
 		hud.clock=clock
 		hud.result_age=age

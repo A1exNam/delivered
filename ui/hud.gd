@@ -1,6 +1,7 @@
 class_name DeliveryHUD
 extends Paper
 
+const ROAD_FONT:=preload("res://text/fonts/LilitaOne-Regular.ttf")
 var clock:=0.0
 var result_age:=0.0
 var release:=false
@@ -49,11 +50,13 @@ func competition()->void:
 
 func street()->void:
 	if flow.level.id=="01" and flow.phase in ["READY","DRIVE"]:
-		var marks:=flow.guide_ranges()
-		if not marks.is_empty():
-			var band:Array=marks[0]
-			var x:=Ballistics.wheel(band[1])+16
-			text_at("Front wheel here",x+116,636,232,23,true,true,true).modulate=Color("ffdf75")
+		var mark:=flow.road_mark()
+		if mark!=Vector2.ZERO:
+			var caption:=text_at("Front wheel here",mark.y+124,647,222,28,true,false,false,ROAD_FONT)
+			caption.pivot_offset=caption.size*.5
+			caption.rotation_degrees=-3.5
+			caption.modulate=Color("ffdf75")
+			pic("pier/swoop",mark.y-20,663,84,25)
 	btn("pause",1215,57,66,66,false,"","pause")
 	match flow.phase:
 		"READY":ready_street()

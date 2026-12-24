@@ -91,6 +91,7 @@ const EXTERIOR:={
 	"pier/brake":Rect2(10,522,432,96),
 	"pier/stripe":Rect2(466,522,70,96),
 	"pier/wheel_arrow":Rect2(690,522,114,96),
+	"pier/swoop":Rect2(830,522,252,75),
 }
 # Four columns and three rows. The three sheets share one registration.
 const PEOPLE:=["bride","groom","neighbor","barista","chef","mover","waiter","guest","conductor","worker","passenger","tourist"]
