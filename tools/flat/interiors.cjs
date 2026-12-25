@@ -132,7 +132,6 @@ function cottage(warm,open){
     }else{
         shelf(open?95:52,82,open?103:123)
         vase(open?114:79,82,.89,"ed8051",true);books(open?139:111,82)
-        clockFace(open?219:207,51,open?.74:.93)
     }
 }
 function canister(x,y,h,c){
@@ -185,7 +184,6 @@ function music(){
     path("30 0H275L219 130H6Z","b7cde6")
     panelling(334,130,"42608c","6282ae")
     fairyLights(32,0,270,24,8)
-    vinyl(180,71,29,tomato)
     // Gramophone with a flared brass horn, wood plinth and record.
     at(69,43,1,()=>{
         shelf(-11,67,94)
@@ -220,9 +218,6 @@ function skillet(x,y,z,c){
 function pastryShop(){
     kitchen()
     panelling(462,96,"bb684c",milk)
-    line("30 22H142M216 22H315",teal,6)
-    skillet(53,19,.97,tomato);skillet(104,19,1.16,brass)
-    skillet(251,20,1,teal);skillet(294,20,.8,orange)
     for(const x of [340,397]){
         rect(x,0,55,72,teal,3)
         rect(x+5,4,45,63,sea,4)
@@ -237,9 +232,6 @@ function pastryShop(){
 function breakfast(){
     kitchen()
     panelling(334,132,"408985","68ada0")
-    // Hanging pans and a pale enamel kettle under the scalloped blind.
-    line("39 36H135",pine,6)
-    skillet(66,33,1.1,tomato);skillet(113,33,.82,teal)
     shelf(119,103,97)
     at(141,66,1,()=>{
         line("1 15Q-2 -10 14 -10Q30 -10 27 15",slate,5)
@@ -312,10 +304,9 @@ function reception(warm){
     if(warm){
         fairyLights(13,0,218,17,7);fairyLights(231,0,218,17,7)
         shelf(19,81,58);vase(48,81,.94,ivory,true)
-        framedCoast(266,35,.83)
+        framedCoast(296,35,.83)
     }else{
-        pendant(169,0,.91)
-        clockFace(376,49)
+        pendant(227,0,.91)
         shelf(32,74,108)
         vase(54,74,.81,tomato);books(79,74)
         framedCoast(303,29,.54)
@@ -356,7 +347,7 @@ function interior(warm,open,variant=false){
     if(variant)drapes(...(warm?["108682","176969","37a895"]:["81547a","653f63","b77688"]))
     else drapes(...(warm?["d13e45","ae3544","ff8271"]:["257389","1f5b7d","52b4bb"]))
 }
-art("pier/interiors",1400,3760,()=>{
+art("pier/interiors",1400,4000,()=>{
     many(4,i=>cell(10+(i%2)*700,10+Math.floor(i/2)*440,680,420,334,205,()=>interior(i%2==0,i>=2)))
     many(2,i=>cell(10+i*700,890,680,320,462,152,()=>reception(i==0)))
     cell(10,1230,680,320,462,152,pastryShop)
@@ -366,4 +357,16 @@ art("pier/interiors",1400,3760,()=>{
     cell(710,2450,680,420,334,205,conservatory)
     many(2,i=>cell(10+i*700,2890,680,420,334,205,()=>gallery(i==0)))
     many(2,i=>cell(10+i*700,3330,680,420,334,205,()=>library(i==0)))
-},[1400,3760])
+    // Wall panels can resize independently of the circular wall decor.
+    cell(10,3770,204,204,68,68,()=>clockFace(33,32))
+    cell(234,3770,204,204,68,68,()=>vinyl(33,32,29,tomato))
+    cell(458,3770,330,210,110,70,()=>{
+        line("7 5H103",pine,6)
+        skillet(34,2,1.1,tomato);skillet(77,2,.82,teal)
+    })
+    cell(808,3770,580,128,290,64,()=>{
+        line("5 5H57M196 5H285",teal,6)
+        skillet(25,2,.88,tomato)
+        skillet(226,2,.94,teal);skillet(269,2,.76,orange)
+    })
+},[1400,4000])

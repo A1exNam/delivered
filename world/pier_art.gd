@@ -46,6 +46,12 @@ const INTERIORS:={
 	"pier/library_gold":Rect2(10,3330,680,420),
 	"pier/library_blue":Rect2(710,3330,680,420),
 }
+const WALL_PROPS:={
+	"pier/clock":Rect2(10,3770,204,204),
+	"pier/vinyl":Rect2(234,3770,204,204),
+	"pier/pans":Rect2(458,3770,330,210),
+	"pier/wide_pans":Rect2(808,3770,580,128),
+}
 const DECOR:={
 	"pier/fan_stand":Rect2(8,1330,144,440),
 	"pier/fan_fork":Rect2(168,1330,258,180),
@@ -125,6 +131,7 @@ static func make_atlas()->Dictionary:
 	for key in EXTERIOR:result[key]=region(STREET,EXTERIOR[key])
 	for key in DECOR:result[key]=region(DETAILS,DECOR[key])
 	for key in INTERIORS:result[key]=region(WALLS,INTERIORS[key])
+	for key in WALL_PROPS:result[key]=region(WALLS,WALL_PROPS[key])
 	for i in PEOPLE.size():
 		var bounds:=Rect2(i%4*256+8,floori(i/4.0)*300+8,240,284)
 		for emotion in FACES:

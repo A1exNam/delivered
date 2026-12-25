@@ -2,6 +2,7 @@ extends SceneTree
 
 var failures:=0
 var counters:=WorldView.COUNTERS.map(ArtLayer.texture_for)
+var wall_props:=PierArt.WALL_PROPS.keys().map(ArtLayer.texture_for)
 var interiors:=[Art.ITEMS["room/interior"][0],ArtLayer.texture_for("pier/pool_arch"),ArtLayer.texture_for("pier/pool_tile")]+PierArt.INTERIORS.keys().map(ArtLayer.texture_for)
 
 func check_rooms(view:WorldView)->void:
@@ -34,6 +35,11 @@ func check_rooms(view:WorldView)->void:
 				failures+=1
 			rooms.append(sprite.texture)
 			openings.append(bounds)
+		if sprite.texture in wall_props:
+			var pane:Rect2=openings.back()
+			if absf(sprite.scale.x-sprite.scale.y)>.001 or not pane.encloses(bounds):
+				push_error("Stretched or clipped wall prop "+view.s.id)
+				failures+=1
 		if sprite.texture in counters:
 			var pane:Rect2=openings.back()
 			if view.s.id=="05" and (bounds.position.x<pane.position.x+15.99 or bounds.end.x>pane.end.x-15.99):

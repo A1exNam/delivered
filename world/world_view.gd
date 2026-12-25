@@ -446,6 +446,7 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 		return
 	if k==0 and s.cargo.id=="EG":
 		pic("pier/breakfast",x,cy,window_width,h)
+		wall_prop("pier/pans",86,cy-h*.35+35,110)
 		return
 	if k==0 and s.id in ["03","02","50"]:
 		pic("pier/conservatory",x,cy,window_width,h)
@@ -464,6 +465,18 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 		if s.cargo.id=="AQ" or s.id in ["22","28"]:first=1
 		key+=["rose","sea","cafe","music_room"][(first+k)%4]
 	pic(key,x,cy,window_width,h)
+	match key:
+		"pier/sea":wall_prop("pier/clock",207,cy-h*.25,minf(64,h*.33))
+		"pier/open_sea":wall_prop("pier/clock",211,cy-h*.25,minf(50,h*.33))
+		"pier/wide_sea":wall_prop("pier/clock",381,cy-h*.18,60)
+		"pier/music_room","pier/open_music_room":wall_prop("pier/vinyl",180,cy-h*.15,minf(68,h*.34))
+		"pier/wide_kitchen":wall_prop("pier/wide_pans",173,cy-h*.5+44,290)
+
+# Only the backdrop stretches with the opening. Round objects keep
+# their native aspect, including the pair of pans on the kitchen rail.
+func wall_prop(key:String,local_x:float,y:float,width:float)->void:
+	var rect:Rect2=PierArt.WALL_PROPS[key]
+	pic(key,gate+window_left+local_x,y,width,width/rect.size.aspect())
 
 # Every pose shares the same hat-to-hip frame. Express position in local
 # coordinates so a moving cabin translates all of its passengers together.
