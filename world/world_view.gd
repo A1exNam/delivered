@@ -23,6 +23,12 @@ const SINGLE_DECKERS:={
 var window_left:float
 var window_width:float
 var resident_height:float
+var window_height:float
+var first_sill:float
+var floor_pitch:float
+var elevation:float
+var lowest_contact:float
+var tank_drop:float
 var window_center:float
 const ROOF_CLEARANCE:=34.0
 var highlight_order:=false
@@ -61,6 +67,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	window_left=WEDDING_LEFT if s.id=="05" else -62.0
 	window_width=WINDOW_RIGHT-window_left
 	window_center=gate+(window_left+WINDOW_RIGHT)*.5
+	plan_storeys()
 	state=data
 	facts=state.get("facts",{})
 	time=clock
@@ -70,6 +77,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	backdrop()
 	group=Transform2D.IDENTITY
 	building()
+	group.origin.y=-elevation
 	for index in s.rooms.size():room(index)
 	window_trim()
 	for f in s.fixtures:fixture(f)
@@ -78,7 +86,8 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		if s.id=="27":
 			pic("ui/heart_plate",807,366,42,42)
 			pic("ui/arrow_right",807,366,35,35,90)
-		if guide!=Vector2.ZERO:brake_mark(guide+Vector2.ONE*road_offset)
+	group.origin.y=0
+	if elapsed<0 and guide!=Vector2.ZERO:brake_mark(guide+Vector2.ONE*road_offset)
 	var center:=Ballistics.van(tick)+road_offset
 	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
 	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,false)
@@ -88,9 +97,12 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	else:
 		for k in range(maxi(0,tail.size()-11),tail.size(),2):
 			var sample:Array=tail[k]
-			pic("fx/trail_dot",sample[0]+flight_offset(k*4*Ballistics.H),sample[1],14,14,0,clampf(1-(tail.size()-k)*.08,.1,.8))
+			var at:=k*4*Ballistics.H
+			var lift:=flight_lift(at,sample[1]+s.cargo.h*.5)
+			pic("fx/trail_dot",sample[0]+flight_offset(at),sample[1]-lift,14,14,0,clampf(1-(tail.size()-k)*.08,.1,.8))
 		group.origin.x=flight_offset(elapsed)
 		if s.cargo.id=="CA":poses=fallen_tiers(poses)
+		poses=display_poses(poses)
 		contact_shadows(poses)
 		for k in range(poses.size()-1,-1,-1):
 			var p:Array=poses[k]
@@ -100,10 +112,12 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 				var seconds:float=elapsed-facts.get("water",elapsed)
 				water_pose[2]+=6*sin(seconds*19)*exp(-seconds*3.4)
 				cargo_pose(water_pose,clock)
-				var surface:float=s.rooms[p[6]][4]
+				var surface:float=s.rooms[p[6]][4]-elevation
 				pic("mech/ripple",p[1],surface+2,126,14,0,.8)
 				# Only the near edge passes in front of a floating duck.
 				if p[6]==0:pic("pier/buoy",s.target(physical),surface,138*pool_scale(),38*pool_scale())
+			elif p[0]=="CA" and p[8]==3:
+				whole_cake(p,clock)
 			else:cargo_pose(p,clock)
 			if p[0]=="AQ" and p[14] and absf(p[5])>150 and s.order==19:
 				pic("room/lamp",s.tx,s.floor_y-26,33,53)
@@ -129,10 +143,8 @@ func window_trim()->void:
 	for k in s.rooms.size():
 		var r:Array=s.rooms[k]
 		var y:=sill_y(r)
-		var height:=16.0
-		for lower in s.rooms:
-			if lower[1]>r[1]:height=minf(height,lintel_y(lower)-y+1)
-		pic("room/sill",window_center,y+height*.5-1,window_width+24,height)
+		var thickness:=12.0 if s.rooms.size()==3 else 16.0
+		pic("room/sill",window_center,y+thickness*.5-1,window_width+24,thickness)
 		if k==0 and not s.shutter.is_empty():
 			var edges:=s.edges(physical)
 			var top:float=r[1]-r[2]*.5
@@ -141,7 +153,7 @@ func window_trim()->void:
 			pic("mech/gate",gate+6,top+h*.5 if s.shutter[3] else low-h*.5,19,maxf(h,1))
 	if not s.bus.is_empty():
 		for x in [gate+facade_left(s)+56,gate+WINDOW_RIGHT-39]:
-			pic("mech/bus_wheel",x,569,87,87,rad_to_deg(gate/43))
+			pic("mech/bus_wheel",x,569+elevation,87,87,rad_to_deg(gate/43))
 
 # The two detached tiers collide with the street independently. Separate
 # their silhouettes on impact when they would otherwise cover one another.
@@ -239,15 +251,7 @@ func backdrop()->void:
 
 func building()->void:
 	var path:String="districts/"+THEMES[s.district]+"/"
-	# Use one scale for the entire cast. Fit the shortest opening, with
-	# headroom for hats, and stand each person on their own sill.
-	var top:=INF
-	resident_height=158.0
-	for r in s.rooms:
-		var lintel:=lintel_y(r)
-		top=minf(top,lintel)
-		resident_height=minf(resident_height,sill_y(r)-lintel-12)
-	var eaves:=top-ROOF_CLEARANCE
+	var eaves:=first_sill-window_height-elevation-ROOF_CLEARANCE
 	var height:=minf(70,eaves-4)
 	var roof:=eaves-height*.29
 	var left:=gate+facade_left(s)
@@ -312,20 +316,82 @@ func paint_wall(left:float,right:float)->void:
 # cart on a second surface exactly 32 units below it. Leave room for both.
 const CART_DROP:=32.0
 
+# Fit equal openings around the worktops independently of the catch
+# volumes used by the simulation. R01 delivers to the lower apartment.
+func plan_storeys()->void:
+	var upper:Array=s.rooms[0]
+	var lower:Array=s.rooms[0]
+	for r in s.rooms:
+		if r[1]<upper[1]:upper=r
+		if r[1]>lower[1]:lower=r
+	lowest_contact=lower[4]
+	first_sill=upper[1]+upper[2]*.5
+	if upper[0]==s.goal and not s.tray.is_empty():first_sill=maxf(first_sill,upper[4]+CART_DROP+8)
+	floor_pitch=0
+	elevation=0
+	tank_drop=0
+	window_height=first_sill-(upper[1]-upper[2]*.5)
+	var floors:=s.rooms.size()
+	if floors>1:
+		first_sill=maxf(first_sill,upper[4]+22)
+		var last:float=lower[1]+lower[2]*.5
+		floor_pitch=maxf(164 if floors==3 else 208,(last-first_sill)/(floors-1))
+		window_height=minf(194,floor_pitch-(32 if floors==3 else 40))
+		# Leave 45+ pixels under the sill, or 24 above the bus tyres.
+		var limit:=536.0 if floors==3 else 526.0
+		if not s.bus.is_empty():limit=486
+		var bottom:=first_sill+(floors-1)*floor_pitch
+		elevation=maxf(0,bottom-limit)
+		if lower[3]=="tank":
+			# The tank and its cabinet share just over half a window.
+			tank_drop=maxf(0,bottom-lowest_contact-window_height*.54)
+	resident_height=minf(158,window_height-12)
+
 func sill_y(r:Array)->float:
-	var y:float=r[1]+r[2]*.5
-	if r[0]==s.goal:
-		if not s.tray.is_empty():return maxf(y,r[4]+CART_DROP+8)
-		if s.id=="02":return y+12
+	var y:=first_sill
+	for other in s.rooms:
+		if other[1]<r[1]:y+=floor_pitch
 	return y
 
 func lintel_y(r:Array)->float:
-	var y:float=r[1]-r[2]*.5
-	for upper in s.rooms:
-		if upper[1]<r[1]:y=maxf(y,sill_y(upper)+12)
-	return y
+	return sill_y(r)-window_height
 
-# Keep the opening and all collision surfaces in their original positions.
+# The facade, its targets and mechanisms share a vertical offset. Ease
+# the load onto that plane before contact and back onto the street on a
+# miss. Use the bottom of each rotating body, including separated tiers.
+func flight_lift(seconds:float,foot:float)->float:
+	var approach:=maxf(0,1.0-seconds/CROSSING_TIME)
+	var lift:=elevation-tank_drop*smoothstep(lowest_contact-90,lowest_contact,foot)
+	return lift*(1-approach*approach)*(1-smoothstep(lowest_contact,612,foot))
+
+func display_poses(poses:Array)->Array:
+	if elevation==0 and tank_drop==0:return poses
+	var display:=poses.duplicate(true)
+	for p in display:
+		var angle:=deg_to_rad(p[5])
+		var foot:float=p[2]+(absf(sin(angle))*p[3]+absf(cos(angle))*p[4])*.5
+		p[2]-=flight_lift(elapsed,foot)
+	return display
+
+# A whole cake is 116 units tall including the berries. On a cart or
+# aquarium the stack can be taller than the headroom. Keep its proportions
+# and point of contact as it moves into the recess.
+func whole_cake(p:Array,clock:float)->void:
+	var foot:float=p[2]+p[4]*.5
+	var zoom:=1.0
+	for r in s.rooms:
+		var support:float=r[4]+(tank_drop if r[3]=="tank" else 0.0)
+		var headroom:=support-lintel_y(r)-6
+		if headroom>=116:continue
+		var distance:=absf(foot+elevation-support)
+		var blend:=smoothstep(gate-135,gate,p[1])*(1-smoothstep(42,98,distance))
+		zoom=minf(zoom,lerpf(1,headroom/116,blend))
+	var save:=group
+	var anchor:=Vector2(p[1],foot)
+	group=group*Transform2D(0,Vector2.ONE*zoom,0,anchor*(1-zoom))
+	cargo_pose(p,clock)
+	group=save
+
 # The bus needs extra bodywork ahead of the first seat for its front axle.
 static func facade_left(spec:LevelSpec)->float:
 	if not spec.bus.is_empty():return -166.0
@@ -409,7 +475,7 @@ func people(who:String,seat:float,expression:String,bottom:float,mirror:=false)-
 		if expression=="joy" and celebrating:
 			lean+=4*sin(age*14)*maxf(0,1-age*1.25)
 	var anchor:=gate+clampf(seat+lean,window_left+width*.5,WINDOW_RIGHT-width*.5)
-	if celebrating:faces.append(Vector2(anchor,bottom-height*.65))
+	if celebrating:faces.append(Vector2(anchor,bottom-elevation-height*.65))
 	pic("people/"+who+"/"+expression,anchor,bottom-height*.5+1,-width if mirror else width,height)
 	if not state.get("reply","").is_empty() and (who=="neighbor" or s.rooms.size()==1):
 		pic("room/phone",anchor-height*.17,bottom-height*.55,height*.13,height*.19,-14)
@@ -465,13 +531,16 @@ func room(k:int) -> void:
 	pic("room/window_top",x,top-5,window_width+18,13)
 	if venue=="tank":
 		people(cast[0],218,expr,bottom)
-		var xx:=gate+88
-		var shelf:=bottom-21
-		pic("pier/cabinet",xx,(bottom+shelf)*.5,207,bottom-shelf+3)
-		pic("room/fish_tank",xx,(floor_y-3+shelf)*.5,197,shelf-floor_y+5)
+		var xx:=gate+72
+		floor_y+=tank_drop
+		var shelf:=bottom-16
+		var tank_h:=shelf-floor_y+5
+		var tank_w:=tank_h*200/90
+		pic("pier/cabinet",xx,(bottom+shelf)*.5,tank_w+12,bottom-shelf+3)
+		pic("room/fish_tank",xx,(floor_y-3+shelf)*.5,tank_w,tank_h)
 		var wave:=sin(time*1.7)
 		var fish_x:=xx+7+wave*15
-		pic("room/fish",fish_x,floor_y+31+wave*3,66,47,-wave*4)
+		pic("room/fish",fish_x,floor_y+tank_h*.42+wave*3,tank_h*.82,tank_h*.59,-wave*4)
 		if decor.get("R01",false):pic("fx/glint",xx+50,floor_y+27,21,21)
 		if state.get("stars",0)==3 and s.id=="50":pic("fx/glint",xx-42,floor_y+27,26,26)
 		if facts.has("tank") and elapsed>=facts.tank:
@@ -636,14 +705,14 @@ func fixture(f:Array)->void:
 				# The ladder stays alongside the lower pool.
 				var side:=s.id=="27"
 				var support_x:=x-51 if side else x
-				pic("pier/ladder",support_x,(start+598)*.5,83.0 if side else w*.9,598-start)
+				pic("pier/ladder",support_x,(start+598+elevation)*.5,83.0 if side else w*.9,598+elevation-start)
 				pic("pier/board",x,y+9+deflect,w,18,f[4])
 			else:
 				awning_support(x,y,w,f[4])
 				pic("mech/awning",x,y+12+deflect,w,24,f[4])
 		"arm","bus","lift":
 			if kind!="bus":
-				pic("mech/cable",x,y*.5,4,y)
+				pic("mech/cable",x,(y+elevation)*.5,4,y-elevation)
 				pic("mech/hinge",x,y,29,29)
 			pic("mech/"+("lift" if kind=="lift" else "beam"),x,y+(10 if kind=="lift" else -11),w,22)
 			if kind=="lift":
@@ -652,7 +721,7 @@ func fixture(f:Array)->void:
 		"fan":
 			var hub:=Vector2(x+w*.5,y+float(f[6]))
 			var pole:=hub.y+40
-			pic("pier/fan_stand",hub.x,(pole+599)*.5,72,599-pole)
+			pic("pier/fan_stand",hub.x,(pole+599+elevation)*.5,72,599+elevation-pole)
 			pic("pier/fan_fork",hub.x,hub.y+17,86,60)
 			pic("pier/fan_guard",hub.x,hub.y,74,74)
 			pic("mech/fan",hub.x,hub.y,56,56,physical*250)
@@ -688,12 +757,14 @@ func finish_effects()->void:
 	var dt_kick:=elapsed-AirMail.FIRE/120.0
 	if kick!=Vector2.ZERO and dt_kick>=0 and dt_kick<.4:
 		var size:=114+dt_kick*462
-		pic("coast/burst",kick.x,kick.y,size,size,-dt_kick*75,1-dt_kick*2.5)
+		pic("coast/burst",kick.x,kick.y-flight_lift(AirMail.FIRE/120.0,kick.y),size,size,-dt_kick*75,1-dt_kick*2.5)
 	if celebrating and age<CONFETTI_DURATION:
 		celebrate()
 	for ev in state.get("events",[]):
 		var dt:float=elapsed-ev[0]
 		if dt<0 or dt>.38:continue
+		var contact:float=lowest_contact if ev[1]=="tank" else ev[3]
+		group.origin.y=0.0 if ev[1]=="ground" else -flight_lift(ev[0],contact)
 		if ev[1].begins_with("note"):
 			pic("fx/note",ev[2],ev[3]-55-86*dt,40,40,9,1-dt*2)
 		if ev[1]=="hatch":
@@ -708,11 +779,12 @@ func finish_effects()->void:
 		for j in 5:
 			var a:float=j*.85+1
 			pic(key,ev[2]+sin(a)*(34+dt*152),ev[3]+cos(a)*44-dt*136+302*dt*dt,14,14,dt*230,1-dt*2.6)
+	group.origin.y=0
 
 func celebrate()->void:
 	var n:=int(state.stars)
 	var center:=clampf(s.target(physical),window_center-60,window_center+60)
-	var top:=s.floor_y-16.0
+	var top:=s.floor_y-elevation-16.0
 	# Two fans frame the delivery. Keep most pieces clear of the receipt
 	# on the left and shorten the arc above higher windows.
 	var screen_x:=center+position.x

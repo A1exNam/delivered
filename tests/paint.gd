@@ -15,11 +15,13 @@ func check_rooms(view:WorldView)->void:
 	var people:=[]
 	var height:=0.0
 	var figures:=0
+	var sills:Array[Rect2]=[]
 	for i in view.next:
 		var sprite:=view.sprites[i]
 		var bounds:=sprite.transform*sprite.get_rect()
 		if sprite.texture in [ArtLayer.texture_for("pier/clay"),ArtLayer.texture_for("pier/glaze")]:
 			eaves=bounds.end.y
+		if sprite.texture==ArtLayer.texture_for("room/sill"):sills.append(bounds)
 		if sprite.texture in interiors and bounds.size.x>=320:
 			if view.s.bus.is_empty() and rooms.has(sprite.texture):
 				push_error("Duplicate interior "+view.s.id)
@@ -48,7 +50,7 @@ func check_rooms(view:WorldView)->void:
 		if sprite.texture==Art.ITEMS["room/address_plate"][0]:
 			push_error("Apartment plate on "+view.s.id)
 			failures+=1
-	if openings.size()!=view.s.rooms.size():
+	if openings.size()!=view.s.rooms.size() or sills.size()!=openings.size():
 		push_error("Missing window "+view.s.id)
 		failures+=1
 		return
@@ -59,6 +61,16 @@ func check_rooms(view:WorldView)->void:
 				failures+=1
 			people.append(person)
 		var pane:Rect2=openings[k]
+		if absf(pane.size.y-openings[0].size.y)>.01 or absf(sills[k].position.y-pane.end.y+1)>.01:
+			push_error("Unequal storeys or detached sill "+view.s.id)
+			failures+=1
+		if view.s.bus.is_empty() and sills[k].end.y>555:
+			push_error("Sill too close to the pavement "+view.s.id)
+			failures+=1
+		for other in openings:
+			if other.position.y>pane.position.y and other.position.y-sills[k].end.y<19:
+				push_error("Missing wall between frames "+view.s.id)
+				failures+=1
 		var left:=view.gate+WorldView.facade_left(view.s)
 		var right:=view.gate+WorldView.WINDOW_RIGHT+WorldView.JAMB_MARGIN
 		if pane.size.x<320 or pane.position.y<=eaves or pane.position.x<left or pane.end.x>right:
@@ -71,6 +83,9 @@ func check_rooms(view:WorldView)->void:
 		if view.s.bus.is_empty() and (absf(pane.position.x-left-96)>.01 or absf(right-pane.end.x-96)>.01 or right+view.position.x>1280):
 			push_error("Uneven window margins "+view.s.id)
 			failures+=1
+	if openings.size()==3 and absf(openings[1].position.y*2-openings[0].position.y-openings[2].position.y)>.01:
+		push_error("Uneven spacing between floors "+view.s.id)
+		failures+=1
 	if figures!=people.size():
 		push_error("Missing or extra residents "+view.s.id)
 		failures+=1
@@ -115,13 +130,13 @@ func check_depth(view:WorldView,parts:Array)->void:
 		push_error("Facade in front of cargo "+view.s.id)
 		failures+=1
 	if view.s.tray.is_empty():return
-	if absf(cart_top-view.s.floor_y)>.01 or absf(deck_top-cart_top-32)>.01 or sill_top<deck_top+5:
+	if absf(cart_top+view.elevation-view.s.floor_y)>.01 or absf(deck_top-cart_top-32)>.01 or sill_top<deck_top+5:
 		push_error("Cart, deck or sill height "+view.s.id)
 		failures+=1
 	for p in parts:
 		if p[6]!=0 or p[13] or not p[14] or p[7]=="ground":continue
 		var contact:=cart_top if p[7]=="tray" else deck_top
-		if absf(p[2]+p[4]*.5-contact)>.01:
+		if absf(p[2]+p[4]*.5-view.elevation-contact)>.01:
 			push_error("Contact at wrong height on "+view.s.id+" "+str(p))
 			failures+=1
 
@@ -366,8 +381,19 @@ func check_passengers(view:WorldView,spec:LevelSpec)->void:
 	for tick in spec.max_brake_tick+1:
 		view.paint(spec,tick,-1,[],{},tick/60.0)
 		var count:=0
+		var sill_bottom:=0.0
+		var tyres:=0
 		for i in view.next:
 			var sprite:=view.sprites[i]
+			if sprite.texture==ArtLayer.texture_for("room/sill"):
+				sill_bottom=maxf(sill_bottom,(sprite.transform*sprite.get_rect()).end.y)
+			if sprite.texture==ArtLayer.texture_for("mech/bus_wheel"):
+				tyres+=1
+				var radius:=sprite.texture.get_height()*sprite.scale.y*.5
+				if sprite.position.y-radius-sill_bottom<24 or absf(sprite.position.y+radius-612)>1:
+					push_error("Wheel touching cabin or off road "+spec.id+" frame "+str(tick))
+					failures+=1
+					return
 			if not seats.has(sprite.texture):continue
 			count+=1
 			var pos:=sprite.position-Vector2(view.gate,0)
@@ -376,7 +402,7 @@ func check_passengers(view:WorldView,spec:LevelSpec)->void:
 				push_error("Passenger or artwork moved on "+spec.id+" frame "+str(tick))
 				failures+=1
 				return
-		if count!=seats.size():
+		if count!=seats.size() or tyres!=2 or sill_bottom<=0:
 			push_error("Missing seat or artwork on "+spec.id+" frame "+str(tick))
 			failures+=1
 			return
@@ -431,6 +457,35 @@ func check_souvenirs(view:WorldView)->void:
 				push_error("Missing neighbour shelf "+id)
 				failures+=1
 	view.decor={}
+
+func check_landings(view:WorldView)->void:
+	# Measure the visible load, including its extra decorative height.
+	for sample in [["01",150],["01",100],["05",93],["42",136],["42",86],["50",174],["50",94]]:
+		var spec:LevelSpec=Book.LEVELS[sample[0]]
+		var result:=ShotSim.simulate(spec.id,sample[1])
+		var original:Array=result.parts.duplicate(true)
+		view.paint(spec,result.n,result.time,result.parts,result,1)
+		var room_index:int=original[0][6]
+		var pane:Rect2
+		var stack:=Rect2()
+		var support:=INF
+		var idx:=-1
+		for i in view.next:
+			var item:=view.sprites[i]
+			var bounds:=item.transform*item.get_rect()
+			if item.texture in interiors:
+				idx+=1
+				if idx==room_index:pane=bounds
+			if idx==room_index:
+				if item.texture in counters or item.texture==ArtLayer.texture_for("mech/cart"):
+					support=minf(support,bounds.position.y)
+				if item.texture==ArtLayer.texture_for("room/fish_tank"):
+					support=bounds.position.y+4
+			if item.texture in [ArtLayer.texture_for("cargo/cake/tier_bottom"),ArtLayer.texture_for("cargo/cake/tier_top"),ArtLayer.texture_for("cargo/pizza/bundle")]:
+				stack=stack.merge(bounds) if stack.has_area() else bounds
+		if result.parts!=original or not stack.has_area() or stack.position.y<pane.position.y or absf(stack.end.y-support)>1:
+			push_error("Load outside room or detached from support "+str(sample)+" "+str([pane,stack,support]))
+			failures+=1
 
 func check_crossings(view:WorldView)->void:
 	for pair in [["01",120],["01",150],["05",132],["04",134],["50",160],["42",136]]:
@@ -562,6 +617,7 @@ func test()->void:
 	check_shore(view)
 	check_coffee(view)
 	check_crossings(view)
+	check_landings(view)
 	var count:=0
 	for k in Book.LEVELS:
 		var s:LevelSpec=Book.LEVELS[k]
