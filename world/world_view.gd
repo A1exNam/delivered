@@ -4,6 +4,7 @@ extends ArtLayer
 const THEMES=["suburbs","downtown","hills","construction","chaos"]
 const PEOPLE=["bride","barista","chef","mover","waiter","guest","conductor","worker","passenger","bride"]
 const SERVING_X:=81.0
+const SAUCERS:={"07":ContactSolver.SAUCER_X,"49":214.0,"R02":202.0}
 const WINDOW_RIGHT:=272.0
 const WEDDING_LEFT:=-190.0
 const JAMB_MARGIN:=96.0
@@ -186,7 +187,7 @@ func contact_shadows(poses:Array)->void:
 		var ry:float=(absf(sin(a))*p[3]+absf(cos(a))*p[4])*.5
 		if p[0]=="EG":ry=(p[3]+(p[4]-p[3])*absf(cos(a)))*.5
 		var y:float=p[2]+ry
-		if p[7]=="saucer":pic("room/dish",p[1],y+1,46,9)
+		if p[7]=="saucer" and not s.id in SAUCERS:dish(p[1],y,46)
 		pic("coast/shadow",p[1],y+1,rx*2.25,clampf(rx*.23,5,15),0,.68)
 
 func brake_mark(guide:Vector2)->void:
@@ -218,10 +219,10 @@ func order_markers()->void:
 		for f in s.fixtures:
 			if f[0] in MARK_FIXTURES.get(tour_task,[]):points.append(Mechanisms.pos(f,physical))
 		if tour_task in ["melody","duet"]:points.append(Vector2(s.target(physical),s.floor_y))
-		if tour_task=="late_cup":points.append(Vector2(gate+202,s.floor_y))
+		if tour_task=="late_cup":points.append(Vector2(gate+SAUCERS[s.id],s.floor_y))
 	var rise:=4.0*sin(time*5)
 	for point in points:
-		var mark_y:float=point.y-37+rise
+		var mark_y:float=point.y-(51 if s.id=="05" else 37)+rise
 		pic("ui/heart_plate",point.x,mark_y,37,37)
 		if tour_task in ["melody","duet"]:pic("fx/note",point.x,mark_y,24,24)
 		else:pic("ui/arrow_right",point.x,mark_y,30,30,90)
@@ -491,17 +492,29 @@ func counter_style(thickness:float)->String:
 	if s.cargo.id=="CA":return "pier/cloth"
 	return "pier/worktop"
 
+# Use one perspective for every size, from a saucer to a serving platter.
+# Leave room for the shadow and foot below the contact point.
+func dish(x:float,y:float,width:float)->void:
+	var h:float=width/Art.ITEMS["room/dish"][2].aspect()
+	pic("room/dish",x,y-h*.04,width,h)
+
 func landing_spot(venue:String,aim:float,y:float)->void:
-	var precise:=tour_task in ["target","bank"]
+	var porcelain:=s.cargo.id in ["CA","CF","PZ"]
 	if venue=="nest":
-		# The egg rests directly in the basket, including on the moving trolley.
-		if not s.tray.is_empty():pic("mech/nest",aim,y+6,133,17)
-	elif s.cargo.id in ["CA","CF","PZ"]:
-		pic("room/dish",aim,y+1,132,19)
+		if not s.tray.is_empty():basket(aim,y,133)
+	elif porcelain:
+		# Leave a gap for the fourth cup on the right.
+		dish(aim,y,104 if s.id=="07" else 132)
 	else:
 		pic("pier/mat",aim,y+1,132,14)
-	if precise:
-		pic("pier/inlay",aim,y-3,2*TourGoals.radius(s),9)
+	if tour_task in ["target","bank"]:
+		var size:=2*TourGoals.radius(s)
+		var inlay_h:=clampf(size*.19,9,15) if porcelain else 9.0
+		pic("pier/inlay",aim,y-(6 if porcelain else 3),size,inlay_h)
+
+func basket(x:float,y:float,width:float)->void:
+	var h:=width*46.0/230.0
+	pic("mech/nest",x,y+1,width,h)
 
 func room(k:int) -> void:
 	var r:Array=s.rooms[k]
@@ -583,7 +596,9 @@ func room(k:int) -> void:
 		if venue=="umbrella":middle=gate-29
 		if venue=="umbrella":
 			pic("room/umbrella",middle,floor_y+depth*.5,width,depth)
-		elif venue in ["water","net"] or (venue=="nest" and not is_moving):
+		elif venue=="nest" and not is_moving:
+			basket(middle,base_y,width)
+		elif venue in ["water","net"]:
 			pic("mech/"+venue,middle,base_y+(depth-cart_h)*.5,width,depth-cart_h)
 		else:
 			var thickness:=bottom-base_y
@@ -596,15 +611,13 @@ func room(k:int) -> void:
 			for j in 5:pic("mech/belt_arrow",gate+22+fmod(j*37+physical*s.belt,180),base_y+7,17,14)
 		if highlight_order and s.id=="05" and k==0:
 			# The upper tier can land anywhere across the wide serving plate.
-			pic("room/dish",gate+SERVING_X,floor_y+1,156,17)
+			dish(gate+SERVING_X,floor_y,156)
 		elif venue=="water":
 			if k==0:life_ring(aim,floor_y,pool_scale())
 		elif k==0 or venue in ["plate2","plate3"]:
 			landing_spot(venue,aim,floor_y)
-		if k==0 and s.id in ["07","49","R02"]:
-			var saucer_x:=ContactSolver.SAUCER_X if s.id=="07" else 202.0
-			pic("room/dish",gate+saucer_x,base_y-1,59,12)
-		if k==0 and s.order==5 and not highlight_order:pic("room/dish",gate+53,floor_y,88,14)
+		if k==0 and s.id in SAUCERS:
+			dish(gate+SAUCERS[s.id],base_y,56)
 
 func pool_scale()->float:
 	# The inner radius of the painted ring is 54 at its native size.
@@ -651,8 +664,8 @@ func souvenir(link:String,x:float,y:float,resolved:bool)->void:
 			if resolved:pic("cargo/balloons/knot",x+11,y-13,39,26,-8)
 		"R09":
 			if resolved:
-				pic("room/dish",x,y-3,81,12)
-				for i in 2:pic("cargo/pizza/slice",x-10+i*20,y-19,25,32,i*43-20)
+				dish(x,y-8,81)
+				for i in 2:pic("cargo/pizza/slice",x-10+i*20,y-24,25,32,i*43-20)
 			else:pic("pier/bench",x,y-24,102,48)
 		"R10":wedding_photo(x,y)
 	if resolved:pic("fx/glint",x+37,y-40,19,19)
@@ -663,7 +676,7 @@ func awning_support(x:float,y:float,w:float,angle:float)->void:
 	if s.id=="03":
 		pic("pier/coffee_bar",x,500,w-14,200)
 		words("CAFÉ",x,549,97,28,true)
-		pic("room/dish",x-14,507,46,9)
+		dish(x-14,507,46)
 		coffee_cup(x-14,490,25,34)
 		return
 	# One curved bracket reaches back to the masonry, even when the

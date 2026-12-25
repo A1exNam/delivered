@@ -118,7 +118,7 @@ room/curtain_right,res://art/room/curtain_right.png,130,400,65,200,0.5 0.5,0 0 0
 room/address_plate,res://art/room/address_plate.png,228,100,114,50,0.5 0.5,0 0 0 0,center,room,stretch,WorldRoot,address_plate,room,456x200,c21a8b47a25f1dc6db1c80fd6f4f86395e4cf7ce5404370eb5163e6ab25ae865
 room/table,res://art/room/table.png,460,70,230,35,0.5 0.5,0 0 0 5,center,room,stretch,WorldRoot,table,room,920x140,53c6ad5e6b5bfa8f9073eea070fd717590ead93ad378a97ff2fcb8fdd857b016
 room/tablecloth,res://art/room/tablecloth.png,460,64,230,32,0.5 0.5,0 0 0 4,center,room,stretch,WorldRoot,tablecloth,room,920x128,fdb0c9bd66f03dacaf9a619fe770b4a5af8ab9935320013f0f8f6c2c670ffa4d
-room/dish,res://art/room/dish.png,210,36,105,18,0.5 0.5,0 0 0 0,center,room,stretch,WorldRoot,dish,room,420x72,406044283edea4429b858d232bcd3fd0eb71abfae7da9149dc7734e32ccc7a41
+room/dish,res://art/room/dish.png,264,76,132,38,0.5 0.5,0 0 0 0,center,room,stretch,WorldRoot,dish,room,528x152,406044283edea4429b858d232bcd3fd0eb71abfae7da9149dc7734e32ccc7a41
 room/balcony,res://art/room/balcony.png,180,144,90,72,0.5 0.5,0 0 0 0,center,room,stretch,WorldRoot,balcony,room,360x288,63569f874294026aa95d14954315355244b7e7fce474791749781f32a31e2abd
 room/rail,res://art/room/rail.png,180,144,90,72,0.5 0.5,0 0 0 0,center,room,stretch,WorldRoot,rail,room,360x288,63569f874294026aa95d14954315355244b7e7fce474791749781f32a31e2abd
 room/mat,res://art/room/mat.png,180,144,90,72,0.5 0.5,0 0 0 13,center,room,stretch,WorldRoot,mat,room,360x288,807c5c24038876b1134d76f1ddc3ee843ce74b39345449a01073528590025316

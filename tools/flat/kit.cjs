@@ -58,16 +58,20 @@ function tank(){
     rect(6,81,188,3,teal,1)
 }
 function dish(){
-    // Glazed porcelain with a rolled edge, a blue underglaze and a foot.
-    oval(66,16,45,2.7,"65364869")
-    rect(26,12,80,5,"216680",2.5)
-    path("1 5Q10 16 42 16H90Q122 16 131 5Z","8ed5d4")
-    path("3 5Q11 13 40 14H92Q117 14 129 5Z",milk)
-    path("2 6Q33 15 130 6Q96 17 30 12Q11 11 2 6","309da5")
-    oval(66,5,66,5,milk)
-    oval(66,4.6,58,3.8,"ffc15b")
-    oval(66,5,54,3.1,"fff1cf")
-    line("11 5q6 -1 16 -1M100 6h11",white,1.9)
+    // A wide, shallow bowl seen from just above its rim. The recessed
+    // centre, spun blue edge and small foot all use the same perspective.
+    oval(66,34,41,3.8,"58344755")
+    oval(66,32,36,4.7,"196580")
+    path("1 14Q8 31 43 34Q66 36 89 34Q124 31 131 14Z","4aabb4")
+    path("1 13Q9 29 42 32Q66 34 90 32Q122 29 131 13Z","ade3df")
+    path("1 13Q12 28 44 30Q66 32 88 30Q120 28 131 13Z",milk)
+    oval(66,14,66,14,"328795")
+    oval(66,13,66,13,milk)
+    oval(66,13,60,10.8,"f9af44")
+    oval(66,13,56,9.3,"fff5da")
+    oval(66,13,47,7.7,"e6bb86")
+    oval(66,14,46,6.6,"ffebc1")
+    line("11 10Q18 7 28 6M102 20Q112 19 118 16",white,2.1)
 }
 function platform(){
     rect(11,32,154,12,ink,5)
@@ -92,7 +96,7 @@ const pieces=[
     ["cargo/cake/tier_bottom",112,44,()=>cake(112,44,7)],
     ["cargo/cake/tier_middle",86,40,()=>cake(86,40,5)],
     ["cargo/cake/tier_top",60,46,()=>cake(60,46,3)],
-    ["room/fish",78,56,fish],["room/fish_tank",200,90,tank],["room/dish",132,19,dish],
+    ["room/fish",78,56,fish],["room/fish_tank",200,90,tank],["room/dish",132,38,dish],
     ["van/ramp",183,44,platform],[null,200,24,base]
 ]
 art("pier/kit",1024,1024,()=>{

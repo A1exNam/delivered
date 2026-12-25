@@ -121,7 +121,7 @@ const ITEMS := {
 	"room/address_plate": [preload("res://art/room/address_plate.png"), Vector2(228, 100), Vector2(114, 50), Vector2(0.5, 0.5), "stretch", "room", "center", "0 0 0 0"],
 	"room/table": [preload("res://art/room/table.png"), Vector2(460, 70), Vector2(230, 35), Vector2(0.5, 0.5), "stretch", "room", "center", "0 0 0 5"],
 	"room/tablecloth": [preload("res://art/room/tablecloth.png"), Vector2(460, 64), Vector2(230, 32), Vector2(0.5, 0.5), "stretch", "room", "center", "0 0 0 4"],
-	"room/dish": [preload("res://art/room/dish.png"), Vector2(210, 36), Vector2(105, 18), Vector2(0.5, 0.5), "stretch", "room", "center", "0 0 0 0"],
+	"room/dish": [preload("res://art/room/dish.png"), Vector2(264, 76), Vector2(132, 38), Vector2(0.5, 0.5), "stretch", "room", "center", "0 0 0 0"],
 	"room/balcony": [preload("res://art/room/balcony.png"), Vector2(180, 144), Vector2(90, 72), Vector2(0.5, 0.5), "stretch", "room", "center", "0 0 0 0"],
 	"room/rail": [preload("res://art/room/rail.png"), Vector2(180, 144), Vector2(90, 72), Vector2(0.5, 0.5), "stretch", "room", "center", "0 0 0 0"],
 	"room/mat": [preload("res://art/room/mat.png"), Vector2(180, 144), Vector2(90, 72), Vector2(0.5, 0.5), "stretch", "room", "center", "0 0 0 13"],

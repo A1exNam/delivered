@@ -27,7 +27,7 @@ for folder, names in parts.items(): group('cargo/'+folder,(96,96),names)
 group('world',(160,160),'sky:320x180 cloud_a:440x160 cloud_b:300x126 skyline:960x250 bush_a:360x160 bush_b:280x154 tree:180x340 lamp:98x340 mailbox road:400x216 curb:480x56 lane_mark:180x20')
 for district in ['suburbs','downtown','hills','construction','chaos']:
     group('districts/'+district,(340,340),'facade:680x480 roof:680x120 skyline:1600x380 ground_prop landmark')
-group('room',(180,144),'wall interior:508x408 window_top:532x36 jamb_left:32x400 jamb_right:32x400 sill:548x40 shutter_left:104x360 shutter_right:104x360 curtain_left:130x400 curtain_right:130x400 address_plate:228x100 table:460x70 tablecloth:460x64 dish:210x36 balcony rail mat stand lamp bowl fish_tank:312x178 fish fish_cream phone antenna umbrella bench')
+group('room',(180,144),'wall interior:508x408 window_top:532x36 jamb_left:32x400 jamb_right:32x400 sill:548x40 shutter_left:104x360 shutter_right:104x360 curtain_left:130x400 curtain_right:130x400 address_plate:228x100 table:460x70 tablecloth:460x64 dish:264x76 balcony rail mat stand lamp bowl fish_tank:312x178 fish fish_cream phone antenna umbrella bench')
 for who in ['bride','groom','neighbor','chef','waiter','barista','guest','mover','worker','conductor','passenger']:
     group('people/'+who,(160,160),'body calm surprise joy')
 group('people',(110,110),'arm_phone arm_catch')

@@ -22,6 +22,12 @@ func check_rooms(view:WorldView)->void:
 		if sprite.texture in [ArtLayer.texture_for("pier/clay"),ArtLayer.texture_for("pier/glaze")]:
 			eaves=bounds.end.y
 		if sprite.texture==ArtLayer.texture_for("room/sill"):sills.append(bounds)
+		if sprite.texture==ArtLayer.texture_for("room/dish") and absf(bounds.size.aspect()-132.0/38)>.001:
+			push_error("Flattened dish "+view.s.id)
+			failures+=1
+		if sprite.texture==ArtLayer.texture_for("mech/nest") and absf(bounds.size.aspect()-5)>.001:
+			push_error("Flattened basket "+view.s.id)
+			failures+=1
 		if sprite.texture in interiors and bounds.size.x>=320:
 			if view.s.bus.is_empty() and rooms.has(sprite.texture):
 				push_error("Duplicate interior "+view.s.id)
@@ -458,6 +464,30 @@ func check_souvenirs(view:WorldView)->void:
 				failures+=1
 	view.decor={}
 
+func check_dishes(view:WorldView)->void:
+	for sample in [["01",150,1],["05",132,3],["07",152,2],["49",193,2],["06",150,2]]:
+		var spec:LevelSpec=Book.LEVELS[sample[0]]
+		var result:=ShotSim.simulate(spec.id,sample[1])
+		view.highlight_order=true
+		view.paint(spec,result.n,result.time,result.parts,result,1)
+		var plates:Array[Rect2]=[]
+		for i in view.next:
+			var item:=view.sprites[i]
+			if item.texture!=ArtLayer.texture_for("room/dish"):continue
+			var box:=item.transform*item.get_rect()
+			if absf(box.size.aspect()-132.0/38)>.001:
+				push_error("Plate proportions "+spec.id)
+				failures+=1
+			for plate in plates:
+				if plate.intersects(box):
+					push_error("Overlapping dishes "+spec.id)
+					failures+=1
+			plates.append(box)
+		if plates.size()!=sample[2]:
+			push_error("Missing or duplicate dishes "+spec.id)
+			failures+=1
+	view.highlight_order=false
+
 func check_landings(view:WorldView)->void:
 	# Measure the visible load, including its extra decorative height.
 	for sample in [["01",150],["01",100],["05",93],["42",136],["42",86],["50",174],["50",94]]:
@@ -609,6 +639,7 @@ func test()->void:
 	check_fleet(view)
 	check_brake_marks(view)
 	check_landing_spots(view)
+	check_dishes(view)
 	check_music_shop(view)
 	check_pools(view)
 	check_route_interiors(view)
