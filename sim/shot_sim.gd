@@ -1,21 +1,32 @@
 class_name ShotSim
 extends Sweep
 
-func _init(level: LevelSpec, tick:int, capture:=false) -> void:
+func _init(level: LevelSpec, tick:int, capture:=false, drive:BrakeRun=null) -> void:
 	spec=level
 	cargo=spec.cargo
 	recording=capture
 	n=tick
 	var actual:=tick if tick>=0 else spec.max_brake_tick
 	start=actual/60.0
+	# Reference trajectories use a fully loaded spring. Live shots always
+	# supply the actual brake run and the exact frame of the release.
 	var v:=Ballistics.velocity(actual)
-	core=BodyState.new(cargo.id,Ballistics.van(actual,spec.start_x)+55,spec.ramp_y-cargo.h*.5,cargo.w,cargo.h,v*cargo.kx,-.96*v*cargo.ky)
+	var velocity:Array[float]=[v*cargo.kx,-.96*v*cargo.ky]
+	var x:=Ballistics.van(actual,spec.start_x)+BrakeRun.RACK_X
+	if drive!=null:
+		x=drive.rack_x(actual)
+		velocity=drive.impulse(actual)
+		if drive.crashed():velocity.fill(0.0)
+	core=BodyState.new(cargo.id,x,spec.ramp_y-cargo.h*.5,cargo.w,cargo.h,velocity[0],velocity[1])
 	core.spin=clampf(cargo.spin*(actual-cargo.neutral),-75,75)
 	core.units=cargo.units
 	if cargo.id=="CF":secured=cargo.units
 	bodies.append(core)
 	if capture: frames.append(snapshot())
-	if tick<0:
+	if drive!=null and drive.crashed():
+		emit("crash",core,drive.impact_speed)
+		finish()
+	elif tick<0:
 		emit("no_brake",core)
 		finish()
 

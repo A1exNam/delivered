@@ -8,7 +8,46 @@ func expect(ok:bool,tag:String)->void:
 		failed+=1
 		if failed<10:push_error(tag)
 
+func check_braking()->void:
+	var run:=BrakeRun.new(Book.LEVELS["01"])
+	run.pressed_at=114
+	var last_speed:=run.speed(114)
+	var last_x:=run.center(114)
+	var last_slip:=0.0
+	for tick in range(115,114+BrakeRun.STOP+1):
+		var slip:=run.rack_x(tick)-run.center(tick)-BrakeRun.RACK_X
+		expect(run.speed(tick)<last_speed and run.center(tick)>last_x,"Progressive braking")
+		expect(slip>last_slip and slip<52,"Rack travel")
+		last_speed=run.speed(tick)
+		last_x=run.center(tick)
+		last_slip=slip
+	expect(last_speed==0 and run.center(300)==last_x,"Rest without rolling backwards")
+	var reach:=[]
+	for hold in [6,BrakeRun.PEAK,BrakeRun.STOP+6]:
+		var tick:int=run.pressed_at+hold
+		var shot:=ShotSim.new(run.level,tick,false,run)
+		expect(shot.n==tick and shot.core.x==run.rack_x(tick),"Release from current rack position")
+		var x:=shot.core.x
+		for i in 48:shot.step()
+		reach.append(shot.core.x-x)
+	expect(reach[1]>reach[0]+90 and reach[0]>reach[2]+30,"Range from timing")
+	for id in Book.LEVELS:
+		var level:LevelSpec=Book.LEVELS[id]
+		var tick:=Coast.ideal(id)
+		var road:=BrakeRun.new(level)
+		road.pressed_at=tick-BrakeRun.PEAK
+		var shot:=ShotSim.new(level,tick,false,road)
+		expect(shot.run().hash==ShotSim.simulate(id,tick).hash,"Peak trajectory "+id)
+		for frame in range(road.pressed_at,road.pressed_at+BrakeRun.STOP+1):
+			road.advance_to(frame)
+		expect(not road.crashed(),"Room to stop "+id)
+		var runaway:=BrakeRun.new(level)
+		for frame in 275:
+			if runaway.advance_to(frame):break
+		expect(runaway.crashed() and absf(runaway.hit_x+BrakeRun.NOSE-runaway.wall_x(runaway.hit_at))<.001,"Bumper contact "+id)
+
 func _init()->void:
+	check_braking()
 	var report:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://reports/regression_cases.json"))
 	expect(report.cases.size()>=210 and report.fingerprint==Hints.SOURCE,"Cases")
 	for sample in report.cases:
