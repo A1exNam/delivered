@@ -2,6 +2,7 @@
 import json, os, time, sys, statistics, math
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from route_test import hold_brake, wait_for_receipt
 out=Path(sys.argv[1])
 out.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as p:
@@ -11,7 +12,8 @@ with sync_playwright() as p:
     page.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto('http://127.0.0.1:8060/')
-    page.wait_for_timeout(4700)
+    page.wait_for_function('document.querySelector("#message")?.textContent==="" && !document.querySelector("progress")',timeout=90000)
+    page.wait_for_timeout(1400)
     page.evaluate('''() => {window.framesElapsed=[]; let prev=performance.now(); function collect(){const t=performance.now();framesElapsed.push(t-prev);prev=t;requestAnimationFrame(collect)}requestAnimationFrame(collect)}''')
     cdp=page.context.new_cdp_session(page)
     cdp.send('Performance.enable')
@@ -35,31 +37,33 @@ with sync_playwright() as p:
         page.keyboard.press(k);wait(delay)
     start=time.monotonic()
     loops=0
+    click(1215,57)
+    click(640,530)
     while time.monotonic()-start<1200:
-        click(115,66)
-        for delay in [2480,1600,3100,2100,2570,350]:
-            click(173,582)
-            click(625,278,delay)
-            click(625,278,6300)
-            click(1199,57)
+        # Keep the same six approaches as the campaign progresses. Selecting
+        # an order from Levels includes one second of reading time.
+        for delay,held in [(1900,600),(960,200),(2100,980),(1450,560),(1870,610),(350,110)]:
+            click(178,244,1000+delay)
+            hold_brake(page,"mouse",held)
+            wait_for_receipt(page,timeout=14)
+            click(1215,57)
             click(640,500)
         click(475,580,1400)
         key()
         click(782,580)
         click(560,210)
-        click(640,634)
+        click(640,634,2900)
         for player in range(2):
             for attempt in range(3):
-                if attempt==0:click(713,255,1580)
-                click(553,285,5200)
-                click(139,635,1560)
-            if player==0:click(640,520)
+                hold_brake(page,"mouse",600)
+                wait_for_receipt(page,timeout=14)
+                click(139,635,1900 if attempt<2 else 680)
+            if player==0:click(640,520,2900)
         key()
         key()
         loops+=1
         page.screenshot(path=str(out/('map-%d.png'%loops)))
         print(json.dumps(sample()),flush=True)
-        click(173,582)
-        if time.monotonic()-start<1200:wait(3000)
+        if "--once" in sys.argv[2:]:break
     print(json.dumps({'seconds':time.monotonic()-start,'errors':errors[:10]}),flush=True)
     browser.close()

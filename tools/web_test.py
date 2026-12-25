@@ -3,7 +3,7 @@ import os, sys, json, shutil, time, statistics, threading, functools, http.serve
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageStat
-from route_test import wait_for_receipt
+from route_test import hold_brake, wait_for_receipt
 web=Path(sys.argv[1]).resolve()
 dest=Path(sys.argv[2]).resolve()
 dest.mkdir(parents=True,exist_ok=True)
@@ -92,14 +92,15 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width':800,'height':450})
         page.wait_for_timeout(800)
         results["before_peak_%d"%dpr]=frame.evaluate("peak")
-        tap(100,58)
+        # Automatic driving can already have ended while measuring resizes.
+        # Enter the map via Pause and select the cake for a fresh approach.
+        tap(1215,57)
+        tap(640,500)
         snap('routes_%d'%dpr)
-        tap(179,239)
-        page.wait_for_timeout(700)
         frame.evaluate('bench.length=0')
-        tap(400,295,2500)
+        tap(179,239,2900)
         frames('drive_%d'%dpr)
-        tap(555,315,3000)
+        hold_brake(page,'touch')
         wait_for_receipt(page)
         frames('landing_%d'%dpr)
         snap('result_%d'%dpr)
@@ -118,7 +119,7 @@ with sync_playwright() as pw:
             results["cdp_bytes"]={name.split("/")[-1]:transferred.get(key,0) for key,name in names.items() if "/games/delivered/" in name}
             tap(74,70)
             tap(172,580)
-            tap(558,270)
+            page.wait_for_timeout(700)
             page.set_viewport_size({'width':450,'height':800})
             snap('portrait')
             page.set_viewport_size({'width':800,'height':450})
@@ -127,9 +128,10 @@ with sync_playwright() as pw:
             frame=page.frames[-1]
             frame.wait_for_function('document.getElementById("message")?.textContent==="" && !document.querySelector("progress")',timeout=90000)
             page.wait_for_timeout(1200)
-            tap(100,58)
+            tap(1215,57)
+            tap(640,500)
             snap('saved')
-            tap(179,239)
+            tap(179,239,250)
             page.set_viewport_size({'width':1000,'height':450})
             page.wait_for_timeout(650)
             page.touchscreen.tap(22,200)
@@ -151,6 +153,8 @@ with sync_playwright() as pw:
             results['scroll']=frame.evaluate('[scrollX,scrollY]')
             tap(640,200)
             snap('resume')
+            hold_brake(page,'keyboard',180)
+            snap('released')
         page.close()
     b.close()
 server.shutdown()

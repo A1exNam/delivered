@@ -1,5 +1,6 @@
 """Play through the four coffees with real inputs, screenshots and the public Web save."""
 import time, os, sys, json, io, threading, functools, http.server
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright
@@ -23,7 +24,9 @@ def wait_for_receipt(page, *, complete=True, timeout=9):
         shot = page.screenshot()
         image = Image.open(io.BytesIO(shot)).convert("RGB")
         scale = image.width / 1280
-        card = image.getpixel((round(323*scale), round(45*scale)))
+        # A cloud can cross a single white sample while the parcel is in the air.
+        card = [min(image.getpixel((round(x*scale),round(y*scale))))
+                for x,y in [(323,45),(47,107),(586,300)]]
         red, green, blue = image.getpixel((round(46*scale), round(632*scale)))
         action = red > 200 and green < 105 and blue < 95
         if min(card) > 230 and action == complete:
@@ -36,18 +39,55 @@ def wait_for_receipt(page, *, complete=True, timeout=9):
     raise AssertionError("Missing complete receipt" if complete else "Missed the reveal")
 
 
+def hold_brake(page, device, duration_ms=600, advance=None):
+    """Press and release on the field. A tap can't exercise sustained touch."""
+    wait = advance or page.wait_for_timeout
+    if device=="keyboard":
+        page.keyboard.down("Space")
+        wait(duration_ms)
+        page.keyboard.up("Space")
+    elif device=="touch":
+        session = page.context.new_cdp_session(page)
+        try:
+            session.send("Input.dispatchTouchEvent",dict(type="touchStart",touchPoints=[dict(x=330,y=208,id=0)]))
+            wait(duration_ms)
+            session.send("Input.dispatchTouchEvent",dict(type="touchEnd",touchPoints=[]))
+        finally:
+            session.detach()
+    else:
+        page.mouse.move(330,208)
+        page.mouse.down()
+        wait(duration_ms)
+        page.mouse.up()
+
+
 def route(browser, device, destination, special_orders):
-    # Midpoints of the seven launch windows, in real time at 60 ticks/s.
-    delays = [2500,1580,2240,1360,2210,2400,2530]
+    # Issue actual button edges against a controlled browser clock so
+    # waiting for a touch acknowledgement cannot extend the hold.
+    brake_ms = [1900,1000,1650,750,1600,1800,1920]
     if special_orders:
-        delays = [2460,2700,1800,2400,2220,2470,2530]
+        brake_ms = [1860,2100,1200,1800,1620,1870,1930]
     page = browser.new_page(viewport={"width":800,"height":450}, has_touch=device=="touch")
     errors = []
     page.on("console", lambda m:errors.append(m.text) if m.type=="error" else None)
     page.on("pageerror", lambda e:errors.append(str(e)))
+    origin = datetime.now(timezone.utc)
+    page.clock.install(time=origin)
     page.goto("http://127.0.0.1:8060/", wait_until="domcontentloaded")
     page.wait_for_function('document.querySelector("#message")?.textContent==="" && !document.querySelector("progress")',timeout=90000)
-    page.wait_for_timeout(1450)
+    # The first van starts on its own. Let it crash and use Retry as a
+    # repeatable time origin independent of loading and shader compilation.
+    page.clock.pause_at(origin+timedelta(minutes=3))
+    def advance(ms):
+        # At most six physics ticks per render, within Godot's frame limit.
+        while ms>0:
+            page.clock.fast_forward(min(100,ms))
+            ms-=100
+
+    advance(9500)
+    idle = wait_for_receipt(page)
+    (destination/(device+"-idle.png")).write_bytes(idle)
+    assert sample(idle,(71,597,109,605))<174, "Idle approach must fail"
     def press(primary=False):
         x,y = (97,394) if primary else (330,208)
         if device=="keyboard":
@@ -57,34 +97,23 @@ def route(browser, device, destination, special_orders):
         else:
             page.mouse.click(x,y)
     records = []
-    for address,delay in enumerate(delays,1):
-        for trial in range(3):
-            start = time.monotonic()
-            press(address>1 or trial>0)
-            bound = None
-            if address>1 or trial>0:
-                page.wait_for_timeout(75)
-                for _ in range(4):
-                    shot = page.screenshot()
-                    # The coral primary button is gone, so the new attempt is visible.
-                    if sample(shot, (42,604,80,659))<108:
-                        bound=round((time.monotonic()-start)*1000)
-                        break
-            page.wait_for_timeout(max(0,delay-(time.monotonic()-start)*1000))
-            press()
-            page.wait_for_timeout(2500)
-            wait_for_receipt(page)
-            name = "%s-%02d-%d.png"%(device,address,trial)
-            shot = page.screenshot(path=str(destination/name))
-            # Only Next level has the white cargo tile. Retry is solid here.
-            accepted = sample(shot,(71,597,109,605))>174 and 107<sample(shot,(349,610,362,646))<142
-            entry = dict(frame=name, accepted=accepted, next_seen_by_ms=bound)
-            records.append(entry)
-            print(json.dumps(entry), flush=True)
-            if accepted:
-                break
-        if not accepted:
-            break
+    for address, delay in enumerate(brake_ms,1):
+        press(primary=True)
+        advance(17)  # Consume Retry/Next before counting the approach.
+        advance(delay)
+        hold_brake(page,device,advance=advance)
+        advance(3000)
+        press()  # Finish the receipt animation.
+        advance(100)
+        name = "%s-%02d.png"%(device,address)
+        shot = page.screenshot(path=str(destination/name))
+        # Only Next level has the white cargo tile. Retry is solid here.
+        accepted = sample(shot,(71,597,109,605))>174 and 107<sample(shot,(349,610,362,646))<142
+        entry = dict(frame=name, accepted=accepted, brake_at_ms=delay, hold_ms=600)
+        records.append(entry)
+        print(json.dumps(entry), flush=True)
+        assert accepted, (device,address,"Expected Next",errors)
+    page.clock.resume()
     saved = None
     if not special_orders and not errors:
         def read_save():
@@ -105,7 +134,9 @@ def route(browser, device, destination, special_orders):
         page.wait_for_timeout(1500)
         assert read_save()==snapshot, device
         page.screenshot(path=str(destination/(device+"-resume.png")))
-        page.mouse.click(69,35)
+        page.mouse.click(758,35)
+        page.wait_for_timeout(350)
+        page.mouse.click(400,331)
         page.wait_for_timeout(550)
         page.screenshot(path=str(destination/(device+"-progress.png")))
     page.close()

@@ -2,7 +2,7 @@
 import json, os, sys, threading, functools, http.server
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from route_test import wait_for_receipt
+from route_test import hold_brake, sample, wait_for_receipt
 
 
 class Local(http.server.SimpleHTTPRequestHandler):
@@ -62,8 +62,7 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             def snap(name):
                 page.screenshot(path=str(out/(name+".png")))
                 print(name,page.evaluate("delays"),flush=True)
-            click(472,264,410)
-            click(621,316,450)
+            hold_brake(page,"mouse",100)
             opening=wait_for_receipt(page,complete=False)
             (out/"before_skip.png").write_bytes(opening)
             page.keyboard.press("Space")
@@ -71,10 +70,12 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             # reveal ends, without restarting the van underneath it.
             wait_for_receipt(page,timeout=1.1)
             snap("initial")
-            for attempt in range(4):
-                click(156,630,2500 if attempt==3 else 410)
-                click(652,333,2400)
-                wait_for_receipt(page)
+            # Same start position, distinct weak, spent and full impulses.
+            for attempt,held in enumerate([100,1100,200,600]):
+                click(156,630,1900)
+                hold_brake(page,"mouse",held)
+                shot=wait_for_receipt(page)
+                assert (sample(shot,(71,597,109,605))>174)==(held==600), (attempt,held)
                 snap("retry%d"%attempt)
             click(156,634,1050)
             snap("next")
@@ -82,7 +83,8 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             page.reload(wait_until="domcontentloaded")
             page.wait_for_function('document.querySelector("#message")?.textContent==="" && !document.querySelector("progress")',timeout=90000)
             wait(1200)
-            click(112,60)
+            click(1215,57)
+            click(640,500)
             click(782,580)
             click(401,502)
             snap("open_levels")
