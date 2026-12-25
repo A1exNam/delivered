@@ -14,6 +14,8 @@ var focus_index:=-1
 var pending:=""
 var key_mode:=false
 var field:=false
+var released:=false
+var canceled:=false
 var shortcut:=""
 var block_space:=false
 var valid_area:=Rect2(0,0,1280,720)
@@ -32,6 +34,8 @@ func reset(drop_press:=false)->void:
 	pending=""
 	shortcut=""
 	field=false
+	released=false
+	canceled=false
 	if drop_press:
 		held=false
 		pointer=-1
@@ -72,12 +76,14 @@ func slide(x:float,finished:=false)->void:
 func _input(e:InputEvent)->void:
 	var viewport:=get_viewport()
 	if e is InputEventKey:
-		if e.alt_pressed or e.ctrl_pressed or e.meta_pressed:return
 		if not e.pressed:
 			if e.keycode==KEY_SPACE:
 				block_space=false
-				held=false
+				if held and pointer==-1:
+					released=true
+					held=false
 			return
+		if e.alt_pressed or e.ctrl_pressed or e.meta_pressed:return
 		if focus_id()=="volume" and e.keycode in [KEY_LEFT,KEY_RIGHT]:
 			pending="quieter" if e.keycode==KEY_LEFT else "louder"
 			viewport.set_input_as_handled()
@@ -125,6 +131,9 @@ func _input(e:InputEvent)->void:
 	elif pointer==id:
 		if capture=="volume":slide(e.position.x,true)
 		elif not e.canceled and capture!="" and capture==item:pending=capture
+		if held:
+			canceled=e.canceled
+			released=not canceled
 		pointer=-1
 		capture=""
 		held=false
@@ -134,7 +143,7 @@ func _unhandled_input(e:InputEvent)->void:
 	if e.device==InputEvent.DEVICE_ID_EMULATION:return
 	var space:bool=e is InputEventKey and not e.echo and not e.ctrl_pressed and not e.alt_pressed and not e.meta_pressed and e.is_action_pressed("drive_brake")
 	var point:bool=(e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT)) and e.pressed and valid_area.has_point(e.position)
-	if (space or point) and not held and not block_space and capture=="":
+	if ((space and pointer==-1) or point) and not held and not block_space and capture=="":
 		held=true
 		field=true
 		get_viewport().set_input_as_handled()

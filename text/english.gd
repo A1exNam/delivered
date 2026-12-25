@@ -84,7 +84,7 @@ const HIT_AWNING="Brake earlier to hit the awning."
 const THREE_FLOORS="A slice for every floor!"
 const CUP_SAVED="Last cup caught!  4 of 4"
 const DRIVE_GOALS={
-"01":"Watch the front wheel. Brake on the stripes.",
+"01":"Hold to brake. Release to launch.",
 "02":"Aim high. The lower wedding is a decoy.",
 "03":"Bounce off the awning or fly over it.",
 "04":"Time your landing on the moving dish.",
@@ -124,7 +124,6 @@ const EARLIER="Brake earlier"
 const LATER="Brake later"
 const SLIGHTLY_EARLIER="Brake a little earlier"
 const SLIGHTLY_LATER="Brake a little later"
-const BRAKE_AGAIN="Press again to brake"
 const INTACT_GOALS={
 "CA":"Keep all three tiers together.",
 "CF":"Deliver all four cups.",
@@ -175,7 +174,7 @@ const REVIEWS={"F01":"The fish didn’t order dessert.","F02":"Wrong wedding. Ri
 "F18":"Next stop, lunch.","F19":"We waited for you.","F20":"All three tiers made it!"}
 const QUIPS={"CA":"Our cake made it!","CF":"All accounted for.","TV":"Great reception.","FR":"Cool.","AQ":"The fish approves.","PN":"Perfect pitch.","SO":"Make yourself at home.","BA":"High expectations.","PZ":"Still hot!","EG":"Breakfast is served.","DU":"Long live the king.","PO":"Everybody in!"}
 const GAGS={"02":"lip","03":"awning","04":"cloth","05":"detach","06":"loose_cup","07":"spill","08":"loose_cup","09":"spill","10":"entry1","11":"cloth","12":"slice","13":"antenna","14":"crack","15":"detach","16":"swing","17":"door","18":"sign","19":"flip","20":"lift","21":"umbrella","22":"lip","23":"crack","24":"hatch","25":"tray","26":"detach","27":"entry1","28":"hiss","29":"jam","30":"pad","31":"note1","32":"canopy","33":"arm","34":"dock","35":"note3","36":"ceiling","37":"pop","38":"needles","39":"entry0","40":"detach","41":"entry0","42":"bench","43":"hatch","44":"gate","45":"entry0","46":"hiss","47":"note2","48":"door","49":"save","50":"tank"}
-const FAILURE={"no_bounce":"Missed the awning","roof":"No brake applied","wall":"Hit the frame","floor":"Wrong floor","outside":"Outside the window","exit":"Fell back out","timeout":"Still moving"}
+const FAILURE={"crash":"Van crashed","no_bounce":"Missed the awning","roof":"No brake applied","wall":"Hit the frame","floor":"Wrong floor","outside":"Outside the window","exit":"Fell back out","timeout":"Still moving"}
 const FINALE={"campaign":"All 50 delivered!","perfect":"180 stamps · Legend"}
 const WHY=["Best delivery","More stamps","More intact cargo","Closer to the mark","Better angle","Equal deliveries"]
 
@@ -196,16 +195,11 @@ const PLEASE_TRY_AGAIN = "Please try again"
 const INVALID_ATTEMPT = "Your attempt hasn’t been counted."
 const TURN_YOUR_DEVICE_SIDEWAYS = "Turn your device sideways"
 const YOUR_DELIVERY_IS_PAUSED = "Your delivery is paused."
-const TAP_TO_DRIVE = "Tap to drive"
-const CLICK_OR_SPACE_TO_DRIVE = "Click or Space to drive"
 const TITLE = "DELIVERED!"
 const CARGO_GOAL = "Deliver to the %s."
 const COFFEE_GOAL = "Land the tray on the %s."
 const PLAYER_TRIES = "Player %d   ·   3 tries"
 const ATTEMPTS = "Best of 3 tries"
-const TAP_TO_BRAKE = "Tap to brake"
-const CLICK_OR_SPACE_TO_BRAKE = "Click or Space to brake"
-const BRAKE = "BRAKE!"
 
 const TRY_COUNT = "Try %d of 3"
 const NEIGHBOR_RATING = "Neighbor rating"

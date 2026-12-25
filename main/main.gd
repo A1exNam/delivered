@@ -15,8 +15,6 @@ var last_capture:=""
 var clock:=0.0
 var age:=0.0
 var active:=false
-var drive_frames:=0
-var hold_launch:=false
 var last_volume:=100
 
 func _ready()->void:
@@ -34,6 +32,8 @@ func _ready()->void:
 	$Interface.add_child(hud)
 	game.attempt_started.connect(audio.drive)
 	game.brake_applied.connect(audio.brake)
+	game.launched.connect(audio.launch)
+	game.crashed.connect(audio.crash)
 	game.rescued.connect(func():audio.effect("spring",1.15,-10))
 	game.result_committed.connect(func(_shot:Dictionary):game.session.save_local())
 	game.impact.connect(audio.contact)
@@ -49,7 +49,9 @@ func _notification(what:int)->void:
 	if not active:return
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:lose_focus()
 	if what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN]:gain_focus()
-	if what==NOTIFICATION_WM_MOUSE_EXIT and input.pointer==-2:input.reset(true)
+	if what==NOTIFICATION_WM_MOUSE_EXIT and input.pointer==-2:
+		if input.held and game.phase=="DRIVE":game.pause()
+		input.reset(true)
 
 func lose_focus()->void:
 	if not active:return
@@ -79,6 +81,10 @@ func resized()->void:
 func _physics_process(_dt:float)->void:
 	if not focused or portrait:return
 	var field:=input.field
+	var released:=input.released
+	var canceled:=input.canceled
+	input.released=false
+	input.canceled=false
 	var action:=input.pending
 	var shortcut:=input.shortcut
 	input.field=false
@@ -87,9 +93,12 @@ func _physics_process(_dt:float)->void:
 	if field or action!="" or shortcut!="":
 		audio.enable()
 		dirty=true
-	if shortcut!="":
-		if shortcut=="sound":set_volume(0 if game.session.settings.volume else last_volume,true)
-		elif game.phase=="PAUSED":dispatch("resume")
+	if shortcut=="sound":
+		set_volume(0 if game.session.settings.volume else last_volume,true)
+		shortcut=""
+	if canceled and game.phase=="DRIVE":game.pause()
+	elif shortcut!="":
+		if game.phase=="PAUSED":dispatch("resume")
 		elif game.phase in ["READY","DRIVE","FLIGHT","SETTLE","RESULT"]:game.pause()
 		else:dispatch("back")
 	elif action!="":
@@ -100,28 +109,13 @@ func _physics_process(_dt:float)->void:
 		hud.result_age=DeliveryHUD.RESULT_TIME
 		audio.skip_receipt()
 	else:
-		if game.phase=="DRIVE":audio.engine(game.tick)
-		if game.on_tour() and game.phase=="DRIVE":
-			drive_tour(field)
-		else:
-			game.advance(field)
+		game.advance(field,released)
+		if game.phase=="DRIVE" and not game.regrip:audio.engine(game.road)
 	if game.phase!=last_phase:
 		changed()
 
-# A short press starts the classic two-press control. Hold from READY
-# instead to aim continuously and fire on release. Menus clear the latch.
-func drive_tour(fire:bool)->void:
-	drive_frames+=1
-	if hold_launch and not input.held:
-		fire=fire or drive_frames>=16
-		hold_launch=false
-	# One tick per physics frame, including the entire launch window.
-	game.advance(fire)
-
 func changed()->void:
-	drive_frames=0
-	hold_launch=game.phase=="DRIVE" and last_phase in ["READY","RESULT"] and input.held
-	input.reset()
+	input.reset(game.phase in ["PAUSED","ROTATE"])
 	dirty=true
 	age=0
 	if game.phase=="RESULT" and last_phase not in ["DRIVE","FLIGHT","SETTLE"]:
@@ -234,24 +228,18 @@ func refresh()->void:
 		world.kick=g.kick
 		world.celebrating=g.phase=="RESULT" and g.goal_met()
 		world.van_skin=g.session.van_skin
-		hud.release=hold_launch and drive_frames>=15
 		var n:=float(g.tick)
 		var time:=-1.0
 		var poses:=[]
-		var release_tick:=-1
 		var info:={}
 		var tail:=[]
-		if g.phase=="DRIVE":n+=alpha
+		if g.phase=="DRIVE" and not g.regrip:n+=alpha
 		elif g.sim!=null:
 			info=g.result if not g.result.is_empty() else {"events":g.sim.events,"facts":g.sim.facts}
 			time=g.sim.t
 			poses=g.sim.snapshot()[1]
-			release_tick=g.sim.n
-			if release_tick!=g.tick and time<Coast.BLEND_TIME:
-				var offset:=Coast.launch_offset(g.tick,release_tick,time)
-				for pose in poses:pose[1]+=offset
 			if g.phase!="RESULT":tail=g.trace
-		world.paint(g.level,n,time,poses,info,clock,g.road_mark(),tail,release_tick)
+		world.paint(g.level,n,time,poses,info,clock,g.road,tail)
 	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or (g.phase=="FLIGHT" and g.impulse!=0 and g.sim.step_count<65) or hud.revealing_result():
 		hud.clock=clock
 		if hud.revealing_result():

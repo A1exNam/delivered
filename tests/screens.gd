@@ -19,11 +19,9 @@ func render()->void:
 			if room[0] in label.text.split(" ") or (room[0]+".") in label.text.split(" "):
 				push_error("Apartment number in "+label.text)
 				issue+=1
-	var captions:=labels.filter(func(label):return label.text=="Front wheel here")
-	var tutorial:=g.level.id=="01" and g.mode=="campaign" and g.phase in ["READY","DRIVE"]
-	if captions.size()!=int(tutorial) or (tutorial and captions[0].get_theme_font("font")!=DeliveryHUD.ROAD_FONT):
+	if labels.any(func(label):return label.text=="Front wheel here"):
 		issue+=1
-		push_error("Wheel tutorial on "+g.level.id+" in "+g.phase)
+		push_error("Obsolete launch hint "+g.level.id)
 	if app.game.phase in ["READY","DRIVE","RESULT","ORDER","MAP","GARAGE","SETTINGS","PAUSED"]:
 		for i in app.hud.written:
 			var label:Label=app.hud.labels[i]
@@ -81,14 +79,18 @@ func check_next_button()->void:
 				issue+=1
 				push_error("Next padding "+id)
 
+func release_load(g:GameFlow,n:int)->void:
+	for i in n:g.advance(i==maxi(0,n-BrakeRun.PEAK))
+	render()
+	g.advance(false,true)
+
 func render_tour(g:GameFlow)->void:
 	for id in Coast.STOPS:
 		g.prepare(id)
 		render()
 		g.drive()
-		g.tick=Coast.ideal(id)
 		render()
-		g.advance(true)
+		release_load(g,Coast.ideal(id))
 		for j in 410:
 			if g.phase=="RESULT":break
 			g.advance(false)
@@ -98,8 +100,7 @@ func check_partial_deliveries(g:GameFlow)->void:
 	for item in [["35",104,[false,true,true]],["35",65,[true,true,false]],["05",150,[true,true,false]],["05",120,[false,true,true]],["05",160,[true,false,false]]]:
 		g.prepare(item[0])
 		g.drive()
-		g.tick=item[1]
-		g.advance(true)
+		release_load(g,item[1])
 		for j in 410:
 			if g.phase=="RESULT":break
 			g.advance(false)
@@ -123,8 +124,7 @@ func check_result_motion(g:GameFlow)->void:
 	for won in [true,false]:
 		g.prepare("01",true)
 		app.refresh()
-		g.tick=150 if won else 100
-		g.advance(true)
+		release_load(g,150 if won else 100)
 		for j in 362:
 			if g.phase=="RESULT":break
 			g.advance(false)
@@ -242,8 +242,7 @@ func test()->void:
 		g.drive()
 		render()
 		var band:Array=g.goal_bands()[0]
-		for i in ((band[0]+band[1])>>1):g.advance(false)
-		g.advance(true)
+		release_load(g,(band[0]+band[1])>>1)
 		for i in 370:g.advance(false)
 		render()
 		var labels:=[]
@@ -259,8 +258,7 @@ func test()->void:
 		g.back()
 		g.drive()
 		render()
-		for j in pair[1]:g.advance(false)
-		g.advance(true)
+		release_load(g,pair[1])
 		for j in 370:g.advance(false)
 		render()
 		var lines:=[]
@@ -308,8 +306,7 @@ func test()->void:
 			for n in [150,98,1]:
 				g.prepare("01")
 				g.drive()
-				for i in n:g.advance(false)
-				g.advance(true)
+				release_load(g,n)
 				for k in 370:g.advance(false)
 				render()
 			g.primary()

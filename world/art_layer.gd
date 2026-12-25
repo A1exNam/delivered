@@ -220,27 +220,33 @@ func thumbnail(model:int,x:float,y:float,zoom:float)->void:
 	wheels(model,Vector2.ZERO,0,0)
 	group=Transform2D.IDENTITY
 
-func van(center:float, clock:float, braking:float, moving:bool, small_motion:bool) -> void:
-	var dip:=0.0
-	if braking>=0 and not small_motion:
-		dip=clampf(braking/.073,0,1)*clampf((.32-braking)/.25,0,1)
+func van(center:float, clock:float, braking:float, moving:bool, small_motion:bool, flight:=-1.0, impact:=-1.0) -> void:
+	var pressure:=smoothstep(0,.52,braking)*(1-smoothstep(.72,1.04,braking))
+	var dip:=pressure if not small_motion else 0.0
 	var roll:=.9*sin(clock*12) if moving and not small_motion else 0.0
+	var tilt:=deg_to_rad(5.4*dip-(1.4 if moving else 0.0))
 	pic("coast/shadow",center,611,284,20,0,.76)
-	if braking>=0:
-		for x in [-74,74]:
-			pic("fx/skid",center+x-30,610,66,5)
-			if braking<.4 and not small_motion:pic("fx/puff",center+x-22-70*braking,596-30*braking,44,25,0,1-braking*2.5)
-	var tilt:=deg_to_rad(5*dip-(1.4 if moving else 0.0))
-	group=Transform2D(tilt,Vector2(center,589+roll-74*sin(tilt)))
-	chassis(van_skin,clock,braking,moving,small_motion)
+	if braking>0 and impact<0:
+		for side in [-1,1]:
+			var x:float=center+74*side
+			var width:=minf(76,braking*126)
+			pic("fx/skid",x-width*.5,611,width,4,0,.46*dip)
+			if pressure>.04:
+				for j in 3:
+					var f:=fposmod(braking*2.7+j*.333+side*.17,1)
+					pic("fx/puff",x-14-42*f,607-18*f,15+25*f,9+16*f,0,.5*dip*(1-f))
+	if impact>=0:
+		tilt=deg_to_rad(4+7*exp(-impact*7)*cos(impact*27))
+		roll=5
+	# Both tyres stay planted while the body dives on its front springs.
+	group=Transform2D(tilt,Vector2(center,589+roll+dip*3))
+	chassis(van_skin,clock,0.0 if impact>=0 else braking,moving,small_motion)
 	group=Transform2D.IDENTITY
-	# The cargo starts at center+55, with its underside at y=450.
-	# The scissor bed stays seated on the roof while the springs release.
+	wheels(van_skin,Vector2(center,589),0,rad_to_deg((center-150)/23))
 	var recoil:=0.0
-	if braking>=0 and braking<.25 and not small_motion:
-		recoil=sin(braking*PI/.25)*14.0
+	if flight>=0 and flight<.25 and impact<0:
+		recoil=sin(flight*PI/.25)*14.0
 	var bed_top:=447.0-recoil
-	var mount:=491.0+roll-5.0*dip
-	pic("van/ramp",center+24,(bed_top+mount)*.5,183,mount-bed_top)
-	if braking<0:pic("coast/shadow",center+53,450,118,11,0,.59)
-	wheels(van_skin,Vector2(center,589),dip,rad_to_deg((center-150)/23))
+	var mount:=491.0+roll+dip*3+sin(tilt)*24
+	pic("van/ramp",center+24+8*dip,(bed_top+mount)*.5,183,mount-bed_top)
+	if flight<0:pic("coast/shadow",center+53,450,118,11,0,.59)

@@ -237,47 +237,31 @@ func check_fleet(view:WorldView)->void:
 	view.driver_skin=0
 	view.van_skin=0
 
-func check_brake_marks(view:WorldView)->void:
-	var last_width:=INF
-	var keys:=Coast.STOPS.duplicate()
-	for index in 10:keys.append("R%02d"%(index+1))
-	for id in keys:
-		var spec:LevelSpec=Book.LEVELS[id]
-		var width:=Coast.stripe_width(spec)
-		if width>=last_width or width<12 or (id=="01" and width<155):
-			push_error("Incorrect road width "+id)
-			failures+=1
-		last_width=width
-		var windows:Array=TourWindows.BANDS.get(id,Hints.WINDOWS[id])
-		for band in windows[0]:
-			var mark:=Coast.stripe(spec,band)
-			var start:=mark.x
-			var finish:=mark.y
-			if absf(finish-start-width)>.001 or finish>Ballistics.wheel(spec.max_brake_tick)+.01:
-				push_error("Unreachable road mark "+id)
-				failures+=1
-			view.paint(spec,band[0],-1,[],{},1,mark)
-			start+=view.road_offset
-			finish+=view.road_offset
-			var paint:=Rect2()
-			var arrows:=[]
-			var stripes:=0
+func check_braking(view:WorldView)->void:
+	var obsolete:=["pier/brake","pier/stripe","pier/wheel_arrow","pier/swoop"].map(ArtLayer.texture_for)
+	for spec in Book.LEVELS.values():
+		var road:=BrakeRun.new(spec)
+		road.pressed_at=Coast.ideal(spec.id)-BrakeRun.PEAK
+		for duration in [0,18,36,55]:
+			var n:int=road.pressed_at+duration
+			road.advance_to(n)
+			view.paint(spec,n,-1,[],{},1,road)
+			var body:=ArtLayer.texture_for("van/truck_body")
 			for i in view.next:
 				var item:=view.sprites[i]
-				if item.texture in [ArtLayer.texture_for("pier/brake"),ArtLayer.texture_for("pier/stripe")]:
-					var bounds:=item.transform*item.get_rect()
-					if item.modulate.a<=0 or item.modulate.a>=1 or bounds.position.x<start-.01 or bounds.end.x>finish+.01:
-						push_error("Opaque or overhanging road paint "+id)
+				if item.texture in obsolete:
+					push_error("Road guide on "+spec.id)
+					failures+=1
+				if item.texture==body and duration==36 and item.rotation_degrees<4:
+					push_error("Missing brake dive "+spec.id)
+					failures+=1
+				if item.texture==ArtLayer.texture_for("van/wheel") and item.scale.y*item.texture.get_height()>40 and absf(item.position.y-589)>.01:
+					push_error("Suspension lifted a tyre "+spec.id)
+					failures+=1
+				if spec.id=="01" and item.texture==ArtLayer.texture_for("cargo/cake/tier_bottom"):
+					if absf(item.position.x-view.road_offset-road.rack_x(n))>.01:
+						push_error("Cake lost contact with the moving rack")
 						failures+=1
-					if item.texture==ArtLayer.texture_for("pier/brake"):paint=bounds
-					else:stripes+=1
-				if item.texture==ArtLayer.texture_for("pier/wheel_arrow"):arrows.append(item.transform*item.get_rect())
-			if not is_equal_approx(paint.position.x,start) or not is_equal_approx(paint.end.x,finish):
-				push_error("Road mark outside release interval "+id)
-				failures+=1
-			if stripes<1 or arrows.size()!=1 or arrows[0].size.x<32 or not is_equal_approx(arrows[0].get_center().x,(start+finish)*.5):
-				push_error("Missing or distorted braking arrow or hatching "+id)
-				failures+=1
 
 func check_music_shop(view:WorldView)->void:
 	var spec:LevelSpec=Book.LEVELS["35"]
@@ -351,18 +335,16 @@ func check_atlas(view:WorldView)->void:
 			push_error("Atlas bounds "+key)
 			failures+=1
 	var level:LevelSpec=Book.LEVELS["01"]
-	view.paint(level,0,-1,[],{},0,Coast.stripe(level,TourWindows.BANDS["01"][0][0]))
+	view.paint(level,0,-1,[],{},0)
 	var ramp:=Rect2()
 	var cake:=Rect2()
-	var road:=Rect2()
 	for i in view.next:
 		var sprite:=view.sprites[i]
 		var rect:=sprite.transform*sprite.get_rect()
 		if sprite.texture==ArtLayer.texture_for("van/ramp"):ramp=rect
 		if sprite.texture==ArtLayer.texture_for("cargo/cake/tier_bottom"):cake=rect
-		if sprite.texture==ArtLayer.texture_for("pier/brake"):road=rect
-	if ramp.position.x>cake.position.x or ramp.end.x<cake.end.x or absf(cake.end.y-level.ramp_y)>.01 or absf(ramp.position.y-cake.end.y)>4 or road.position.y<612:
-		push_error("Ramp contact or road decal")
+	if ramp.position.x>cake.position.x or ramp.end.x<cake.end.x or absf(cake.end.y-level.ramp_y)>.01 or absf(ramp.position.y-cake.end.y)>4:
+		push_error("Ramp contact")
 		failures+=1
 	for n in [98,120,150]:
 		var r:=ShotSim.simulate("01",n)
@@ -687,7 +669,7 @@ func test()->void:
 	check_atlas(view)
 	check_celebration(view)
 	check_fleet(view)
-	check_brake_marks(view)
+	check_braking(view)
 	check_landing_spots(view)
 	check_dishes(view)
 	check_music_shop(view)

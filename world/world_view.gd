@@ -5,11 +5,8 @@ const THEMES=["suburbs","downtown","hills","construction","chaos"]
 const PEOPLE=["bride","barista","chef","mover","waiter","guest","conductor","worker","passenger","bride"]
 const SERVING_X:=81.0
 const SAUCERS:={"07":ContactSolver.SAUCER_X,"49":214.0,"R02":202.0}
-const WINDOW_RIGHT:=272.0
-const WEDDING_LEFT:=-190.0
-const HOUSE_MARGIN:=76.8
-const BUS_MARGIN:=52.8
-const CAMERA_X:=20.0
+const WINDOW_RIGHT:=BrakeRun.WINDOW_RIGHT
+const CAMERA_X:=BrakeRun.CAMERA_X
 const CROSSING_TIME:=.38
 var road_offset:=0.0
 const WORKSHOPS:={"13":"worker","14":"mover","16":"mover","34":"worker","48":"mover"}
@@ -54,31 +51,25 @@ func flight_offset(seconds:float)->float:
 	var u:=clampf(seconds/CROSSING_TIME,0,1)
 	return road_offset*(1-u)*(1-u)*(1+u)
 
-func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,guide:=Vector2.ZERO,tail:=[],release_tick:=-1) -> void:
+func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,road:BrakeRun=null,tail:=[]) -> void:
 	begin()
 	s=spec
 	faces.clear()
 	elapsed=flight
-	var scene_tick:=tick
-	if release_tick>=0 and release_tick!=tick:
-		scene_tick=lerpf(tick,release_tick,smoothstep(0,Coast.BLEND_TIME,flight))
-	physical=scene_tick/60.0+maxf(0,flight)
+	physical=tick/60.0+maxf(0,flight)
 	gate=s.gate_x(physical)
 	# The lowest plate starts 174 units to the left of the launch gate.
-	window_left=WEDDING_LEFT if s.id=="05" else -62.0
+	window_left=BrakeRun.window_left(s)
 	window_width=WINDOW_RIGHT-window_left
 	window_center=gate+(window_left+WINDOW_RIGHT)*.5
-	var margin:=HOUSE_MARGIN if s.bus.is_empty() else BUS_MARGIN
+	var margin:=BrakeRun.margin(s)
 	facade_left=gate+window_left-margin
 	facade_right=gate+WINDOW_RIGHT+margin
 	plan_storeys()
 	state=data
 	facts=state.get("facts",{})
 	time=clock
-	# Frame the entire bus journey once, including a strip of sky at the
-	# rightmost stop. The road and launch point keep their fixed origin.
-	var travel:=0.0 if s.bus.is_empty() else absf(s.bus[0])+12.0
-	road_offset=maxf(0,s.x+WINDOW_RIGHT+margin+travel-1280-CAMERA_X)
+	road_offset=BrakeRun.road_offset(s)
 	position.x=-CAMERA_X-road_offset
 	group.origin.x=-position.x
 	backdrop()
@@ -94,16 +85,23 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			pic("ui/heart_plate",807,366,42,42)
 			pic("ui/arrow_right",807,366,35,35,90)
 	group.origin.y=0
-	if elapsed<0 and guide!=Vector2.ZERO:brake_mark(guide+Vector2.ONE*road_offset)
-	var center:=Ballistics.van(tick)+road_offset
-	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
-	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,false)
+	var drive_frame:=tick if elapsed<0 or road==null else road.frame
+	var center:=road_offset+(road.center(drive_frame) if road!=null else Ballistics.van(drive_frame))
+	var braking:=-1.0
+	if road!=null and road.pressed_at>=0:braking=road.hold(drive_frame)/60.0
+	var moving:=tick>0 and elapsed<0 and braking<0
+	var impact:=-1.0
+	if road!=null and road.crashed():
+		impact=(road.frame-road.hit_at)/60.0+(age if state.has("hash") else 0.0)
+		moving=false
+	van(center,time,braking,moving,false,elapsed,impact)
 	# Both the impact rays and the two flying shards belong behind the chick.
 	var hatched:=facts.has("hatch")
 	if hatched:finish_effects(age if state.has("hash") else 0.0)
 	if elapsed<0 or poses.is_empty():
 		var c:=s.cargo
-		cargo_pose([c.id,center+55,450-c.h*.5,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],clock)
+		var load_x:=road.rack_x(drive_frame)+road_offset if road!=null else center+BrakeRun.RACK_X
+		cargo_pose([c.id,load_x,s.ramp_y-c.h*.5,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],clock)
 	else:
 		for k in range(maxi(0,tail.size()-11),tail.size(),2):
 			var sample:Array=tail[k]
@@ -198,17 +196,6 @@ func contact_shadows(poses:Array)->void:
 		var y:float=p[2]+ry
 		if p[7]=="saucer" and not s.id in SAUCERS:dish(p[1],y,46)
 		pic("coast/shadow",p[1],y+1,rx*2.25,clampf(rx*.23,5,15),0,.68)
-
-func brake_mark(guide:Vector2)->void:
-	var start:=guide.x
-	var span:=guide.y-start
-	var middle:=(start+guide.y)*.5
-	var count:=maxi(1,roundi(span/18.0))
-	var pitch:=span/count
-	pic("pier/brake",middle,636,span,20,0,.24)
-	for i in count:
-		pic("pier/stripe",start+(i+.5)*pitch,636,pitch,20,0,.76)
-	pic("pier/wheel_arrow",middle,659,34,24,0,.94)
 
 const MARK_FIXTURES:={
 	"melody":["pad","awning"],"duet":["awning"],"bounce":["pad"],"bank":["awning"],

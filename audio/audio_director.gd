@@ -66,16 +66,28 @@ func drive()->void:
 	effect("start")
 	if unlocked and settings.volume>0:_start(1,"drive_loop",-25,.85)
 
-func engine(tick:int)->void:
+func engine(road:BrakeRun)->void:
 	if settings.volume>0 and unlocked and not muted:
 		if not voices[1].playing:_start(1,"drive_loop",-25,1)
-		voices[1].pitch_scale=.84+tick*.005
+		var speed:=road.speed(road.frame)
+		voices[1].pitch_scale=.59+speed*.0048
+		voices[1].volume_db=-33+minf(8,speed*.08)
 
 func brake()->void:
+	effect("tire_stop",.71,-16)
+	effect("hiss",.70,-23)
+
+func launch(power:float)->void:
 	voices[1].stop()
-	effect("tire_stop")
-	effect("release",1.3,-17)
-	effect("whoosh",1.0,-17)
+	effect("release",.85+.45*power,-20+5*power)
+	if power>.04:effect("whoosh",.78+.28*power,-25+10*power)
+
+func crash(speed:float)->void:
+	voices[1].stop()
+	var force:=clampf(speed/225.0,0,1)
+	effect("metal",.72,-12+5*force)
+	effect("wood",.64,-11+4*force)
+	effect("hiss",.58,-17)
 
 func contact(ev:Array)->void:
 	var sound:String={

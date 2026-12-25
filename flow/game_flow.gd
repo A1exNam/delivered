@@ -4,6 +4,8 @@ extends RefCounted
 signal attempt_started
 signal rescued
 signal brake_applied
+signal launched(power:float)
+signal crashed(speed:float)
 signal impact(event:Array)
 signal result_committed(shot:Dictionary)
 signal route_finished(route:int)
@@ -19,7 +21,11 @@ var phase:="BOOT"
 var session:=SessionState.new()
 var series:=Challenges.new()
 var level:LevelSpec
+const INTRO_TICKS:=60
+var intro:=0
 var tick:=0
+var road:BrakeRun
+var regrip:=false
 var sim:ShotSim
 var result:={}
 var previous:=[]
@@ -46,6 +52,9 @@ func prepare(id:String,immediate:=false)->void:
 	phase="READY"
 	stack.clear()
 	level=Book.LEVELS[id]
+	road=BrakeRun.new(level)
+	intro=0
+	regrip=false
 	sim=null
 	result={}
 	locked=false
@@ -64,38 +73,17 @@ func prepare(id:String,immediate:=false)->void:
 func on_tour()->bool:
 	return session.coast and mode=="campaign" and level.order<=50
 
-# The road mark is always visible in campaign play. The exact timing
-# cue and midair rescue are extra help for tutorials and retries.
 func assisted()->bool:
 	if mode=="series":return false
 	var tutorial:=TourGoals.task(level.id)=="learn" if on_tour() else level.id=="01"
 	return guide>0 or tutorial or session.misses.get(level.id,0)>=2
 
-# The advice, road marks and launch cue must refer to the same approach.
-# The trace starts at the payload, 19 px behind the front wheel.
-func tour_band()->Array:
-	var wheel_x:=Ballistics.wheel(Coast.ideal(level.id)) if previous.is_empty() else float(previous[0][0])+19.0
-	return closest_band(wheel_x)
-
-func road_mark()->Vector2:
-	var ranges:=guide_ranges()
-	if ranges.is_empty():return Vector2.ZERO
-	var band:Array=ranges[0]
-	if session.coast:return Coast.stripe(level,band)
-	return Vector2(Ballistics.wheel(band[0]),Ballistics.wheel(band[1]))
-
-func launch_tick()->int:
-	if not on_tour():return tick
-	var band:=tour_band()
-	return Coast.release_tick(tick,Coast.stripe(level,band),band,goal_bands())
-
-func launch_cue()->bool:
-	if not assisted():return false
-	var band:=tour_band()
-	if tick<band[0] or tick>band[1]:return false
-	var mark:=Coast.stripe(level,band)
-	var wheel:=Ballistics.wheel(tick)
-	return wheel>=mark.x and wheel<=mark.y
+# Advice only. These reference intervals never feed the launch calculation.
+func brake_cue()->bool:
+	if not assisted() or road.pressed_at>=0:return false
+	var target:=Coast.ideal(level.id) if on_tour() else int((goal_bands()[0][0]+goal_bands()[0][1])*.5)
+	var remaining:=target-BrakeRun.PEAK-tick
+	return remaining>=-3 and remaining<=11
 
 func special_order()->bool:
 	return (special_orders or on_tour()) and mode=="campaign" and level.id in ORDER_EVENTS
@@ -124,6 +112,7 @@ func goal_met()->bool:
 # A failed melody or split cake can still have successful individual steps.
 # The result sounds and the visible checks must use the same three flags.
 func receipt_checks()->Array:
+	if result.reason=="crash":return [false,false,false]
 	if on_tour() and not goal_met():
 		var partial:=TourGoals.progress(result)
 		if not partial.is_empty():return partial
@@ -144,44 +133,83 @@ func drive()->void:
 func can_rescue()->bool:
 	return phase=="FLIGHT" and impulse!=0 and sim.step_count<AirMail.FIRE
 
-func advance(pressed:bool)->void:
+func advance(pressed:bool,released:=false)->void:
 	match phase:
 		"READY":
-			if pressed:drive()
-		"DRIVE":
-			if pressed or tick>=level.max_brake_tick:
-				sim=ShotSim.new(level,launch_tick() if pressed else -1)
-				phase="FLIGHT"
-				if pressed:
-					trace=[[sim.core.x+Coast.launch_offset(tick,sim.n,0),sim.core.y]]
-					if on_tour() and assisted():impulse=AirMail.power(level.id,sim.n)
-					brake_applied.emit()
-				else:commit()
-			else:tick+=1
-		"FLIGHT","SETTLE":
-			if can_rescue() and pressed:armed=true
-			var slow:=can_rescue() and not armed and sim.step_count>=AirMail.START
-			for i in 1 if slow else 2:
-				if armed and sim.step_count==AirMail.FIRE:
-					kick=Vector2(sim.core.x,sim.core.y)
-					AirMail.launch(sim,impulse)
-					rescued.emit()
-				sim.step()
-				if sim.step_count%4==0:trace.append([sim.core.x+Coast.launch_offset(tick,sim.n,sim.t),sim.core.y])
-				while event_index<sim.events.size():
-					impact.emit(sim.events[event_index])
-					event_index+=1
-				if sim.settled:phase="SETTLE"
-				if not sim.result.is_empty():
-					commit()
-					break
+			intro+=1
+			if pressed or intro>=INTRO_TICKS:
+				drive()
+				if pressed:approach(true,released)
+		"DRIVE":approach(pressed,released)
+		"FLIGHT","SETTLE":fly(pressed)
 		"RESULT":
 			if pressed:primary()
+
+func approach(pressed:bool,released:bool)->void:
+	if regrip:
+		if not pressed:return
+		regrip=false
+	if pressed and road.pressed_at<0:
+		road.pressed_at=tick
+		brake_applied.emit()
+	if released and road.pressed_at>=0:
+		road.released_at=tick
+		sim=ShotSim.new(level,tick,false,road)
+		phase="FLIGHT"
+		trace=[[sim.core.x,sim.core.y]]
+		var power:=BrakeRun.power(road.hold(tick))
+		if on_tour() and assisted() and power>.98:impulse=AirMail.power(level.id,tick)
+		launched.emit(power)
+		return
+	tick+=1
+	if road.advance_to(tick):
+		crashed.emit(road.impact_speed)
+		sim=ShotSim.new(level,tick,false,road)
+		commit()
+
+func fly(pressed:bool)->void:
+	if can_rescue() and pressed:armed=true
+	var slow:=can_rescue() and not armed and sim.step_count>=AirMail.START
+	for i in 1 if slow else 2:
+		# The brake stays on after launch. A delivery cannot be decided
+		# until the van has stopped, even if the parcel settles first.
+		if road.advance_to(road.frame+.5):
+			crashed.emit(road.impact_speed)
+			impulse=0
+		if sim.result.is_empty():
+			if armed and impulse!=0 and sim.step_count==AirMail.FIRE:
+				kick=Vector2(sim.core.x,sim.core.y)
+				AirMail.launch(sim,impulse)
+				rescued.emit()
+			sim.step()
+			if sim.step_count%4==0:trace.append([sim.core.x,sim.core.y])
+			while event_index<sim.events.size():
+				impact.emit(sim.events[event_index])
+				event_index+=1
+			if sim.settled:phase="SETTLE"
+		if not sim.result.is_empty() and road.stopped():
+			commit()
+			break
+
+# Keep the landing for the animation, but a crash takes precedence over
+# every contract, including photo rewards, letters and competitive scores.
+func crash_result()->Dictionary:
+	var miss:=sim.result.duplicate()
+	miss.reason="crash"
+	miss.stars=0
+	miss.count=0
+	miss.score=[0,0,-9999,-360]
+	miss.room=-1
+	miss.reply=""
+	miss.photos=[]
+	return miss
 
 func commit()->void:
 	if locked:return
 	locked=true
-	result=grade_order(sim.result)
+	result=crash_result() if road.crashed() else grade_order(sim.result)
+	result.brake_tick=road.pressed_at
+	result.release_tick=road.released_at
 	result.mode=mode
 	result.number=attempt_id
 	result.decor=session.solved.duplicate() if mode!="series" else {}
@@ -237,9 +265,10 @@ func back()->void:
 	selection=prev[3]
 
 func pause()->void:
+	if phase=="DRIVE" and road.pressed_at>=0:regrip=true
 	if phase in ["DRIVE","FLIGHT","SETTLE","READY","RESULT"]:push("PAUSED")
 
-const SAVED_FIELDS:=["impulse","armed","kick","phase","level","result","sim","page","tab","mode","tick","previous","trace","guide"]
+const SAVED_FIELDS:=["road","intro","regrip","impulse","armed","kick","phase","level","result","sim","page","tab","mode","tick","previous","trace","guide"]
 
 func bookmark()->Dictionary:
 	var saved:={"stack":stack.duplicate()}
@@ -306,12 +335,6 @@ func closest_band(x:float,perfect:=false)->Array:
 
 func can_request_hint()->bool:
 	return mode=="campaign" and not stack.is_empty() and stack.back()[0] in ["READY","DRIVE"] and not assisted()
-
-func guide_ranges()->Array:
-	if mode=="series" or phase not in ["READY","DRIVE"]:return []
-	if on_tour():return [tour_band()]
-	if previous.is_empty():return [goal_bands()[0]]
-	return [closest_band(previous[0][0]+19.0)]
 
 static func poses_at(model:ShotSim, moment:float)->Array:
 	var list:=model.frames

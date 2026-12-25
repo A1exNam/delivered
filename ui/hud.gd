@@ -18,7 +18,6 @@ const BUTTON_TIME:=.30
 const RESULT_TIME:=FIRST_POINT_AT+4*POINT_TIME+FINAL_SPRING+BUTTON_TIME
 var clock:=0.0
 var result_age:=0.0
-var release:=false
 var duo:=false
 var selected_key:="01"
 var pages:=1
@@ -75,15 +74,6 @@ func competition()->void:
 		"SCORE":scoreboard()
 
 func street()->void:
-	if flow.level.id=="01" and flow.phase in ["READY","DRIVE"]:
-		var mark:=flow.road_mark()
-		if mark!=Vector2.ZERO:
-			var right:=mark.y-WorldView.CAMERA_X
-			var caption:=text_at("Front wheel here",right+124,647,222,28,true,false,false,ROAD_FONT)
-			caption.pivot_offset=caption.size*.5
-			caption.rotation_degrees=-3.5
-			caption.modulate=Color("ffdf75")
-			pic("pier/swoop",right-20,663,84,25)
 	btn("pause",1215,57,66,66,false,"","pause")
 	match flow.phase:
 		"READY":ready_street()
@@ -116,13 +106,13 @@ func ready_tour()->void:
 		if s.id=="27":goal="Bounce into the upper pool"
 		if s.id=="42":goal="Catch the moving bus"
 		street_line(goal,34,197,528,31)
-	var touch:=router.touch
-	var w:=272.0 if touch else 367.0
-	var x:=32.0+w*.5
-	var y:=281.0 if fresh else 263.0
-	paper(x,y,w,72,"button_primary")
-	pic("ui/resume",67,y,27,27,0,1,12)
-	text_at("Hold to drive" if touch else "Hold mouse or Space",x+18,y-1,w-76,29,true,true)
+	brake_instructions(285.0 if fresh else 265.0)
+
+func brake_instructions(y:float)->void:
+	var prompt:="Hold to brake" if router.touch else "Hold Space or mouse to brake"
+	paper(266,y,466,74,"button_primary")
+	text_at(prompt,266,y-1,432,30,true,true)
+	street_line("Release to launch",36,y+63,432,29,true)
 
 func ready_street()->void:
 	if flow.on_tour():
@@ -130,62 +120,65 @@ func ready_street()->void:
 		return
 	var s:=flow.level
 	var series:=flow.mode=="series"
-	var prompt:=English.TAP_TO_DRIVE if router.touch else English.CLICK_OR_SPACE_TO_DRIVE
-	paper(230,265,402,76,"button_primary")
-	text_at(prompt,230,265,366,29,true,true)
+	brake_instructions(250)
 	btn("routes" if not series else "stop",115,65,177,78,false,English.COPY.routes if not series else English.COPY.stop,"routes" if not series else "")
 	btn("order",357,65,273,78,false,"#%s   %s"%[flow.session.number(s.id),s.title],"",24)
 	if s.id=="01" and flow.attempt_id==0 and not series:
 		street_line(English.TITLE,28,141,195,30,true)
 	street_line(English.ORDER_PROMPT[s.id] if flow.special_order() else English.delivery_goal(s),30,192,616,29,true)
 	if series:
-		paper(547,397,478,170)
-		text_at(English.PLAYER_TRIES%(flow.series.player+1) if flow.series.duel else English.ATTEMPTS,547,345,430,23)
-		text_at(s.cargo.title,547,394,441,34,false,true)
-		text_at(English.TASKS[s.cargo.id],547,447,445,23)
+		paper(547,421,478,170)
+		text_at(English.PLAYER_TRIES%(flow.series.player+1) if flow.series.duel else English.ATTEMPTS,547,369,430,23)
+		text_at(s.cargo.title,547,418,441,34,false,true)
+		text_at(English.TASKS[s.cargo.id],547,471,445,23)
 	elif s.letter!="":
-		paper(455,359,364,82)
-		text_at(s.letter,455,359,338,24)
+		paper(455,379,364,82)
+		text_at(s.letter,455,379,338,24)
 
 func drive_prompt()->void:
-	var series:=flow.mode=="series"
 	var s:=flow.level
-	if flow.on_tour():
-		var msg:="Release" if release else ("Tap" if router.touch else ("Press Space" if router.key_mode else "Click"))
-		var command:=msg+" to launch"
-		var aim:=flow.launch_cue()
-		if aim:command=msg+" now!"
-		var goal:=English.tour_prompt(s)
-		if s.id=="01":goal="Brake on the road mark"
-		if s.id=="27":goal="Bounce the duck into the top pool"
-		if s.id=="42":goal="Get the pizza onto the bus"
-		paper(218,61,380,82,"button_primary")
-		text_at(command,218,60,350,41 if aim else 36,true,true)
-		street_line(English.floor_name(s)+"  •  "+goal,33,134,616,31,true)
-		return
-	if not series:
-		var goal:String=English.ORDER_PROMPT[s.id] if flow.special_order() else English.drive_goal(s)
-		street_line(English.floor_name(s)+"  •  "+goal,33,48,759,28,true)
-		var a:Array=flow.guide_ranges()[0]
-		var prompt:=English.TAP_TO_BRAKE if router.touch else English.CLICK_OR_SPACE_TO_BRAKE
-		if flow.assisted() and flow.tick>=a[0] and flow.tick<=a[1]:prompt=English.BRAKE
-		if flow.tick<=a[1]:
-			var fs:=32
-			if prompt==English.BRAKE:fs+=roundi(5*sin(PI*(flow.tick-a[0])/maxf(1,a[1]-a[0])))
-			paper(263,120,419,77,"button_primary")
-			text_at(prompt,263,120,388,fs,true,true)
+	var goal:=English.tour_prompt(s) if flow.on_tour() else English.drive_goal(s)
+	if flow.special_order():goal=English.ORDER_PROMPT[s.id]
+	if s.id=="01":goal="Deliver the cake"
+	if s.id=="27":goal="Bounce into the upper pool"
+	if s.id=="42":goal="Catch the moving bus"
+	var road:=flow.road
+	if road.pressed_at<0:
+		var message:="Hold to brake" if router.touch else "Hold Space or mouse to brake"
+		if flow.brake_cue():message="Brake now!"
+		paper(268,67,476,82,"button_primary")
+		text_at(message,268,67,445,38,true,true)
+		street_line("Release to launch",34,137,436,30,true)
 	else:
-		for i in 3:pic("ui/dot",49+37*i,51,21,21,0,1.0 if i<=flow.series.shots[flow.series.player].size() else .21)
+		var duration:=road.hold(flow.tick)
+		var power:=BrakeRun.power(duration)
+		var peak:=power>.97
+		var cue:="Release to launch"
+		if flow.regrip:cue="Hold to resume"
+		elif duration>=BrakeRun.STOP:cue="Stopped"
+		elif peak:cue="Release!"
+		elif duration>BrakeRun.PEAK:cue="Losing power"
+		var panel:=paper(257,90,456,132)
+		panel.modulate=Color("113458")
+		text_at(cue,257,64,412,42 if peak else 36,true,true,false,ROAD_FONT)
+		var tone:=Color("45edbd") if peak else Color("ffc44c" if duration<=BrakeRun.PEAK else "ff795f")
+		pic("world/lane_mark",257,118,392,15).modulate=Color("426481")
+		if power>0:pic("world/lane_mark",61+196*power,118,392*power,15).modulate=tone
+		pic("ui/heart_plate",61+392*power,118,26,26)
+		pic("ui/heart_plate",61+392*power,118,15,15).modulate=tone
+	street_line(English.floor_name(s)+"  •  "+goal,33,188,605,30,true)
+	if flow.mode=="series":
+		for i in 3:pic("ui/dot",49+37*i,234,21,21,0,1.0 if i<=flow.series.shots[flow.series.player].size() else .21)
 
 func brake_advice()->String:
-	var n:int=flow.result.n
-	if n<0:return "Tap or release to launch" if flow.on_tour() else English.BRAKE_AGAIN
-	var band:=flow.closest_band(Ballistics.wheel(n))
-	if flow.on_tour():
-		if n<band[0]:return "Launch a little later" if band[0]-n<=7 else "Launch later"
-		return "Launch a little earlier" if n-band[1]<=7 else "Launch earlier"
-	if n<band[0]:return English.SLIGHTLY_LATER if band[0]-n<=7 else English.LATER
-	return English.SLIGHTLY_EARLIER if n-band[1]<=7 else English.EARLIER
+	var shot:=flow.result
+	if shot.reason=="crash":return "Brake sooner to avoid the crash."
+	var duration:int=shot.release_tick-shot.brake_tick
+	if duration<BrakeRun.PEAK and BrakeRun.power(duration)<.97:return "Hold the brake a little longer."
+	if duration>BrakeRun.PEAK and BrakeRun.power(duration)<.97:return "Release before power fades."
+	var band:=flow.closest_band(Ballistics.wheel(shot.n))
+	if shot.n<band[0]:return English.SLIGHTLY_LATER if band[0]-shot.n<=7 else English.LATER
+	return English.SLIGHTLY_EARLIER if shot.n-band[1]<=7 else English.EARLIER
 
 func result_strip()->void:
 	if result_age<VERDICT_AT:return
@@ -210,6 +203,7 @@ func result_title(r:Dictionary,won:bool)->void:
 	var verdict:=English.DELIVERED if won else English.MISSED
 	if flow.on_tour() or flow.special_order():verdict=English.TOUR_MISSES.get(r.reason,verdict)
 	if r.reason=="no_bounce":verdict=English.NO_BOUNCE
+	if r.reason=="crash":verdict="Crashed!"
 	if r.stars==3:verdict="Perfect!"
 	var title:=cursor()
 	text_at(verdict,172,72,234,45,false,true,true).add_theme_color_override("font_color",Color("007e79") if won else Color("ce3245"))
@@ -225,6 +219,7 @@ func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
 		note=r.new_skin+(" and a new driver unlocked!" if r.reward else " unlocked in Garage!")
 	elif r.get("reward",false):note="New driver in Garage!"
 	elif flow.armed and won:note="Saved in midair!"
+	elif r.reason=="crash":note=brake_advice()
 	elif r.reason=="no_bounce":note=English.HIT_AWNING
 	elif not won and not series:note=brake_advice()
 	elif flow.on_tour() and TourGoals.task(r.id) in English.TOUR_WINS:note=English.TOUR_WINS[TourGoals.task(r.id)]
@@ -246,7 +241,7 @@ func result_rows(r:Dictionary,won:bool)->void:
 	var panel:=cursor()
 	paper(313,256,536,203,"panel")
 	var steps:=flow.receipt_checks()
-	var partial:bool=flow.on_tour() and not won and r.id in English.TOUR_PROGRESS
+	var partial:bool=flow.on_tour() and not won and r.reason!="crash" and r.id in English.TOUR_PROGRESS
 	var caption:String=English.TOUR_PROGRESS[r.id] if partial else English.STAMP_COUNT
 	var heading_text:=caption%steps.slice(0,rows).count(true)
 	text_at(heading_text,313,181,492,23,false,true,true)

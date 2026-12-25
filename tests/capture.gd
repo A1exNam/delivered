@@ -25,9 +25,9 @@ func _input(e:InputEvent)->void:
 		next_case()
 
 func command(n:int,frames:=-1)->void:
-	g.advance(true)
-	for i in n:g.advance(false)
-	g.advance(true)
+	g.drive()
+	for i in n:g.advance(i==maxi(0,n-BrakeRun.PEAK))
+	g.advance(false,true)
 	for j in 362:
 		if g.phase=="RESULT" or j==frames:break
 		g.advance(false)
