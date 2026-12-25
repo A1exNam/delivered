@@ -22,6 +22,11 @@
 
 7. Never claim that unfinished functionality is complete or tested.
 
+## Delivery
+
+- Run the checks relevant to the changes before pushing to `main`. Confirm the commit is on GitHub and reply briefly with what changed and which checks passed.
+- Only send or link screenshots, before-and-after comparisons, HTML builds, videos (with or without sound) or Web ZIP archives when the user explicitly requests them. Generate these files only when requested or needed for verification.
+
 ## GDScript warnings
 
 - Keep ternary branches type-compatible. Use float literals such as `0.0` and `1.0` for float results. Remove unused locals and keep local and parameter names distinct from class fields and built-in functions.
