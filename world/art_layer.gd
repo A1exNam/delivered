@@ -208,16 +208,21 @@ func chassis(model:int,clock:float,braking:float,moving:bool,still:bool)->void:
 		var lamp:Vector2=LAMPS[model]
 		pic("van/brake_light",lamp.x,lamp.y,10,13)
 
-func wheels(model:int,center:Vector2,dip:float,angle:float)->void:
+func wheels(model:int,center:Vector2,angle:float,crush:=0.0)->void:
 	var wheel:="van/wheel" if model==0 else "fleet/wheel%d"%model
 	var size:=46 if model==0 else 48
-	for i in [-1,1]:
-		pic(wheel,center.x+74*i,center.y-(8*dip if i==-1 else 0.0),size,size,angle)
+	pic(wheel,center.x-74,center.y,size,size,angle)
+	# The front rim folds in and the tyre flattens against the pavement.
+	var saved:=group
+	var hub:=center+Vector2(74-13*crush,6*crush)
+	group=group*Transform2D(0,Vector2(1+.12*crush,1-.26*crush),0,hub)
+	pic(wheel,0,0,size,size,angle)
+	group=saved
 
 func thumbnail(model:int,x:float,y:float,zoom:float)->void:
 	group=Transform2D(0,Vector2.ONE*zoom,0,Vector2(x,y+43*zoom))
 	chassis(model,1.3,-1,false,true)
-	wheels(model,Vector2.ZERO,0,0)
+	wheels(model,Vector2.ZERO,0)
 	group=Transform2D.IDENTITY
 
 func van(center:float, clock:float, braking:float, moving:bool, small_motion:bool, flight:=-1.0, impact:=-1.0) -> void:
@@ -235,18 +240,32 @@ func van(center:float, clock:float, braking:float, moving:bool, small_motion:boo
 				for j in 3:
 					var f:=fposmod(braking*2.7+j*.333+side*.17,1)
 					pic("fx/puff",x-14-42*f,607-18*f,15+25*f,9+16*f,0,.5*dip*(1-f))
+	var crush:=smoothstep(0,.085,impact)
 	if impact>=0:
-		tilt=deg_to_rad(4+7*exp(-impact*7)*cos(impact*27))
-		roll=5
+		dip=0
+		tilt=deg_to_rad(crush*(5+8*exp(-impact*6)*sin(impact*27)))
+		roll=crush*5
 	# Both tyres stay planted while the body dives on its front springs.
-	group=Transform2D(tilt,Vector2(center,589+roll+dip*3))
+	group=Transform2D(tilt,Vector2(1-.09*crush,1),0,Vector2(center-6*crush,589+roll+dip*3))
 	chassis(van_skin,clock,0.0 if impact>=0 else braking,moving,small_motion)
+	if crush>0:
+		pic("fleet/crumple",103,-28,61,60,-10*crush,crush)
 	group=Transform2D.IDENTITY
-	wheels(van_skin,Vector2(center,589),0,rad_to_deg((center-150)/23))
+	wheels(van_skin,Vector2(center,589),rad_to_deg((center-150)/23),crush)
+	if impact>=0:
+		group=damaged_rack(center,impact)
+		pic("van/ramp",0,19,183,43)
+		group=Transform2D.IDENTITY
+		return
 	var recoil:=0.0
-	if flight>=0 and flight<.25 and impact<0:
+	if flight>=0 and flight<.25:
 		recoil=sin(flight*PI/.25)*14.0
 	var bed_top:=447.0-recoil
 	var mount:=491.0+roll+dip*3+sin(tilt)*24
 	pic("van/ramp",center+24+8*dip,(bed_top+mount)*.5,183,mount-bed_top)
 	if flight<0:pic("coast/shadow",center+53,450,118,11,0,.59)
+
+# Use the same hinge for the broken lift and any cargo still on it.
+func damaged_rack(center:float,t:float)->Transform2D:
+	var bend:=smoothstep(0,.12,t)*(1+.7*exp(-5*t)*sin(24*t))
+	return Transform2D(deg_to_rad(9*bend),Vector2(center+24-7*bend,450+9*bend))

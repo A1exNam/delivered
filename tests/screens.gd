@@ -216,6 +216,8 @@ func check_result_motion(g:GameFlow)->void:
 func test()->void:
 	app=load("res://main/Main.tscn").instantiate()
 	root.add_child(app)
+	# The layout sweep renders hundreds of runs without real-time audio frames.
+	app.set_volume(0,false)
 	var g:GameFlow=app.game
 	for pair in [["01","2nd Floor"],["05","3rd Floor"],["03","1st Floor"],["42","2nd Floor"],["R01","1st Floor"]]:
 		if English.floor_name(Book.LEVELS[pair[0]])!=pair[1]:

@@ -62,6 +62,9 @@ func _play_effect(key:String,pitch:float,volume:float)->void:
 	next=2+(next-1)%8
 
 func drive()->void:
+	# Desktop runs can reach the wall before the first input. Web audio
+	# still waits for the browser's first user gesture.
+	if not OS.has_feature("web"):enable()
 	stop_effects()
 	effect("start")
 	if unlocked and settings.volume>0:_start(1,"drive_loop",-25,.85)

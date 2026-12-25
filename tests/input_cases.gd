@@ -182,6 +182,12 @@ func test()->void:
 	g=app.game
 	router=app.input
 	expect(g.on_tour(),"F5 starts the coast tour")
+	frame(GameFlow.INTRO_TICKS+260)
+	expect(g.result.reason=="crash" and app.audio.since.has_all(["metal","wood","hiss"]),"Idle collision has impact audio")
+	expect(not app.world.celebrating and not app.audio.since.has("receipt_confetti"),"No celebration for a crash")
+	g.session=SessionState.new()
+	g.session.coast=true
+	app.audio.settings=g.session.settings
 	for id in Coast.STOPS:
 		g.prepare(id,true)
 		for n in 170:

@@ -166,10 +166,49 @@ function jet(){
     path("64 7Q41 4 22 5L35 11L13 13L38 17L26 21Q54 23 64 19Z",aqua)
     path("64 9Q45 9 32 13L64 17Z",white)
 }
-art("pier/fleet",320,420,()=>{
+// Shared impact parts. Leave a gap between the bent headlamp and bumper
+// so the colour of the body underneath still shows through.
+function crumple(){
+    path("1 11L14 12L9 1L26 10L32 4L42 18L47 15L46 31L54 43L48 54L28 50L23 38L11 33L17 23L6 24L12 17Z",ink)
+    path("14 6L23 12L19 15L35 25L14 18L20 13Z","afd2dc")
+    path("28 11L35 8L43 22L39 26Z","7096af")
+    line("30 35L42 33L36 42L53 50","84b4c6",4)
+    at(46,27,1,()=>{
+        rect(-10,-11,19,22,ink,6)
+        rect(-6,-9,14,17,orange,5)
+        rect(-4,-9,12,12,sun,5)
+        path("1 -8L-1 -3L4 -1L0 5L1 0L-4 -1Z",ink)
+    },-30)
+    path("19 39L38 44L43 37L61 49L56 61L46 53L40 58L24 53Z",ink)
+    path("19 38L38 44L43 37L61 49L58 56L45 47L40 52L22 46Z","89a5bb")
+    line("20 39L38 45L43 38L60 49",ice,3)
+    dot(53,49,2,ink)
+}
+function smoke(){
+    path("20 66C0 65 -4 38 14 31C8 13 30 1 43 12C59 0 78 19 70 34C90 44 77 69 60 65Q44 80 20 66","41546c")
+    path("13 56C1 52 1 35 14 31C8 13 30 1 43 12C59 0 78 19 70 34C84 40 77 61 63 58C70 49 59 42 54 46C52 60 36 67 26 56C30 48 18 48 13 56","647c90")
+    path("15 35C7 17 26 1 43 12C56 2 72 16 70 27C63 20 54 23 51 31C43 23 33 25 30 34C26 30 19 30 15 35","93a9b8")
+    line("21 22Q27 14 35 18","c5d4dd",4)
+}
+function flash(){
+    path("5 37L29 32L17 5L41 22L51 1L56 26L84 13L67 41L87 52L63 55L71 84L48 65L27 85L30 60L1 67L21 48Z",orange)
+    path("12 40L33 35L24 14L43 29L50 12L54 33L76 20L61 42L76 50L56 52L66 74L47 60L32 77L35 54L12 62L29 47Z",sun)
+    path("32 25L45 38L60 30L55 44L65 49L49 51L42 64L39 49L24 44L38 41Z",milk)
+}
+function nut(){
+    path("1 9L5 2L14 2L19 10L14 18L6 18Z",ink)
+    path("1 8L5 1L14 1L19 8L14 15L6 15Z","8aa7bb")
+    line("3 8L6 2H13","def9fc",2)
+    dot(10,8,4,ink)
+}
+art("pier/fleet",320,512,()=>{
     for(const [i,draw] of [surf,dino,rocket].entries()){
         cell(4,4+140*i,252,132,252,132,draw)
         cell(264,4+140*i,48,48,48,48,()=>hub(i))
     }
     cell(264,344,52,26,64,26,jet)
-},[1280,1680])
+    cell(4,424,64,64,64,64,crumple)
+    cell(76,424,80,76,80,76,smoke)
+    cell(164,420,88,88,88,88,flash)
+    cell(264,424,20,20,20,20,nut)
+},[1280,2048])

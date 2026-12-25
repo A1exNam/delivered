@@ -70,8 +70,18 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	facts=state.get("facts",{})
 	time=clock
 	road_offset=BrakeRun.road_offset(s)
-	position.x=-CAMERA_X-road_offset
-	group.origin.x=-position.x
+	var impact:=-1.0
+	var force:=0.0
+	var shake:=Vector2.ZERO
+	if road!=null and road.crashed():
+		impact=(road.frame-road.hit_at)/60.0+(age if state.has("hash") else 0.0)
+		force=clampf(road.impact_speed/225.0,.3,1)
+		if impact<.34:
+			var fade:=force*pow(1-impact/.34,2)
+			shake=Vector2(9*cos(impact*76),5*sin(impact*93))*fade
+	# Keep the distant scenery and the controls steady during the jolt.
+	position=Vector2(-CAMERA_X-road_offset,0)+shake
+	group.origin=-position
 	backdrop()
 	group=Transform2D.IDENTITY
 	building(facade_left,facade_right)
@@ -89,16 +99,25 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	var center:=road_offset+(road.center(drive_frame) if road!=null else Ballistics.van(drive_frame))
 	var braking:=-1.0
 	if road!=null and road.pressed_at>=0:braking=road.hold(drive_frame)/60.0
-	var moving:=tick>0 and elapsed<0 and braking<0
-	var impact:=-1.0
-	if road!=null and road.crashed():
-		impact=(road.frame-road.hit_at)/60.0+(age if state.has("hash") else 0.0)
-		moving=false
+	var moving:=tick>0 and elapsed<0 and braking<0 and impact<0
+	if impact>=0:
+		# A bus can still move towards the van while the parcel is in flight.
+		center=minf(center,facade_left-BrakeRun.NOSE)
+		center-=force*(9*smoothstep(0,.18,impact)+10*sin(15*impact)*exp(-5*impact))
 	van(center,time,braking,moving,false,elapsed,impact)
 	# Both the impact rays and the two flying shards belong behind the chick.
 	var hatched:=facts.has("hatch")
 	if hatched:finish_effects(age if state.has("hash") else 0.0)
-	if elapsed<0 or poses.is_empty():
+	if impact>=0 and road.released_at<0:
+		# Unreleased cargo jolts against the end stop, never a free throw.
+		var c:=s.cargo
+		group=damaged_rack(center,impact)
+		var slide:=31+21*sin(14*impact)*exp(-5*impact)
+		var hop:=16*force*sin(PI*clampf(impact/.32,0,1))
+		pic("coast/shadow",slide,0,102,11,0,.55)
+		cargo_pose([c.id,slide,-c.h*.5-hop,c.w,c.h,hop*.65,-1,"",c.units,0,0,0,0,false,false],clock)
+		group=Transform2D.IDENTITY
+	elif elapsed<0 or poses.is_empty():
 		var c:=s.cargo
 		var load_x:=road.rack_x(drive_frame)+road_offset if road!=null else center+BrakeRun.RACK_X
 		cargo_pose([c.id,load_x,s.ramp_y-c.h*.5,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],clock)
@@ -142,7 +161,34 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 				pic("fx/glint",p[1]-16,p[2]-18,17,17)
 		group=Transform2D.IDENTITY
 	if not hatched:finish_effects()
+	if impact>=0:wreck_effects(center,impact,force)
 	end()
+
+func wreck_effects(center:float,t:float,force:float)->void:
+	var nose:=center+98
+	if t<.24:
+		var scale_up:=.6+.4*force
+		var size:=(98+97*smoothstep(0,.16,t))*scale_up
+		pic("fleet/flash",nose+15,561,size,size,-9+76*t,1-smoothstep(.08,.24,t))
+	if t<.85:
+		for i in 3:
+			var x:=nose-(53+87*i)*t*force
+			var y:=561-(145+74*i)*t*force+625*t*t
+			if y>606:y=606-absf(sin((y-606)*.022))*9*maxf(0,1-t/.85)
+			var size:=12+2*i
+			pic("fleet/nut",x,y,size,size,t*(360+163*i),1-smoothstep(.57,.85,t))
+	# Hot puffs are small and dense. Overlapping curls spread, drift
+	# left and lose opacity as they cool, even on the finished receipt.
+	for j in 6:
+		var dt:=t-.24*j
+		if dt<0:continue
+		var u:=fposmod(dt,1.44)/1.44
+		var x:=nose+9-32*u*u+sin(j*3.1+u*6)*12*u
+		var y:=552-u*(111+26*force)
+		var size:=(21+52*u)*(1+.2*sin(j*4.4))
+		var opacity:=smoothstep(0,.09,u)*(1-smoothstep(.37,1,u))
+		pic("fleet/smoke",x,y,size,size*.95,32*j-52*u,opacity,.69+.62*u)
+
 
 # This is a side view. The facade, the lip of each opening and the wheels
 # are all behind the throw plane. A missed parcel slides along the street
@@ -778,7 +824,7 @@ func finish_effects(result_time:=0.0)->void:
 	# A quick landing can stop the simulation before the shell has faded.
 	for ev in state.get("events",[]):
 		var dt:float=elapsed+result_time-ev[0]
-		if dt<0 or dt>.38:continue
+		if dt<0 or dt>.38 or ev[1]=="crash":continue
 		var contact:float=lowest_contact if ev[1]=="tank" else ev[3]
 		group.origin.y=0.0 if ev[1]=="ground" else -flight_lift(ev[0],contact)
 		if ev[1].begins_with("note"):

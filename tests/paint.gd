@@ -263,6 +263,37 @@ func check_braking(view:WorldView)->void:
 						push_error("Cake lost contact with the moving rack")
 						failures+=1
 
+func check_wreck(view:WorldView)->void:
+	var broken:=ArtLayer.texture_for("fleet/crumple")
+	var smoke:=ArtLayer.texture_for("fleet/smoke")
+	var flash:=ArtLayer.texture_for("fleet/flash")
+	var flow:=GameFlow.new()
+	for id in ["01","42"]:
+		flow.prepare(id,true)
+		while flow.phase=="DRIVE" and flow.tick<300:flow.advance(false)
+		var origin:=Vector2(-WorldView.CAMERA_X-BrakeRun.road_offset(flow.level),0)
+		for model in SessionState.SKINS.size():
+			view.van_skin=model
+			for t in [.07,.29,.45,3.7]:
+				view.age=t
+				view.paint(flow.level,flow.tick,0,flow.result.parts,flow.result,t,flow.road)
+				var parts:=[]
+				for i in view.next:parts.append(view.sprites[i].texture)
+				if parts.count(broken)!=1 or parts.has(flash)!=(t<.24) or (t>.2 and not parts.has(smoke)):
+					push_error("Missing or mistimed wreck on "+id+" / "+str(model))
+					failures+=1
+				if view.position.is_equal_approx(origin)!=(t>=.34):
+					push_error("Impact shake duration "+id)
+					failures+=1
+		flow.retry()
+		view.paint(flow.level,0,-1,[],{},0,flow.road)
+		for item in view.sprites:
+			if item.visible and item.texture in [broken,smoke,flash]:
+				push_error("Impact persisted through retry "+id)
+				failures+=1
+	view.age=0
+	view.van_skin=0
+
 func check_music_shop(view:WorldView)->void:
 	var spec:LevelSpec=Book.LEVELS["35"]
 	var roof:Array=spec.fixtures[0]
@@ -670,6 +701,7 @@ func test()->void:
 	check_celebration(view)
 	check_fleet(view)
 	check_braking(view)
+	check_wreck(view)
 	check_landing_spots(view)
 	check_dishes(view)
 	check_music_shop(view)

@@ -118,6 +118,10 @@ static func make_atlas()->Dictionary:
 		result["fleet/body%d"%(i+1)]=region(FLEET,Rect2(16,16+i*560,1008,528))
 		result["fleet/wheel%d"%(i+1)]=region(FLEET,Rect2(1056,16+i*560,192,192))
 	result["fleet/flame"]=region(FLEET,Rect2(1056,1376,208,104))
+	result["fleet/crumple"]=region(FLEET,Rect2(16,1696,256,256))
+	result["fleet/smoke"]=region(FLEET,Rect2(304,1696,320,304))
+	result["fleet/flash"]=region(FLEET,Rect2(656,1680,352,352))
+	result["fleet/nut"]=region(FLEET,Rect2(1056,1696,80,80))
 	for i in 5:
 		for mood in 3:
 			var face:String=["driver","driver_surprise","driver_blink"][mood]

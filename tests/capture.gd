@@ -12,6 +12,7 @@ var ok:=true
 func _ready()->void:
 	app=load("res://main/Main.tscn").instantiate()
 	add_child(app)
+	app.set_volume(0,false)
 	g=app.game
 	app.set_process(false)
 	app.set_physics_process(false)
