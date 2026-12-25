@@ -7,11 +7,9 @@ const SERVING_X:=81.0
 const SAUCERS:={"07":ContactSolver.SAUCER_X,"49":214.0,"R02":202.0}
 const WINDOW_RIGHT:=272.0
 const WEDDING_LEFT:=-190.0
-const JAMB_MARGIN:=96.0
+const HOUSE_MARGIN:=76.8
+const BUS_MARGIN:=52.8
 const CAMERA_X:=20.0
-# Wider houses reach the right edge. The foreground road keeps its own
-# fixed origin so the parked van, wheel and brake stripe stay in place.
-const HOUSE_SHIFT:=JAMB_MARGIN-28.0-CAMERA_X
 const CROSSING_TIME:=.38
 var road_offset:=0.0
 const WORKSHOPS:={"13":"worker","14":"mover","16":"mover","34":"worker","48":"mover"}
@@ -23,6 +21,8 @@ const SINGLE_DECKERS:={
 }
 var window_left:float
 var window_width:float
+var facade_left:float
+var facade_right:float
 var resident_height:float
 var window_height:float
 var first_sill:float
@@ -68,16 +68,22 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	window_left=WEDDING_LEFT if s.id=="05" else -62.0
 	window_width=WINDOW_RIGHT-window_left
 	window_center=gate+(window_left+WINDOW_RIGHT)*.5
+	var margin:=HOUSE_MARGIN if s.bus.is_empty() else BUS_MARGIN
+	facade_left=gate+window_left-margin
+	facade_right=gate+WINDOW_RIGHT+margin
 	plan_storeys()
 	state=data
 	facts=state.get("facts",{})
 	time=clock
-	road_offset=HOUSE_SHIFT if s.bus.is_empty() else 0.0
+	# Frame the entire bus journey once, including a strip of sky at the
+	# rightmost stop. The road and launch point keep their fixed origin.
+	var travel:=0.0 if s.bus.is_empty() else absf(s.bus[0])+12.0
+	road_offset=maxf(0,s.x+WINDOW_RIGHT+margin+travel-1280-CAMERA_X)
 	position.x=-CAMERA_X-road_offset
 	group.origin.x=-position.x
 	backdrop()
 	group=Transform2D.IDENTITY
-	building()
+	building(facade_left,facade_right)
 	group.origin.y=-elevation
 	for index in s.rooms.size():room(index)
 	window_trim()
@@ -153,7 +159,7 @@ func window_trim()->void:
 			var h:=edges.x-top if s.shutter[3] else low-edges.y
 			pic("mech/gate",gate+6,top+h*.5 if s.shutter[3] else low-h*.5,19,maxf(h,1))
 	if not s.bus.is_empty():
-		for x in [gate+facade_left(s)+56,gate+WINDOW_RIGHT-39]:
+		for x in [facade_left+58,facade_right-58]:
 			pic("mech/bus_wheel",x,569+elevation,87,87,rad_to_deg(gate/43))
 
 # The two detached tiers collide with the street independently. Separate
@@ -250,13 +256,11 @@ func backdrop()->void:
 	pic("world/road",640,666,1280,108)
 	for j in 5:pic("world/lane_mark",63+289*j,689,117,6,0,.7)
 
-func building()->void:
+func building(left:float,right:float)->void:
 	var path:String="districts/"+THEMES[s.district]+"/"
 	var eaves:=first_sill-window_height-elevation-ROOF_CLEARANCE
 	var height:=minf(70,eaves-4)
 	var roof:=eaves-height*.29
-	var left:=gate+facade_left(s)
-	var right:=gate+WINDOW_RIGHT+(JAMB_MARGIN if s.bus.is_empty() else 28.0)
 	var middle:=(left+right)*.5
 	pic("coast/shadow",middle,597,right-left+82,31,0,.46)
 	if s.bus.is_empty():
@@ -393,11 +397,6 @@ func whole_cake(p:Array,clock:float)->void:
 	cargo_pose(p,clock)
 	group=save
 
-# The bus needs extra bodywork ahead of the first seat for its front axle.
-static func facade_left(spec:LevelSpec)->float:
-	if not spec.bus.is_empty():return -166.0
-	return (WEDDING_LEFT if spec.id=="05" else -62.0)-JAMB_MARGIN
-
 static func residents(spec:LevelSpec,k:int)->Array:
 	if k==0:
 		if spec.cargo.id=="CA":return ["bride","groom"]
@@ -422,7 +421,7 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 	if not s.bus.is_empty():
 		pic("room/interior",x,cy,window_width,h)
 		for j in 3:
-			pic("mech/bus_window",gate+8+96*j,cy-h*.055,76,h*.445,0,1,.85)
+			pic("mech/bus_window",x+96*(j-1),cy-h*.055,76,h*.445,0,1,.85)
 		if k>0 and decor.get("R09",false):souvenir("R09",gate+8,cy+h*.145,true)
 		return
 	if s.rooms[k][3]=="water":
@@ -696,7 +695,7 @@ func awning_support(x:float,y:float,w:float,angle:float)->void:
 	# projecting side of the awning lies well outside the facade.
 	if y<528:
 		var outer:=x-w*.5+9
-		var wall:=maxf(gate+facade_left(s)+16,x+4)
+		var wall:=maxf(facade_left+16,x+4)
 		var upper:=y+(outer-x)*slope+11
 		pic("pier/bracket",(outer+wall)*.5,upper+30+(wall-outer)*slope*.5,wall-outer,60,angle)
 		return

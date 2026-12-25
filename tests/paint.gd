@@ -11,6 +11,8 @@ func check_rooms(view:WorldView)->void:
 			push_error("Obsolete address label "+view.s.id)
 			failures+=1
 	var eaves:=0.0
+	var exterior:=ArtLayer.texture_for("districts/"+WorldView.THEMES[view.s.district]+"/facade" if view.s.bus.is_empty() else "mech/bus_body")
+	var body:=Rect2()
 	var openings:=[]
 	var rooms:=[]
 	var people:=[]
@@ -20,6 +22,7 @@ func check_rooms(view:WorldView)->void:
 	for i in view.next:
 		var sprite:=view.sprites[i]
 		var bounds:=sprite.transform*sprite.get_rect()
+		if sprite.texture==exterior:body=bounds
 		if sprite.texture in [ArtLayer.texture_for("pier/clay"),ArtLayer.texture_for("pier/glaze")]:
 			eaves=bounds.end.y
 		if sprite.texture==ArtLayer.texture_for("room/sill"):sills.append(bounds)
@@ -83,16 +86,15 @@ func check_rooms(view:WorldView)->void:
 			if other.position.y>pane.position.y and other.position.y-sills[k].end.y<19:
 				push_error("Missing wall between frames "+view.s.id)
 				failures+=1
-		var left:=view.gate+WorldView.facade_left(view.s)
-		var right:=view.gate+WorldView.WINDOW_RIGHT+WorldView.JAMB_MARGIN
-		if pane.size.x<320 or pane.position.y<=eaves or pane.position.x<left or pane.end.x>right:
+		if not body.encloses(pane) or pane.position.y<=eaves:
 			push_error("Window outside facade "+view.s.id)
 			failures+=1
 		var width:=462 if view.s.id=="05" else 334
 		if absf(pane.size.x-width)>.01:
 			push_error("Opening width changed on "+view.s.id)
 			failures+=1
-		if view.s.bus.is_empty() and (absf(pane.position.x-left-96)>.01 or absf(right-pane.end.x-96)>.01 or right+view.position.x>1280):
+		var margin:=76.8 if view.s.bus.is_empty() else 52.8
+		if absf(pane.position.x-body.position.x-margin)>.01 or absf(body.end.x-pane.end.x-margin)>.01 or body.end.x+view.position.x>1280.01:
 			push_error("Uneven window margins "+view.s.id)
 			failures+=1
 	if openings.size()==3 and absf(openings[1].position.y*2-openings[0].position.y-openings[2].position.y)>.01:
@@ -395,12 +397,21 @@ func check_passengers(view:WorldView,spec:LevelSpec)->void:
 		var count:=0
 		var sill_bottom:=0.0
 		var tyres:=0
+		var body:=Rect2()
+		var axle_sum:=0.0
 		for i in view.next:
 			var sprite:=view.sprites[i]
+			if sprite.texture==ArtLayer.texture_for("mech/bus_body"):
+				body=sprite.transform*sprite.get_rect()
 			if sprite.texture==ArtLayer.texture_for("room/sill"):
+				if absf(sprite.position.x-body.get_center().x)>.01 or body.end.x+view.position.x>1280.01:
+					push_error("Off-centre window or cropped bus "+spec.id+" frame "+str(tick))
+					failures+=1
+					return
 				sill_bottom=maxf(sill_bottom,(sprite.transform*sprite.get_rect()).end.y)
 			if sprite.texture==ArtLayer.texture_for("mech/bus_wheel"):
 				tyres+=1
+				axle_sum+=sprite.position.x
 				var radius:=sprite.texture.get_height()*sprite.scale.y*.5
 				if sprite.position.y-radius-sill_bottom<24 or absf(sprite.position.y+radius-612)>1:
 					push_error("Wheel touching cabin or off road "+spec.id+" frame "+str(tick))
@@ -414,8 +425,8 @@ func check_passengers(view:WorldView,spec:LevelSpec)->void:
 				push_error("Passenger or artwork moved on "+spec.id+" frame "+str(tick))
 				failures+=1
 				return
-		if count!=seats.size() or tyres!=2 or sill_bottom<=0:
-			push_error("Missing seat or artwork on "+spec.id+" frame "+str(tick))
+		if count!=seats.size() or tyres!=2 or sill_bottom<=0 or absf(axle_sum*.5-body.get_center().x)>.01:
+			push_error("Missing seat, artwork or misaligned axles on "+spec.id+" frame "+str(tick))
 			failures+=1
 			return
 
