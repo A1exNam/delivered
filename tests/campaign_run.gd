@@ -120,6 +120,41 @@ func check_locks()->void:
 	shoot(150)
 	require(f.session.recommended=="02" and not f.session.can_play("03"),"Replay preserves progression")
 
+# At full charge the reference bands still apply. Count only those with
+# sufficient braking distance, keyed by when the player starts braking.
+func check_tempo()->void:
+	var last:={}
+	var total:={}
+	var longest:=0
+	var most:=0
+	var widths:=[]
+	for id in Coast.STOPS:
+		var streaks:={}
+		var road:=BrakeRun.new(Book.LEVELS[id])
+		for band in TourWindows.BANDS[id][0]:
+			for n in range(maxi(BrakeRun.PEAK,band[0]),band[1]+1):
+				var press:=n-BrakeRun.PEAK
+				road.pressed_at=press
+				var stop:=press+BrakeRun.STOP
+				if road.center(stop)+BrakeRun.NOSE>=road.wall_x(stop):continue
+				streaks[press]=last.get(press,0)+1
+				total[press]=total.get(press,0)+1
+				longest=maxi(longest,streaks[press])
+				most=maxi(most,total[press])
+		require(streaks.has(Coast.ideal(id)-BrakeRun.PEAK),"Reachable approach "+id)
+		widths.append(streaks.size())
+		if widths.size() in [4,5,6,7]:
+			require(streaks.size()>=11 and streaks.size()<=26,"First contracts have readable timing "+id)
+			require(absi(Coast.ideal(id)-Coast.ideal(Coast.STOPS[widths.size()-2]))>=6,"Re-aim for the next stop "+id)
+		last=streaks
+	print("Coast fixed delay: consecutive=",longest," total=",most)
+	require(longest<=3 and most<=19,"One fixed delay bypasses too many orders")
+	var first:=widths.slice(3,10)
+	var last_ten:=widths.slice(40)
+	first.sort()
+	last_ten.sort()
+	require(first[3]>=20 and last_ten[5]<=16,"Narrower median release window at the end")
+
 func check_brake_inputs()->void:
 	var tour:=GameFlow.new()
 	tour.session.coast=true
@@ -214,6 +249,7 @@ func check_coast()->void:
 	require(SessionState.should_persist(false, PackedStringArray()),"Exports keep progress by default")
 	require(not SessionState.should_persist(false, PackedStringArray(["--fresh"])),"Isolated export")
 	require(not SessionState.should_persist(true, PackedStringArray(["--keep-progress","--fresh"])),"Fresh launch takes precedence")
+	check_tempo()
 	check_brake_inputs()
 	check_crashes()
 	check_tour_goals()

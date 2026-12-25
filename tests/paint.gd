@@ -238,7 +238,10 @@ func check_fleet(view:WorldView)->void:
 	view.van_skin=0
 
 func check_braking(view:WorldView)->void:
-	var obsolete:=["pier/brake","pier/stripe","pier/wheel_arrow","pier/swoop"].map(ArtLayer.texture_for)
+	for key in ["pier/brake","pier/stripe","pier/wheel_arrow","pier/swoop"]:
+		if key in PierArt.TEXTURES:
+			push_error("Obsolete road guide "+key)
+			failures+=1
 	for spec in Book.LEVELS.values():
 		var road:=BrakeRun.new(spec)
 		road.pressed_at=Coast.ideal(spec.id)-BrakeRun.PEAK
@@ -249,9 +252,6 @@ func check_braking(view:WorldView)->void:
 			var body:=ArtLayer.texture_for("van/truck_body")
 			for i in view.next:
 				var item:=view.sprites[i]
-				if item.texture in obsolete:
-					push_error("Road guide on "+spec.id)
-					failures+=1
 				if item.texture==body and duration==36 and item.rotation_degrees<4:
 					push_error("Missing brake dive "+spec.id)
 					failures+=1

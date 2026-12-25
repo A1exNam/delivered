@@ -74,22 +74,12 @@ function bowl(){
     line("14 25Q10 35 16 42M15 5H34",white,3)
     dot(26,26,2,white);dot(32,32,1.7,white)
 }
-function wheelArrow(){
-    path("3 15L15 3Q17 1 19 3L31 15Q33 18 29 18H23V21Q23 23 21 23H13Q11 23 11 21V18H5Q1 18 3 15Z",milk)
-}
-art("pier/facade",1120,640,()=>{
+art("pier/facade",1120,512,()=>{
     cell(10,10,1100,120,540,69,()=>roof(false))
     cell(10,150,1100,120,540,69,()=>roof(true))
     cell(10,290,1100,50,356,16,sill)
     cell(10,360,1100,142,300,54,hedge)
-    cell(10,522,432,96,144,32,()=>rect(0,0,144,32,gold,5))
-    cell(466,522,70,96,18,20,()=>path("0 0H10L18 20H8Z",sun))
-    cell(690,522,114,96,34,24,wheelArrow)
-    cell(830,522,252,75,84,25,()=>{
-        path("5 7C28 19 54 22 82 8Q56 28 5 12Z",sun)
-        line("11 19L4 8L18 5",sun,4)
-    })
-},[1120,640])
+},[1120,512])
 // Enamel floor fan. The fixed fork and guard surround the moving impeller.
 function fanStand(){
     rect(31,0,10,208,ink,4)

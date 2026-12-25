@@ -106,13 +106,16 @@ func ready_tour()->void:
 		if s.id=="27":goal="Bounce into the upper pool"
 		if s.id=="42":goal="Catch the moving bus"
 		street_line(goal,34,197,528,31)
-	brake_instructions(285.0 if fresh else 265.0)
+	brake_instructions(282.0 if fresh else 262.0)
 
-func brake_instructions(y:float)->void:
+func brake_instructions(y:float,cue:=false)->void:
+	# Leave the top of the cake and the tallest balloons clear at rest.
 	var prompt:="Hold to brake" if router.touch else "Hold Space or mouse to brake"
-	paper(266,y,466,74,"button_primary")
-	text_at(prompt,266,y-1,432,30,true,true)
-	street_line("Release to launch",36,y+63,432,29,true)
+	var driving:=flow.phase=="DRIVE"
+	var gap:=24 if driving else 17
+	paper(257,y,456,132 if driving else 84,"button_primary")
+	text_at("Brake now!" if cue else prompt,257,y-gap,426,41 if cue else 30,true,true)
+	text_at("Release to launch",257,y+gap,426,29 if driving else 25,true)
 
 func ready_street()->void:
 	if flow.on_tour():
@@ -120,7 +123,7 @@ func ready_street()->void:
 		return
 	var s:=flow.level
 	var series:=flow.mode=="series"
-	brake_instructions(250)
+	brake_instructions(257)
 	btn("routes" if not series else "stop",115,65,177,78,false,English.COPY.routes if not series else English.COPY.stop,"routes" if not series else "")
 	btn("order",357,65,273,78,false,"#%s   %s"%[flow.session.number(s.id),s.title],"",24)
 	if s.id=="01" and flow.attempt_id==0 and not series:
@@ -144,11 +147,7 @@ func drive_prompt()->void:
 	if s.id=="42":goal="Catch the moving bus"
 	var road:=flow.road
 	if road.pressed_at<0:
-		var message:="Hold to brake" if router.touch else "Hold Space or mouse to brake"
-		if flow.brake_cue():message="Brake now!"
-		paper(268,67,476,82,"button_primary")
-		text_at(message,268,67,445,38,true,true)
-		street_line("Release to launch",34,137,436,30,true)
+		brake_instructions(90,flow.brake_cue())
 	else:
 		var duration:=road.hold(flow.tick)
 		var power:=BrakeRun.power(duration)

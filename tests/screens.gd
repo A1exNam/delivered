@@ -19,6 +19,12 @@ func render()->void:
 			if room[0] in label.text.split(" ") or (room[0]+".") in label.text.split(" "):
 				push_error("Apartment number in "+label.text)
 				issue+=1
+	if g.phase=="READY":
+		var load_top:=g.level.ramp_y-g.level.cargo.h
+		for label in labels:
+			if label.text=="Release to launch" and label.get_rect().end.y>load_top-6:
+				issue+=1
+				push_error("Launch prompt overlaps cargo "+g.level.id)
 	if labels.any(func(label):return label.text=="Front wheel here"):
 		issue+=1
 		push_error("Obsolete launch hint "+g.level.id)
