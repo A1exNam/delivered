@@ -173,16 +173,30 @@ part("egg/whole",70,92,()=>{
 })
 part("egg/crack",50,80,()=>line("18 1L36 30L24 37L37 48L25 63L34 78 M26 37L10 31L0 38",plum,4))
 for(const side of ["left","right"])part("egg/shell_"+side,52,44,()=>path("0 4L13 14L19 0L30 11L46 0L52 21Q13 71 0 4",milk))
-part("egg/chick",70,92,()=>{
-    path("34 26Q8 14 24 5Q34 5 37 19Q49 -2 53 11Q55 23 34 26",orange)
-    oval(35,49,32,33,gold)
-    for(const x of [19,53]){
-        dot(x,43,4.5,ink)
-        dot(x+1,41,1.4,white)
-        oval(x,53,6,4,"fc8473")
+part("egg/chick",64,64,()=>{
+    // Wings, breast and a pair of swept feathers above the round head.
+    for(const flip of ["","translate(64 0) scale(-1 1)"])group(flip,()=>{
+        path("21 44C13 42 5 33 2 35Q-1 39 5 44Q0 45 8 50Q14 54 21 51Z","ef8b28")
+        path("21 44C13 41 5 32 2 35Q0 39 8 44Q3 45 12 48L19 49Z",sun)
+    })
+    oval(32,44,18,14,gold)
+    oval(32,50,12,8,sun)
+    path("30 14C14 2 26 -6 33 8C40 -5 49 6 36 14Z",orange)
+    oval(32,26,23,18,"f29224")
+    oval(32,25,23,17.5,"ffd339")
+    path("14 18Q22 6 38 10Q25 10 18 19Q14 23 14 18Z","ffed8e")
+    for(const x of [22,42]){
+        dot(x,24,4.1,ink)
+        dot(x-1,22.5,1.45,white)
+        oval(x<32?17:47,31,4.5,2.8,"ff8963")
     }
-    path("26 50L35 46L45 50L35 58",tomato)
-    path("0 63L14 69L26 58L39 69L54 59L68 68Q64 92 36 92Q5 92 0 63",milk)
+    path("25 30H39Q32 42 25 30",red)
+    path("24 30Q32 22 40 30L32 32Z",orange)
+    // A shallow, speckled shell leaves both wings and the belly visible.
+    path("10 48L18 53L24 48L32 54L41 48L47 53L54 49Q52 64 32 64Q14 64 10 48Z",milk)
+    path("43 50L47 53L54 49Q52 64 32 64Q21 64 16 59Q37 65 43 50Z","f9cf89")
+    dot(24,56,1.9,"f1ab60")
+    dot(33,59,1.3,"f1ab60")
 })
 part("duck/body",104,90,()=>{
     path("54 22 C65 -1 104 6 99 37 Q99 48 87 54 C112 70 85 90 55 90 Q5 90 1 36 Q20 54 54 43 Q47 33 54 22",gold)

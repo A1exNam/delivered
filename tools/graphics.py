@@ -20,7 +20,7 @@ parts = {
 'sofa':'body:304x152 cushion foot',
 'balloons':'weight bunch:100x160 string:40x156 knot popped',
 'pizza':'box:220x42 bundle:220x44 lid slice',
-'egg':'whole:140x184 crack shell_left shell_right chick',
+'egg':'whole:140x184 crack shell_left shell_right chick:128x128',
 'duck':'body:208x180 beak crown',
 'pool':'folded:192x124 stage_1:226x148 stage_2:260x170 stage_3:294x194 open:328x216 valve puncture'}
 for folder, names in parts.items(): group('cargo/'+folder,(96,96),names)

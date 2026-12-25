@@ -98,6 +98,9 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	var center:=Ballistics.van(tick)+road_offset
 	if elapsed>=0 and not facts.has("no_brake"):center+=26*(1-exp(-elapsed*13))
 	van(center,time,elapsed if not facts.has("no_brake") else -1.0,elapsed<0 and tick>0,false)
+	# Both the impact rays and the two flying shards belong behind the chick.
+	var hatched:=facts.has("hatch")
+	if hatched:finish_effects(age if state.has("hash") else 0.0)
 	if elapsed<0 or poses.is_empty():
 		var c:=s.cargo
 		cargo_pose([c.id,center+55,450-c.h*.5,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],clock)
@@ -140,7 +143,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			if p[7]=="saucer":
 				pic("fx/glint",p[1]-16,p[2]-18,17,17)
 		group=Transform2D.IDENTITY
-	finish_effects()
+	if not hatched:finish_effects()
 	end()
 
 # This is a side view. The facade, the lip of each opening and the wheels
@@ -778,15 +781,16 @@ func fixture(f:Array)->void:
 const STREAMERS:=["ff2858","ffde21","18f6d8","fffdf3","9462ff","85f642","ff812d"]
 const CONFETTI_DURATION:=1.85
 
-func finish_effects()->void:
+func finish_effects(result_time:=0.0)->void:
 	var dt_kick:=elapsed-AirMail.FIRE/120.0
 	if kick!=Vector2.ZERO and dt_kick>=0 and dt_kick<.4:
 		var size:=114+dt_kick*462
 		pic("coast/burst",kick.x,kick.y-flight_lift(AirMail.FIRE/120.0,kick.y),size,size,-dt_kick*75,1-dt_kick*2.5)
 	if celebrating and age<CONFETTI_DURATION:
 		celebrate()
+	# A quick landing can stop the simulation before the shell has faded.
 	for ev in state.get("events",[]):
-		var dt:float=elapsed-ev[0]
+		var dt:float=elapsed+result_time-ev[0]
 		if dt<0 or dt>.38:continue
 		var contact:float=lowest_contact if ev[1]=="tank" else ev[3]
 		group.origin.y=0.0 if ev[1]=="ground" else -flight_lift(ev[0],contact)
@@ -794,7 +798,7 @@ func finish_effects()->void:
 			pic("fx/note",ev[2],ev[3]-55-86*dt,40,40,9,1-dt*2)
 		if ev[1]=="hatch":
 			for j in [-1,1]:
-				pic("cargo/egg/shell_"+("left" if j<0 else "right"),ev[2]+j*(19+130*dt),ev[3]-149*dt+400*dt*dt,35,34,j*268*dt,1-dt*2.35)
+				pic("cargo/egg/shell_"+("left" if j<0 else "right"),ev[2]+j*(26+165*dt),ev[3]-8-192*dt+525*dt*dt,25,21,j*310*dt,1-dt*2.6)
 		if ev[1]=="swing" or ev[1]=="door":
 			pic("cargo/fridge/magnet",ev[2]-120*dt,ev[3]+429*dt*dt,25,25,490*dt)
 		if ev[1]=="loose_cup":pic("cargo/coffee/lid",ev[2]+83*dt,ev[3]-161*dt+435*dt*dt,21,6,290*dt)

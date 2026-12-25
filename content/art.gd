@@ -60,7 +60,7 @@ const ITEMS := {
 	"cargo/egg/crack": [preload("res://art/cargo/egg/crack.png"), Vector2(96, 96), Vector2(48, 48), Vector2(0.5, 0.5), "fit", "cargo", "center", "8 1 5 0"],
 	"cargo/egg/shell_left": [preload("res://art/cargo/egg/shell_left.png"), Vector2(96, 96), Vector2(48, 48), Vector2(0.5, 0.5), "fit", "cargo", "center", "0 2 0 1"],
 	"cargo/egg/shell_right": [preload("res://art/cargo/egg/shell_right.png"), Vector2(96, 96), Vector2(48, 48), Vector2(0.5, 0.5), "fit", "cargo", "center", "0 2 0 1"],
-	"cargo/egg/chick": [preload("res://art/cargo/egg/chick.png"), Vector2(96, 96), Vector2(48, 48), Vector2(0.5, 0.5), "fit", "cargo", "center", "1 5 0 7"],
+	"cargo/egg/chick": [preload("res://art/cargo/egg/chick.png"), Vector2(128, 128), Vector2(64, 64), Vector2(0.5, 0.5), "fit", "cargo", "center", "2 1 2 0"],
 	"cargo/duck/body": [preload("res://art/cargo/duck/body.png"), Vector2(208, 180), Vector2(104, 90), Vector2(0.5, 0.5), "fit", "cargo", "center", "0 0 9 0"],
 	"cargo/duck/beak": [preload("res://art/cargo/duck/beak.png"), Vector2(96, 96), Vector2(48, 48), Vector2(0.5, 0.5), "fit", "cargo", "center", "0 0 0 2"],
 	"cargo/duck/crown": [preload("res://art/cargo/duck/crown.png"), Vector2(96, 96), Vector2(48, 48), Vector2(0.5, 0.5), "fit", "cargo", "center", "0 0 0 0"],

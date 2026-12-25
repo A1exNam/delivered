@@ -505,6 +505,39 @@ func check_dishes(view:WorldView)->void:
 			failures+=1
 	view.highlight_order=false
 
+func check_hatching(view:WorldView)->void:
+	var fragments:=["cargo/egg/shell_left","cargo/egg/shell_right"].map(ArtLayer.texture_for)
+	var chick:=ArtLayer.texture_for("cargo/egg/chick")
+	var rays:=ArtLayer.texture_for("fx/impact_ray")
+	# Include the edge bounce into the basket and a short fall that ends
+	# while the two shards are still in flight.
+	for sample in [["23",100],["24",121],["24",80],["25",99],["43",117]]:
+		var spec:LevelSpec=Book.LEVELS[sample[0]]
+		var sim:=ShotSim.new(spec,sample[1])
+		while sim.result.is_empty() and not sim.facts.has("hatch"):sim.step()
+		for settled in [false,true]:
+			var data:=sim.run() if settled else {"facts":sim.facts,"events":sim.events}
+			view.age=1.0 if settled else 0.0
+			view.paint(spec,sim.n,sim.t,sim.snapshot()[1],data,sim.t)
+			var pieces:=0
+			var front:=0
+			var bird:=0
+			var bounds:=Rect2()
+			for i in view.next:
+				var item:=view.sprites[i]
+				if item.texture in fragments:pieces+=1
+				if item.texture in fragments or item.texture==rays:front=maxi(front,item.z_index)
+				if item.texture==chick:
+					bird=item.z_index
+					bounds=item.transform*item.get_rect()
+			if bird<=front or pieces!=(0 if settled else 2) or bounds.size.y<60:
+				push_error("Missing or obscured chick "+str(sample))
+				failures+=1
+			if settled and absf(bounds.end.y-sim.core.y-sim.core.ry())>.01:
+				push_error("Chick off its support "+str(sample))
+				failures+=1
+	view.age=0
+
 func check_landings(view:WorldView)->void:
 	# Measure the visible load, including its extra decorative height.
 	for sample in [["01",150],["01",100],["05",93],["42",136],["42",86],["50",174],["50",94]]:
@@ -666,6 +699,7 @@ func test()->void:
 	check_coffee(view)
 	check_crossings(view)
 	check_landings(view)
+	check_hatching(view)
 	var count:=0
 	for k in Book.LEVELS:
 		var s:LevelSpec=Book.LEVELS[k]

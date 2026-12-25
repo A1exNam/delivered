@@ -158,8 +158,13 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 				part("pizza/bundle",p[12]*j*.25,h*.5-10.6-j*21.2,w,21.2)
 		"bundle":part("pizza/bundle",0,0,w,h)
 		"EG":
-			part("egg/chick" if stage else "egg/whole",0,0,w,h)
-			if damage and not stage:part("egg/crack",0,0,w*.74,h*.84)
+			if stage:
+				# Anchor the taller drawing to the base of the physical shell.
+				var size:Vector2=Art.ITEMS["cargo/egg/chick"][2]
+				part("egg/chick",0,(h-size.y)*.5,size.x,size.y)
+			else:
+				part("egg/whole",0,0,w,h)
+				if damage:part("egg/crack",0,0,w*.74,h*.84)
 		"DU":
 			part("duck/body",0,0,w,h)
 			part("duck/beak",45,-8,24,16)

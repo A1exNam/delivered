@@ -57,7 +57,7 @@ cargo/egg/whole,res://art/cargo/egg/whole.png,140,184,70,92,0.5 0.5,0 0 0 0,cent
 cargo/egg/crack,res://art/cargo/egg/crack.png,96,96,48,48,0.5 0.5,8 1 5 0,center,cargo,fit,WorldRoot,crack,egg,192x192,0c9681d5d3163467d258fb815d112dac01d123f48ee866c75c9c6c8b3724fce0
 cargo/egg/shell_left,res://art/cargo/egg/shell_left.png,96,96,48,48,0.5 0.5,0 2 0 1,center,cargo,fit,WorldRoot,shell_left,egg,192x192,d08301659f7b448d32bad0b90832976dfcd9c8a19b4199db019018ec2579630e
 cargo/egg/shell_right,res://art/cargo/egg/shell_right.png,96,96,48,48,0.5 0.5,0 2 0 1,center,cargo,fit,WorldRoot,shell_right,egg,192x192,d08301659f7b448d32bad0b90832976dfcd9c8a19b4199db019018ec2579630e
-cargo/egg/chick,res://art/cargo/egg/chick.png,96,96,48,48,0.5 0.5,1 5 0 7,center,cargo,fit,WorldRoot,chick,egg,192x192,74b98271004c084d9c5b875878c371d30f576e1c35abf4ebc258d5ac563922b5
+cargo/egg/chick,res://art/cargo/egg/chick.png,128,128,64,64,0.5 0.5,2 1 2 0,center,cargo,fit,WorldRoot,chick,egg,256x256,74b98271004c084d9c5b875878c371d30f576e1c35abf4ebc258d5ac563922b5
 cargo/duck/body,res://art/cargo/duck/body.png,208,180,104,90,0.5 0.5,0 0 9 0,center,cargo,fit,WorldRoot,body,duck,416x360,5de2ed3e52030d13c4f3977e3416d846963f791ef32442fa40298ef3b9c9f61b
 cargo/duck/beak,res://art/cargo/duck/beak.png,96,96,48,48,0.5 0.5,0 0 0 2,center,cargo,fit,WorldRoot,beak,duck,192x192,a51d90d10fc7f73dc427ea7f8e756a166de299b5c66147e0e364688a528d7e11
 cargo/duck/crown,res://art/cargo/duck/crown.png,96,96,48,48,0.5 0.5,0 0 0 0,center,cargo,fit,WorldRoot,crown,duck,192x192,93f8e57f0cd311a5a913286d5118a6b03a689df0b20826f6c10ad9222b0fc148
