@@ -1,6 +1,7 @@
 # Offline visual regression scene, exported only by tools/capture.py in an isolated copy.
 extends Node
 
+const Samples=preload("res://tests/brake_samples.gd")
 var app
 var g:GameFlow
 var shots:=[]
@@ -26,9 +27,8 @@ func _input(e:InputEvent)->void:
 		next_case()
 
 func command(n:int,frames:=-1)->void:
-	g.drive()
-	for i in n:g.advance(i==maxi(0,n-BrakeRun.PEAK))
-	g.advance(false,true)
+	Samples.approach(g,n)
+	g.advance(true)
 	for j in 362:
 		if g.phase=="RESULT" or j==frames:break
 		g.advance(false)

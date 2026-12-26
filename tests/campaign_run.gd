@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Samples=preload("res://tests/brake_samples.gd")
 var f:=GameFlow.new()
 var checks:=0
 var failures:=0
@@ -11,19 +12,16 @@ func require(ok:bool,what:String)->void:
 		failures+=1
 		push_error(what)
 
-# The reference tick is a release, not a brake press. Exercise the same
-# two input edges as the player, with a fully compressed spring.
-func shoot(tick:int,held:=BrakeRun.PEAK)->Dictionary:
+func shoot(tick:int)->Dictionary:
 	f.drive()
 	require(f.phase=="DRIVE","Start")
 	if tick>=0:
-		var press:=maxi(0,tick-held)
-		for i in tick:f.advance(i==press)
-		f.advance(false,true)
+		Samples.approach(f,tick)
+		f.advance(true)
 	for i in 500:
 		if f.phase=="RESULT":break
 		f.advance(false)
-	require(f.phase=="RESULT" and f.result.release_tick==tick,"Completion "+f.level.id+" "+str(tick))
+	require(f.phase=="RESULT" and (tick<0 or absi(f.result.n-tick)<=2),"Completion "+f.level.id+" "+str(tick))
 	return f.result
 
 func unlock_through(last:int)->void:
@@ -171,64 +169,31 @@ func check_zones()->void:
 	print("Tap timing: fixed consecutive=",longest," total=",most)
 	require(longest<=3 and most<=19,"One rhythm should not clear the route")
 
-# At full charge the reference bands still apply. Count only those with
-# sufficient braking distance, keyed by when the player starts braking.
-func check_tempo()->void:
-	var last:={}
-	var total:={}
-	var longest:=0
-	var most:=0
-	var widths:=[]
-	for id in Coast.STOPS:
-		var streaks:={}
-		var road:=BrakeRun.new(Book.LEVELS[id])
-		for band in TourWindows.BANDS[id][0]:
-			for n in range(maxi(BrakeRun.PEAK,band[0]),band[1]+1):
-				var press:=n-BrakeRun.PEAK
-				road.pressed_at=press
-				var stop:=press+BrakeRun.STOP
-				if road.center(stop)+BrakeRun.NOSE>=road.wall_x(stop):continue
-				streaks[press]=last.get(press,0)+1
-				total[press]=total.get(press,0)+1
-				longest=maxi(longest,streaks[press])
-				most=maxi(most,total[press])
-		require(streaks.has(Coast.ideal(id)-BrakeRun.PEAK),"Reachable approach "+id)
-		widths.append(streaks.size())
-		if widths.size() in [4,5,6,7]:
-			require(streaks.size()>=11 and streaks.size()<=26,"First contracts have readable timing "+id)
-			require(absi(Coast.ideal(id)-Coast.ideal(Coast.STOPS[widths.size()-2]))>=6,"Re-aim for the next stop "+id)
-		last=streaks
-	print("Coast fixed delay: consecutive=",longest," total=",most)
-	require(longest<=3 and most<=19,"One fixed delay bypasses too many orders")
-	var first:=widths.slice(3,10)
-	var last_ten:=widths.slice(40)
-	first.sort()
-	last_ten.sort()
-	require(first[3]>=20 and last_ten[5]<=16,"Narrower median release window at the end")
-
 func check_brake_inputs()->void:
 	var tour:=GameFlow.new()
 	tour.session.coast=true
 	for id in Book.LEVELS:
-		var tick:=Coast.ideal(id)
-		for delta in [-11,0,9]:
+		tour.prepare(id,true)
+		var z:=tour.road.zone
+		var distance:=floori(z.half_time)
+		for delta in [-distance,0,distance]:
 			tour.prepare(id,true)
-			var press:=tick-BrakeRun.PEAK
-			for i in tick+delta:tour.advance(i==press)
-			require(tour.phase=="DRIVE" and tour.sim==null,"No auto launch "+id)
-			var x:=tour.road.rack_x(tour.tick)
-			tour.advance(false,true)
-			require(tour.sim.n==tick+delta and tour.sim.start==(tick+delta)/60.0,"Unmodified release tick "+id)
-			require(tour.sim.core.x==x and tour.trace[0][0]==x,"Rack continuity "+id)
-			var initial:=tour.road.impulse(tick+delta)
-			require(tour.sim.core.vx==initial[0] and tour.sim.core.vy==initial[1],"Unmodified launch impulse "+id)
+			var press:int=z.middle+delta
+			for i in press:tour.advance(false)
+			var x:=tour.road.center(press)+BrakeRun.RACK_X
+			tour.advance(true)
+			require(tour.phase=="FLIGHT" and tour.road.pressed_at==press,"Immediate brake "+id)
+			require(is_equal_approx(tour.sim.core.x+tour.road.launch_offset(),x),"Rack continuity "+id)
+			require(tour.sim.n==roundi(z.course(press)),"Raw press "+id)
 			for i in 460:
 				if tour.phase=="RESULT":break
-				tour.advance(false)
-			require(tour.phase=="RESULT" and not tour.result.invalid,"Stable delivery "+id)
-			if delta==0:require(tour.goal_met(),"Reachable at peak "+id)
+				tour.advance(i==12)
+			var shot:=tour.result
+			require(tour.phase=="RESULT" and not shot.invalid and tour.goal_met(),"Marked sample "+id)
+			require(shot.hash==ShotSim.simulate(id,shot.n).hash,"Extra tap changed flight "+id)
+			if delta==0:require(shot.stars==3 and tour.road.perfect,"Brightest spot "+id)
 		tour.prepare(id,true)
-		for i in 280:
+		for i in 400:
 			if tour.phase=="RESULT":break
 			tour.advance(false)
 		require(tour.result.reason=="crash" and tour.road.crashed() and not tour.goal_met(),"Unbraked crash "+id)
@@ -238,17 +203,17 @@ func check_crashes()->void:
 		f=GameFlow.new()
 		f.session.coast=mode=="tour"
 		if mode=="series":f.challenge("01",false)
-		# After a short late brake, the cake will actually land in the room.
-		var r:=shoot(200,12)
-		require(f.sim.result.stars>0 and f.road.hit_at>r.release_tick,"Crash after launch")
-		require(r.reason=="crash" and not f.goal_met() and r.score[0]==0 and f.receipt_checks()==[false,false,false],"Crash overrides delivery "+mode)
-		require(r.photos.is_empty() and r.reply=="" and f.session.replies.is_empty() and f.session.main_sum==0 and not f.session.can_play("02"),"No rewards for crash")
-		if mode=="series":require(f.series.shots[0].size()==1 and f.series.best(0).stars==0,"Crash costs exactly one turn")
-		f.retry()
-		for i in 280:
+		f.prepare("01",true)
+		while f.road.center(f.tick+1)+BrakeRun.NOSE<f.road.wall_x(f.tick+1):f.advance(false)
+		f.advance(true)
+		for j in 470:
 			if f.phase=="RESULT":break
-			f.advance(i==203)
-		require(f.road.pressed_at==203 and f.result.reason=="crash" and f.result.release_tick<0,"Collision while holding")
+			f.advance(false)
+		var r:=f.result
+		require(f.road.hit_at>r.brake_tick and r.reason=="crash","Crash after launch")
+		require(not f.goal_met() and r.score[0]==0 and f.receipt_checks()==[false,false,false],"Crash overrides delivery "+mode)
+		require(r.photos.is_empty() and r.reply=="" and f.session.replies.is_empty() and f.session.main_sum==0,"No rewards for crash")
+		if mode=="series":require(f.series.shots[0].size()==1 and f.series.best(0).stars==0,"Crash costs exactly one turn")
 		f.retry()
 		require(shoot(150).stars==3 and not f.road.crashed(),"Clean restart")
 	f=GameFlow.new()
@@ -287,7 +252,7 @@ func check_tour_guidance()->void:
 		tour.prepare(id,true)
 		tour.guide=1
 		var cues:=0
-		for i in Coast.ideal(id):
+		for i in tour.road.zone.middle:
 			if tour.brake_cue():cues+=1
 			tour.advance(false)
 		require(cues>0 and tour.road.pressed_at==-1 and tour.sim==null,"Hint never applies the brake "+id)
@@ -301,7 +266,6 @@ func check_coast()->void:
 	require(not SessionState.should_persist(false, PackedStringArray(["--fresh"])),"Isolated export")
 	require(not SessionState.should_persist(true, PackedStringArray(["--keep-progress","--fresh"])),"Fresh launch takes precedence")
 	check_zones()
-	check_tempo()
 	check_brake_inputs()
 	check_crashes()
 	check_tour_goals()

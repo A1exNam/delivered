@@ -243,25 +243,21 @@ func check_braking(view:WorldView)->void:
 			push_error("Obsolete road guide "+key)
 			failures+=1
 	for spec in Book.LEVELS.values():
-		var road:=BrakeRun.new(spec)
-		road.pressed_at=Coast.ideal(spec.id)-BrakeRun.PEAK
-		for duration in [0,18,36,55]:
-			var n:int=road.pressed_at+duration
-			road.advance_to(n)
+		var zone:=BrakeZone.tour(spec)
+		var road:=BrakeRun.new(spec,zone)
+		for n in [0,zone.middle]:
 			view.paint(spec,n,-1,[],{},1,road)
-			var body:=ArtLayer.texture_for("van/truck_body")
-			for i in view.next:
-				var item:=view.sprites[i]
-				if item.texture==body and duration==36 and item.rotation_degrees<4:
-					push_error("Missing brake dive "+spec.id)
-					failures+=1
-				if item.texture==ArtLayer.texture_for("van/wheel") and item.scale.y*item.texture.get_height()>40 and absf(item.position.y-589)>.01:
-					push_error("Suspension lifted a tyre "+spec.id)
-					failures+=1
-				if spec.id=="01" and item.texture==ArtLayer.texture_for("cargo/cake/tier_bottom"):
-					if absf(item.position.x-view.road_offset-road.rack_x(n))>.01:
-						push_error("Cake lost contact with the moving rack")
-						failures+=1
+			var strip:=view.brake_mark
+			var left:=strip.position.x+view.position.x
+			if not strip.visible or absf(left-zone.left+WorldView.CAMERA_X)>.01 or absf(strip.size.x-zone.right+zone.left)>.01:
+				push_error("Missing or moving strip "+spec.id)
+				failures+=1
+		road.brake(zone.middle)
+		var m:=ShotSim.new(spec,road.launch_tick)
+		view.paint(spec,zone.middle,0,m.snapshot()[1],{},1,road)
+		if view.brake_mark.visible:
+			push_error("Strip still visible in flight "+spec.id)
+			failures+=1
 
 func check_wreck(view:WorldView)->void:
 	var broken:=ArtLayer.texture_for("fleet/crumple")
@@ -270,7 +266,7 @@ func check_wreck(view:WorldView)->void:
 	var flow:=GameFlow.new()
 	for id in ["01","42"]:
 		flow.prepare(id,true)
-		while flow.phase=="DRIVE" and flow.tick<300:flow.advance(false)
+		while flow.phase=="DRIVE" and flow.tick<400:flow.advance(false)
 		var origin:=Vector2(-WorldView.CAMERA_X-BrakeRun.road_offset(flow.level),0)
 		for model in SessionState.SKINS.size():
 			view.van_skin=model

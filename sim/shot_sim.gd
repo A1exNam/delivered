@@ -8,15 +8,13 @@ func _init(level: LevelSpec, tick:int, capture:=false, drive:BrakeRun=null) -> v
 	n=tick
 	var actual:=tick if tick>=0 else spec.max_brake_tick
 	start=actual/60.0
-	# Reference trajectories use a fully loaded spring. Live shots always
-	# supply the actual brake run and the exact frame of the release.
+	# A brake starts the same ballistic shot as the offline level sweep.
 	var v:=Ballistics.velocity(actual)
 	var velocity:Array[float]=[v*cargo.kx,-.96*v*cargo.ky]
 	var x:=Ballistics.van(actual,spec.start_x)+BrakeRun.RACK_X
-	if drive!=null:
-		x=drive.rack_x(actual)
-		velocity=drive.impulse(actual)
-		if drive.crashed():velocity.fill(0.0)
+	if drive!=null and drive.crashed():
+		x=drive.hit_x+BrakeRun.RACK_X
+		velocity.fill(0.0)
 	core=BodyState.new(cargo.id,x,spec.ramp_y-cargo.h*.5,cargo.w,cargo.h,velocity[0],velocity[1])
 	core.spin=clampf(cargo.spin*(actual-cargo.neutral),-75,75)
 	core.units=cargo.units

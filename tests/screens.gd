@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Samples=preload("res://tests/brake_samples.gd")
 var screen_count:=0
 var issue:=0
 var app
@@ -22,10 +23,10 @@ func render()->void:
 	if g.phase=="READY":
 		var load_top:=g.level.ramp_y-g.level.cargo.h
 		for label in labels:
-			if label.text=="Release to launch" and label.get_rect().end.y>load_top-6:
+			if label.text.begins_with("Front wheel on") and label.get_rect().end.y>load_top-6:
 				issue+=1
 				push_error("Launch prompt overlaps cargo "+g.level.id)
-	if labels.any(func(label):return label.text=="Front wheel here"):
+	if g.phase in ["READY","DRIVE","FLIGHT"] and labels.any(func(label):return label.text.contains("Release") or label.text.contains("Hold ") or label.text.contains("to save!")):
 		issue+=1
 		push_error("Obsolete launch hint "+g.level.id)
 	if app.game.phase in ["READY","DRIVE","RESULT","ORDER","MAP","GARAGE","SETTINGS","PAUSED"]:
@@ -86,9 +87,9 @@ func check_next_button()->void:
 				push_error("Next padding "+id)
 
 func release_load(g:GameFlow,n:int)->void:
-	for i in n:g.advance(i==maxi(0,n-BrakeRun.PEAK))
+	Samples.approach(g,n)
 	render()
-	g.advance(false,true)
+	g.advance(true)
 
 func render_tour(g:GameFlow)->void:
 	for id in Coast.STOPS:

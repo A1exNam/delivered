@@ -78,14 +78,6 @@ func street()->void:
 	match flow.phase:
 		"READY":ready_street()
 		"DRIVE":drive_prompt()
-		"FLIGHT":
-			if flow.can_rescue():
-				var pct:=1.0-float(flow.sim.step_count)/AirMail.FIRE
-				var caption:="Tap to save!" if router.touch else ("Space to save!" if router.key_mode else "Click to save!")
-				if flow.armed:caption="Boost!"
-				paper(260,129,413,108,"button_primary" if not flow.armed else "receipt")
-				text_at(caption,260,113,380,44,not flow.armed,true)
-				pic("world/lane_mark",81+179*pct,150,358*pct,9).modulate=Color("ffda43")
 		"RESULT":result_strip()
 
 func street_line(value:String,x:float,y:float,width:float,fs:int,heading_text:=false)->Label:
@@ -110,12 +102,11 @@ func ready_tour()->void:
 
 func brake_instructions(y:float,cue:=false)->void:
 	# Leave the top of the cake and the tallest balloons clear at rest.
-	var prompt:="Hold to brake" if router.touch else "Hold Space or mouse to brake"
+	var prompt:="Tap to brake" if router.touch else "Click or press Space"
 	var driving:=flow.phase=="DRIVE"
-	var gap:=24 if driving else 17
-	paper(257,y,456,132 if driving else 84,"button_primary")
-	text_at("Brake now!" if cue else prompt,257,y-gap,426,41 if cue else 30,true,true)
-	text_at("Release to launch",257,y+gap,426,29 if driving else 25,true)
+	paper(257,y,456,104 if driving else 84,"button_primary")
+	text_at("Brake now!" if cue else prompt,257,y-18,426,35 if driving else 30,true,true)
+	text_at("Front wheel on the bright spot",257,y+20,426,24,true)
 
 func ready_street()->void:
 	if flow.on_tour():
@@ -145,26 +136,7 @@ func drive_prompt()->void:
 	if s.id=="01":goal="Deliver the cake"
 	if s.id=="27":goal="Bounce into the upper pool"
 	if s.id=="42":goal="Catch the moving bus"
-	var road:=flow.road
-	if road.pressed_at<0:
-		brake_instructions(90,flow.brake_cue())
-	else:
-		var duration:=road.hold(flow.tick)
-		var power:=BrakeRun.power(duration)
-		var peak:=power>.97
-		var cue:="Release to launch"
-		if flow.regrip:cue="Hold to resume"
-		elif duration>=BrakeRun.STOP:cue="Stopped"
-		elif peak:cue="Release!"
-		elif duration>BrakeRun.PEAK:cue="Losing power"
-		var panel:=paper(257,90,456,132)
-		panel.modulate=Color("113458")
-		text_at(cue,257,64,412,42 if peak else 36,true,true,false,ROAD_FONT)
-		var tone:=Color("45edbd") if peak else Color("ffc44c" if duration<=BrakeRun.PEAK else "ff795f")
-		pic("world/lane_mark",257,118,392,15).modulate=Color("426481")
-		if power>0:pic("world/lane_mark",61+196*power,118,392*power,15).modulate=tone
-		pic("ui/heart_plate",61+392*power,118,26,26)
-		pic("ui/heart_plate",61+392*power,118,15,15).modulate=tone
+	brake_instructions(90,flow.brake_cue())
 	street_line(English.floor_name(s)+"  •  "+goal,33,188,605,30,true)
 	if flow.mode=="series":
 		for i in 3:pic("ui/dot",49+37*i,234,21,21,0,1.0 if i<=flow.series.shots[flow.series.player].size() else .21)
@@ -172,9 +144,6 @@ func drive_prompt()->void:
 func brake_advice()->String:
 	var shot:=flow.result
 	if shot.reason=="crash":return "Brake sooner to avoid the crash."
-	var duration:int=shot.release_tick-shot.brake_tick
-	if duration<BrakeRun.PEAK and BrakeRun.power(duration)<.97:return "Hold the brake a little longer."
-	if duration>BrakeRun.PEAK and BrakeRun.power(duration)<.97:return "Release before power fades."
 	var band:=flow.closest_band(Ballistics.wheel(shot.n))
 	if shot.n<band[0]:return English.SLIGHTLY_LATER if band[0]-shot.n<=7 else English.LATER
 	return English.SLIGHTLY_EARLIER if shot.n-band[1]<=7 else English.EARLIER
@@ -217,7 +186,6 @@ func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
 	if r.get("new_skin","")!="":
 		note=r.new_skin+(" and a new driver unlocked!" if r.reward else " unlocked in Garage!")
 	elif r.get("reward",false):note="New driver in Garage!"
-	elif flow.armed and won:note="Saved in midair!"
 	elif r.reason=="crash":note=brake_advice()
 	elif r.reason=="no_bounce":note=English.HIT_AWNING
 	elif not won and not series:note=brake_advice()

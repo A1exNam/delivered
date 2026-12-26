@@ -2,7 +2,6 @@ class_name GameFlow
 extends RefCounted
 
 signal attempt_started
-signal rescued
 signal brake_applied
 signal launched(power:float)
 signal crashed(speed:float)
@@ -25,15 +24,11 @@ const INTRO_TICKS:=60
 var intro:=0
 var tick:=0
 var road:BrakeRun
-var regrip:=false
 var sim:ShotSim
 var result:={}
 var previous:=[]
 var trace:=[]
 var guide:=0
-var impulse:=0
-var armed:=false
-var kick:=Vector2.ZERO
 var locked:=false
 var event_index:=0
 var stack:=[]
@@ -52,9 +47,7 @@ func prepare(id:String,immediate:=false)->void:
 	phase="READY"
 	stack.clear()
 	level=Book.LEVELS[id]
-	road=BrakeRun.new(level)
 	intro=0
-	regrip=false
 	sim=null
 	result={}
 	locked=false
@@ -63,11 +56,14 @@ func prepare(id:String,immediate:=false)->void:
 	page=0
 	trace=[]
 	previous=series.previous if mode=="series" else session.ghosts.get(id,[])
-	impulse=0
-	armed=false
-	kick=Vector2.ZERO
 	var teach_order:bool=not on_tour() and special_order() and session.best.get(id,{}).get("stars",0)==0
 	guide=int(teach_order and mode!="series")
+	var zone:BrakeZone
+	if session.coast and mode=="campaign":
+		zone=BrakeZone.tour(level)
+	else:
+		zone=BrakeZone.new(level,goal_bands(),goal_bands(true),Coast.ideal(id))
+	road=BrakeRun.new(level,zone)
 	if immediate:drive()
 
 func on_tour()->bool:
@@ -78,12 +74,9 @@ func assisted()->bool:
 	var tutorial:=TourGoals.task(level.id)=="learn" if on_tour() else level.id=="01"
 	return guide>0 or tutorial or session.misses.get(level.id,0)>=2
 
-# Advice only. These reference intervals never feed the launch calculation.
+# Only the prompt depends on assistance. The wheel and the strip do not.
 func brake_cue()->bool:
-	if not assisted() or road.pressed_at>=0:return false
-	var target:=Coast.ideal(level.id) if on_tour() else int((goal_bands()[0][0]+goal_bands()[0][1])*.5)
-	var remaining:=target-BrakeRun.PEAK-tick
-	return remaining>=-3 and remaining<=11
+	return assisted() and road.pressed_at<0 and road.zone.strength(tick)>0
 
 func special_order()->bool:
 	return (special_orders or on_tour()) and mode=="campaign" and level.id in ORDER_EVENTS
@@ -130,57 +123,39 @@ func drive()->void:
 	phase="DRIVE"
 	attempt_started.emit()
 
-func can_rescue()->bool:
-	return phase=="FLIGHT" and impulse!=0 and sim.step_count<AirMail.FIRE
-
-func advance(pressed:bool,released:=false)->void:
+func advance(pressed:bool)->void:
 	match phase:
 		"READY":
 			intro+=1
 			if pressed or intro>=INTRO_TICKS:
 				drive()
-				if pressed:approach(true,released)
-		"DRIVE":approach(pressed,released)
-		"FLIGHT","SETTLE":fly(pressed)
+				if pressed:approach(true)
+		"DRIVE":approach(pressed)
+		"FLIGHT","SETTLE":fly()
 		"RESULT":
 			if pressed:primary()
 
-func approach(pressed:bool,released:bool)->void:
-	if regrip:
-		if not pressed:return
-		regrip=false
-	if pressed and road.pressed_at<0:
-		road.pressed_at=tick
+func approach(pressed:bool)->void:
+	if pressed:
+		road.brake(tick)
 		brake_applied.emit()
-	if released and road.pressed_at>=0:
-		road.released_at=tick
-		sim=ShotSim.new(level,tick,false,road)
+		sim=ShotSim.new(level,road.launch_tick)
 		phase="FLIGHT"
 		trace=[[sim.core.x,sim.core.y]]
-		var power:=BrakeRun.power(road.hold(tick))
-		if on_tour() and assisted() and power>.98:impulse=AirMail.power(level.id,tick)
-		launched.emit(power)
+		launched.emit(road.precision)
 		return
 	tick+=1
 	if road.advance_to(tick):
 		crashed.emit(road.impact_speed)
-		sim=ShotSim.new(level,tick,false,road)
+		sim=ShotSim.new(level,roundi(road.course(tick)),false,road)
 		commit()
 
-func fly(pressed:bool)->void:
-	if can_rescue() and pressed:armed=true
-	var slow:=can_rescue() and not armed and sim.step_count>=AirMail.START
-	for i in 1 if slow else 2:
-		# The brake stays on after launch. A delivery cannot be decided
-		# until the van has stopped, even if the parcel settles first.
+func fly()->void:
+	for i in 2:
+		# A late tap can still run out of stopping distance during flight.
 		if road.advance_to(road.frame+.5):
 			crashed.emit(road.impact_speed)
-			impulse=0
 		if sim.result.is_empty():
-			if armed and impulse!=0 and sim.step_count==AirMail.FIRE:
-				kick=Vector2(sim.core.x,sim.core.y)
-				AirMail.launch(sim,impulse)
-				rescued.emit()
 			sim.step()
 			if sim.step_count%4==0:trace.append([sim.core.x,sim.core.y])
 			while event_index<sim.events.size():
@@ -209,7 +184,6 @@ func commit()->void:
 	locked=true
 	result=crash_result() if road.crashed() else grade_order(sim.result)
 	result.brake_tick=road.pressed_at
-	result.release_tick=road.released_at
 	result.mode=mode
 	result.number=attempt_id
 	result.decor=session.solved.duplicate() if mode!="series" else {}
@@ -265,10 +239,9 @@ func back()->void:
 	selection=prev[3]
 
 func pause()->void:
-	if phase=="DRIVE" and road.pressed_at>=0:regrip=true
 	if phase in ["DRIVE","FLIGHT","SETTLE","READY","RESULT"]:push("PAUSED")
 
-const SAVED_FIELDS:=["road","intro","regrip","impulse","armed","kick","phase","level","result","sim","page","tab","mode","tick","previous","trace","guide"]
+const SAVED_FIELDS:=["road","intro","phase","level","result","sim","page","tab","mode","tick","previous","trace","guide"]
 
 func bookmark()->Dictionary:
 	var saved:={"stack":stack.duplicate()}

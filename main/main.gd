@@ -34,7 +34,6 @@ func _ready()->void:
 	game.brake_applied.connect(audio.brake)
 	game.launched.connect(audio.launch)
 	game.crashed.connect(audio.crash)
-	game.rescued.connect(func():audio.effect("spring",1.15,-10))
 	game.result_committed.connect(func(_shot:Dictionary):game.session.save_local())
 	game.impact.connect(audio.contact)
 	game.result_committed.connect(func(_shot:Dictionary):audio.finish(game))
@@ -81,10 +80,6 @@ func resized()->void:
 func _physics_process(_dt:float)->void:
 	if not focused or portrait:return
 	var field:=input.field
-	var released:=input.released
-	var canceled:=input.canceled
-	input.released=false
-	input.canceled=false
 	var action:=input.pending
 	var shortcut:=input.shortcut
 	input.field=false
@@ -96,8 +91,7 @@ func _physics_process(_dt:float)->void:
 	if shortcut=="sound":
 		set_volume(0 if game.session.settings.volume else last_volume,true)
 		shortcut=""
-	if canceled and game.phase=="DRIVE":game.pause()
-	elif shortcut!="":
+	if shortcut!="":
 		if game.phase=="PAUSED":dispatch("resume")
 		elif game.phase in ["READY","DRIVE","FLIGHT","SETTLE","RESULT"]:game.pause()
 		else:dispatch("back")
@@ -109,8 +103,8 @@ func _physics_process(_dt:float)->void:
 		hud.result_age=DeliveryHUD.RESULT_TIME
 		audio.skip_receipt()
 	else:
-		game.advance(field,released)
-		if game.phase=="DRIVE" and not game.regrip:audio.engine(game.road)
+		game.advance(field)
+		if game.phase=="DRIVE":audio.engine(game.road)
 	if game.phase!=last_phase:
 		changed()
 
@@ -225,7 +219,6 @@ func refresh()->void:
 		world.highlight_order=g.special_order()
 		world.tour_task=TourGoals.task(g.level.id) if g.on_tour() else ""
 		world.age=age
-		world.kick=g.kick
 		world.celebrating=g.phase=="RESULT" and g.goal_met()
 		world.van_skin=g.session.van_skin
 		var n:=float(g.tick)
@@ -233,14 +226,14 @@ func refresh()->void:
 		var poses:=[]
 		var info:={}
 		var tail:=[]
-		if g.phase=="DRIVE" and not g.regrip:n+=alpha
+		if g.phase=="DRIVE":n+=alpha
 		elif g.sim!=null:
 			info=g.result if not g.result.is_empty() else {"events":g.sim.events,"facts":g.sim.facts}
 			time=g.sim.t
 			poses=g.sim.snapshot()[1]
 			if g.phase!="RESULT":tail=g.trace
 		world.paint(g.level,n,time,poses,info,clock,g.road,tail)
-	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or (g.phase=="FLIGHT" and g.impulse!=0 and g.sim.step_count<65) or hud.revealing_result():
+	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or hud.revealing_result():
 		hud.clock=clock
 		if hud.revealing_result():
 			hud.result_age=age

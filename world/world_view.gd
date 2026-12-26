@@ -33,7 +33,8 @@ var highlight_order:=false
 var tour_task:=""
 var decor:={}
 var age:=0.0
-var kick:=Vector2.ZERO
+var release_shift:=0.0
+var brake_mark:ColorRect
 var celebrating:=false
 var faces:Array[Vector2]=[]
 var facts:={}
@@ -49,14 +50,16 @@ var elapsed:=-1.0
 # without scrolling the rail or mutating physics positions and replays.
 func flight_offset(seconds:float)->float:
 	var u:=clampf(seconds/CROSSING_TIME,0,1)
-	return road_offset*(1-u)*(1-u)*(1+u)
+	return (road_offset+release_shift)*(1-u)*(1-u)*(1+u)
 
 func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,road:BrakeRun=null,tail:=[]) -> void:
 	begin()
 	s=spec
 	faces.clear()
 	elapsed=flight
-	physical=tick/60.0+maxf(0,flight)
+	var course:=road.course(tick) if road!=null else tick
+	physical=course/60.0+maxf(0,flight)
+	release_shift=road.launch_offset() if road!=null else 0.0
 	gate=s.gate_x(physical)
 	# The lowest plate starts 174 units to the left of the launch gate.
 	window_left=BrakeRun.window_left(s)
@@ -83,6 +86,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	position=Vector2(-CAMERA_X-road_offset,0)+shake
 	group.origin=-position
 	backdrop()
+	paint_brake_mark(road,tick)
 	group=Transform2D.IDENTITY
 	building(facade_left,facade_right)
 	group.origin.y=-elevation
@@ -98,7 +102,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	var drive_frame:=tick if elapsed<0 or road==null else road.frame
 	var center:=road_offset+(road.center(drive_frame) if road!=null else Ballistics.van(drive_frame))
 	var braking:=-1.0
-	if road!=null and road.pressed_at>=0:braking=road.hold(drive_frame)/60.0
+	if road!=null and road.pressed_at>=0:braking=(drive_frame-road.pressed_at)/60.0
 	var moving:=tick>0 and elapsed<0 and braking<0 and impact<0
 	if impact>=0:
 		# A bus can still move towards the van while the parcel is in flight.
@@ -108,7 +112,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	# Both the impact rays and the two flying shards belong behind the chick.
 	var hatched:=facts.has("hatch")
 	if hatched:finish_effects(age if state.has("hash") else 0.0)
-	if impact>=0 and road.released_at<0:
+	if impact>=0 and road.pressed_at<0:
 		# Unreleased cargo jolts against the end stop, never a free throw.
 		var c:=s.cargo
 		group=damaged_rack(center,impact)
@@ -119,7 +123,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		group=Transform2D.IDENTITY
 	elif elapsed<0 or poses.is_empty():
 		var c:=s.cargo
-		var load_x:=road.rack_x(drive_frame)+road_offset if road!=null else center+BrakeRun.RACK_X
+		var load_x:=center+BrakeRun.RACK_X
 		cargo_pose([c.id,load_x,s.ramp_y-c.h*.5,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],clock)
 	else:
 		for k in range(maxi(0,tail.size()-11),tail.size(),2):
@@ -268,6 +272,29 @@ func order_markers()->void:
 		pic("ui/heart_plate",point.x,mark_y,37,37)
 		if tour_task in ["melody","duet"]:pic("fx/note",point.x,mark_y,24,24)
 		else:pic("ui/arrow_right",point.x,mark_y,30,30,90)
+
+# Screen-space strip on the street plane, fixed relative to the starting
+# point even on a scrolling bus route. Reuse the same material every frame.
+func paint_brake_mark(road:BrakeRun,tick:float)->void:
+	if road==null or road.pressed_at>=0 or road.crashed() or elapsed>=0:
+		if brake_mark!=null:brake_mark.hide()
+		return
+	if brake_mark==null:
+		brake_mark=ColorRect.new()
+		brake_mark.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		brake_mark.material=ShaderMaterial.new()
+		brake_mark.material.shader=preload("res://world/brake_mark.gdshader")
+		add_child(brake_mark)
+	var z:=road.zone
+	var span:=z.right-z.left
+	brake_mark.show()
+	order+=1
+	brake_mark.z_index=order
+	brake_mark.position=Vector2(z.left+road_offset,624)
+	brake_mark.size=Vector2(span,26)
+	brake_mark.material.set_shader_parameter("span",span)
+	brake_mark.material.set_shader_parameter("focus",(z.focus-z.left)/span)
+	brake_mark.material.set_shader_parameter("overlap",z.strength(tick))
 
 func backdrop()->void:
 	var hour:=Coast.hour(s.id)
@@ -815,10 +842,6 @@ const STREAMERS:=["ff2858","ffde21","18f6d8","fffdf3","9462ff","85f642","ff812d"
 const CONFETTI_DURATION:=1.85
 
 func finish_effects(result_time:=0.0)->void:
-	var dt_kick:=elapsed-AirMail.FIRE/120.0
-	if kick!=Vector2.ZERO and dt_kick>=0 and dt_kick<.4:
-		var size:=114+dt_kick*462
-		pic("coast/burst",kick.x,kick.y-flight_lift(AirMail.FIRE/120.0,kick.y),size,size,-dt_kick*75,1-dt_kick*2.5)
 	if celebrating and age<CONFETTI_DURATION:
 		celebrate()
 	# A quick landing can stop the simulation before the shell has faded.

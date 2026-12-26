@@ -84,7 +84,7 @@ const HIT_AWNING="Brake earlier to hit the awning."
 const THREE_FLOORS="A slice for every floor!"
 const CUP_SAVED="Last cup caught!  4 of 4"
 const DRIVE_GOALS={
-"01":"Hold to brake. Release to launch.",
+"01":"Brake when the front wheel reaches the bright spot.",
 "02":"Aim high. The lower wedding is a decoy.",
 "03":"Bounce off the awning or fly over it.",
 "04":"Time your landing on the moving dish.",

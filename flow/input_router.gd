@@ -14,8 +14,6 @@ var focus_index:=-1
 var pending:=""
 var key_mode:=false
 var field:=false
-var released:=false
-var canceled:=false
 var shortcut:=""
 var block_space:=false
 var valid_area:=Rect2(0,0,1280,720)
@@ -34,8 +32,6 @@ func reset(drop_press:=false)->void:
 	pending=""
 	shortcut=""
 	field=false
-	released=false
-	canceled=false
 	if drop_press:
 		held=false
 		pointer=-1
@@ -80,7 +76,6 @@ func _input(e:InputEvent)->void:
 			if e.keycode==KEY_SPACE:
 				block_space=false
 				if held and pointer==-1:
-					released=true
 					held=false
 			return
 		if e.alt_pressed or e.ctrl_pressed or e.meta_pressed:return
@@ -131,9 +126,6 @@ func _input(e:InputEvent)->void:
 	elif pointer==id:
 		if capture=="volume":slide(e.position.x,true)
 		elif not e.canceled and capture!="" and capture==item:pending=capture
-		if held:
-			canceled=e.canceled
-			released=not canceled
 		pointer=-1
 		capture=""
 		held=false
