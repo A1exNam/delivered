@@ -208,10 +208,10 @@ func chassis(model:int,clock:float,braking:float,moving:bool,still:bool)->void:
 		var lamp:Vector2=LAMPS[model]
 		pic("van/brake_light",lamp.x,lamp.y,10,13)
 
-func wheels(model:int,center:Vector2,angle:float,crush:=0.0)->void:
+func wheels(model:int,center:Vector2,angle:float,crush:=0.0,lift:=0.0)->void:
 	var wheel:="van/wheel" if model==0 else "fleet/wheel%d"%model
 	var size:=46 if model==0 else 48
-	pic(wheel,center.x-74,center.y,size,size,angle)
+	pic(wheel,center.x-74,center.y-lift,size,size,angle)
 	# The front rim folds in and the tyre flattens against the pavement.
 	var saved:=group
 	var hub:=center+Vector2(74-13*crush,6*crush)
@@ -225,43 +225,51 @@ func thumbnail(model:int,x:float,y:float,zoom:float)->void:
 	wheels(model,Vector2.ZERO,0)
 	group=Transform2D.IDENTITY
 
-func van(center:float, clock:float, braking:float, moving:bool, small_motion:bool, flight:=-1.0, impact:=-1.0) -> void:
-	var pressure:=smoothstep(0,.52,braking)*(1-smoothstep(.72,1.04,braking))
-	var dip:=pressure if not small_motion else 0.0
-	var roll:=.9*sin(clock*12) if moving and not small_motion else 0.0
-	var tilt:=deg_to_rad(5.4*dip-(1.4 if moving else 0.0))
+func van(center:float,clock:float,braking:float,moving:bool,still:bool,flight:=-1.0,impact:=-1.0,road:BrakeRun=null)->void:
+	var precision:=road.precision if road!=null else 0.0
+	var perfect:=road!=null and road.perfect and impact<0
+	var pressure:=smoothstep(-.02,.09,braking)*(1-smoothstep(.11,.34,braking))
+	var dip:=pressure*(1.0 if perfect else .32+.45*precision)
+	var lift:=14.0*dip if perfect else 0.0
+	var roll:=.9*sin(clock*12) if moving else 0.0
+	var tilt:=deg_to_rad(6.6*dip-(1.4 if moving else 0.0))
+	if perfect:
+		# Keep the front tyre on the road while the rear suspension unloads.
+		center-=8*sin(PI*clampf((braking-.11)/.24,0,1))
 	pic("coast/shadow",center,611,284,20,0,.76)
-	if braking>0 and impact<0:
+	if braking>0 and braking<.42 and impact<0:
 		for side in [-1,1]:
 			var x:float=center+74*side
-			var width:=minf(76,braking*126)
-			pic("fx/skid",x-width*.5,611,width,4,0,.46*dip)
-			if pressure>.04:
-				for j in 3:
-					var f:=fposmod(braking*2.7+j*.333+side*.17,1)
-					pic("fx/puff",x-14-42*f,607-18*f,15+25*f,9+16*f,0,.5*dip*(1-f))
+			var width:=minf(76,braking*615)*(.45+.55*precision)
+			pic("fx/skid",x-width*.5,614,width,6,0,.78*dip)
+			for j in (4 if perfect else 2):
+				var f:float=(braking-j*.024)/.34
+				if f<=0 or f>=1:continue
+				var drift:=f*(44+48*precision)
+				var opacity:=(.42+.56*precision)*sin(PI*sqrt(f))*(1-f*f)
+				pic("fx/puff",x-16-drift,607-(36+j*12)*f,18+66*f,15+58*f,0,opacity)
 	var crush:=smoothstep(0,.085,impact)
 	if impact>=0:
 		dip=0
 		tilt=deg_to_rad(crush*(5+8*exp(-impact*6)*sin(impact*27)))
 		roll=crush*5
-	# Both tyres stay planted while the body dives on its front springs.
-	group=Transform2D(tilt,Vector2(1-.09*crush,1),0,Vector2(center-6*crush,589+roll+dip*3))
-	chassis(van_skin,clock,0.0 if impact>=0 else braking,moving,small_motion)
+	var heave:=roll+dip*3-lift*.5
+	group=Transform2D(tilt,Vector2(1-.09*crush,1),0,Vector2(center-6*crush,589+heave))
+	chassis(van_skin,clock,0.0 if impact>=0 else braking,moving,still)
 	if crush>0:
 		pic("fleet/crumple",103,-28,61,60,-10*crush,crush)
 	group=Transform2D.IDENTITY
-	wheels(van_skin,Vector2(center,589),rad_to_deg((center-150)/23),crush)
+	wheels(van_skin,Vector2(center,589),rad_to_deg((center-150)/23),crush,lift)
 	if impact>=0:
 		group=damaged_rack(center,impact)
 		pic("van/ramp",0,19,183,43)
 		group=Transform2D.IDENTITY
 		return
 	var recoil:=0.0
-	if flight>=0 and flight<.25:
-		recoil=sin(flight*PI/.25)*14.0
+	if flight>=0 and flight<.21:
+		recoil=sin(flight*PI/.21)*(24.0 if perfect else 9.0+9.0*precision)
 	var bed_top:=447.0-recoil
-	var mount:=491.0+roll+dip*3+sin(tilt)*24
+	var mount:=491.0+heave+sin(tilt)*24
 	pic("van/ramp",center+24+8*dip,(bed_top+mount)*.5,183,mount-bed_top)
 	if flight<0:pic("coast/shadow",center+53,450,118,11,0,.59)
 

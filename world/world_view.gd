@@ -52,7 +52,7 @@ func flight_offset(seconds:float)->float:
 	var u:=clampf(seconds/CROSSING_TIME,0,1)
 	return (road_offset+release_shift)*(1-u)*(1-u)*(1+u)
 
-func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,road:BrakeRun=null,tail:=[]) -> void:
+func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,clock:float,road:BrakeRun=null,tail:=[],windup:=0.0) -> void:
 	begin()
 	s=spec
 	faces.clear()
@@ -76,6 +76,9 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	var impact:=-1.0
 	var force:=0.0
 	var shake:=Vector2.ZERO
+	var drive_frame:=tick if elapsed<0 or road==null else road.frame
+	var braking:=-1.0
+	if road!=null and road.pressed_at>=0:braking=windup+(drive_frame-road.pressed_at)/60.0
 	if road!=null and road.crashed():
 		impact=(road.frame-road.hit_at)/60.0+(age if state.has("hash") else 0.0)
 		force=clampf(road.impact_speed/225.0,.3,1)
@@ -86,7 +89,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	position=Vector2(-CAMERA_X-road_offset,0)+shake
 	group.origin=-position
 	backdrop()
-	paint_brake_mark(road,tick)
+	paint_brake_mark(road,tick,braking)
 	group=Transform2D.IDENTITY
 	building(facade_left,facade_right)
 	group.origin.y=-elevation
@@ -99,16 +102,13 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			pic("ui/heart_plate",807,366,42,42)
 			pic("ui/arrow_right",807,366,35,35,90)
 	group.origin.y=0
-	var drive_frame:=tick if elapsed<0 or road==null else road.frame
 	var center:=road_offset+(road.center(drive_frame) if road!=null else Ballistics.van(drive_frame))
-	var braking:=-1.0
-	if road!=null and road.pressed_at>=0:braking=(drive_frame-road.pressed_at)/60.0
 	var moving:=tick>0 and elapsed<0 and braking<0 and impact<0
 	if impact>=0:
 		# A bus can still move towards the van while the parcel is in flight.
 		center=minf(center,facade_left-BrakeRun.NOSE)
 		center-=force*(9*smoothstep(0,.18,impact)+10*sin(15*impact)*exp(-5*impact))
-	van(center,time,braking,moving,false,elapsed,impact)
+	van(center,time,braking,moving,false,elapsed,impact,road)
 	# Both the impact rays and the two flying shards belong behind the chick.
 	var hatched:=facts.has("hatch")
 	if hatched:finish_effects(age if state.has("hash") else 0.0)
@@ -275,8 +275,8 @@ func order_markers()->void:
 
 # Screen-space strip on the street plane, fixed relative to the starting
 # point even on a scrolling bus route. Reuse the same material every frame.
-func paint_brake_mark(road:BrakeRun,tick:float)->void:
-	if road==null or road.pressed_at>=0 or road.crashed() or elapsed>=0:
+func paint_brake_mark(road:BrakeRun,tick:float,braking:float)->void:
+	if road==null or road.crashed() or (elapsed>=0 and (braking<0 or road.precision<=0 or braking>=.22)):
 		if brake_mark!=null:brake_mark.hide()
 		return
 	if brake_mark==null:
@@ -287,14 +287,27 @@ func paint_brake_mark(road:BrakeRun,tick:float)->void:
 		add_child(brake_mark)
 	var z:=road.zone
 	var span:=z.right-z.left
+	var flash:=0.0
+	var alpha:=1.0
+	if braking>=0:
+		alpha=1-smoothstep(.04,.22,braking)
+		flash=(1.0 if road.perfect else .63*road.precision)*alpha
+	var spread:=smoothstep(0,.15,braking)*flash
 	brake_mark.show()
 	order+=1
 	brake_mark.z_index=order
-	brake_mark.position=Vector2(z.left+road_offset,624)
-	brake_mark.size=Vector2(span,26)
+	brake_mark.position=Vector2(z.left+road_offset-22*spread,624-6*spread)
+	brake_mark.size=Vector2(span+44*spread,26+12*spread)
+	brake_mark.modulate.a=alpha
 	brake_mark.material.set_shader_parameter("span",span)
 	brake_mark.material.set_shader_parameter("focus",(z.focus-z.left)/span)
 	brake_mark.material.set_shader_parameter("overlap",z.strength(tick))
+	brake_mark.material.set_shader_parameter("flash",flash)
+	if road.perfect and flash>0:
+		var radius:=14+14*flash
+		for side in [-1,1]:
+			var edge:float=(z.left if side<0 else z.right)-CAMERA_X
+			pic("fx/glint",edge+side*(8+180*braking),637+side*9,radius,radius,480*braking,flash)
 
 func backdrop()->void:
 	var hour:=Coast.hour(s.id)

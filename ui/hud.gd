@@ -144,9 +144,13 @@ func drive_prompt()->void:
 func brake_advice()->String:
 	var shot:=flow.result
 	if shot.reason=="crash":return "Brake sooner to avoid the crash."
-	var band:=flow.closest_band(Ballistics.wheel(shot.n))
-	if shot.n<band[0]:return English.SLIGHTLY_LATER if band[0]-shot.n<=7 else English.LATER
-	return English.SLIGHTLY_EARLIER if shot.n-band[1]<=7 else English.EARLIER
+	var zone:=flow.road.zone
+	var press:int=shot.get("brake_tick",shot.n)
+	if press<zone.middle:
+		var near:=press+7>=(zone.early if zone.classic else zone.entry)
+		return English.SLIGHTLY_LATER if near else English.LATER
+	var near_end:=press-7<=(zone.late if zone.classic else zone.middle+zone.half_time)
+	return English.SLIGHTLY_EARLIER if near_end else English.EARLIER
 
 func result_strip()->void:
 	if result_age<VERDICT_AT:return

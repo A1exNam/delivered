@@ -76,13 +76,17 @@ func engine(road:BrakeRun)->void:
 		voices[1].pitch_scale=.59+speed*.0048
 		voices[1].volume_db=-33+minf(8,speed*.08)
 
-func brake()->void:
-	effect("tire_stop",.71,-16)
-	effect("hiss",.70,-23)
+func brake(precision:float,perfect:bool)->void:
+	voices[1].stop()
+	effect("tire_stop",.74+.22*precision,-18+4*precision)
+	effect("hiss",.72+.30*precision,-25+5*precision)
+	if perfect:
+		effect("receipt_stamp",.62,-9)
+		effect("receipt_click",1.24,-10)
 
 func launch(power:float)->void:
-	voices[1].stop()
 	effect("release",.85+.45*power,-20+5*power)
+	if power>.65:effect("metal",1.72,-24+6*power)
 	if power>.04:effect("whoosh",.78+.28*power,-25+10*power)
 
 func crash(speed:float)->void:

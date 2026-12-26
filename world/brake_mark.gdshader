@@ -5,6 +5,7 @@ render_mode unshaded;
 uniform float span;
 uniform float focus;
 uniform float overlap;
+uniform float flash;
 
 void fragment() {
 	vec2 extent = vec2(span, 26.0);
@@ -20,6 +21,7 @@ void fragment() {
 	vec3 mint = mix(vec3(.03, .76, .68), vec3(.34, 1.0, .82), intensity);
 	mint = mix(mint, vec3(.98, 1.0, .84), .86 * core);
 	mint = mix(mint, vec3(1.0), .26 * overlap);
+	mint = mix(mint, vec3(1.0, 1.0, .90), flash);
 	float opacity = .52 + .46 * intensity + .12 * overlap;
-	COLOR = vec4(mint, mask * opacity * COLOR.a);
+	COLOR = vec4(mint, mask * min(1.0, opacity + .5 * flash) * COLOR.a);
 }

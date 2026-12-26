@@ -249,15 +249,42 @@ func check_braking(view:WorldView)->void:
 			view.paint(spec,n,-1,[],{},1,road)
 			var strip:=view.brake_mark
 			var left:=strip.position.x+view.position.x
-			if not strip.visible or absf(left-zone.left+WorldView.CAMERA_X)>.01 or absf(strip.size.x-zone.right+zone.left)>.01:
+			if not strip.visible or strip.modulate.a!=1 or strip.material.get_shader_parameter("flash")!=0 or absf(left-zone.left+WorldView.CAMERA_X)>.01 or absf(strip.size.x-zone.right+zone.left)>.01:
 				push_error("Missing or moving strip "+spec.id)
 				failures+=1
+		road.advance_to(zone.middle)
 		road.brake(zone.middle)
 		var m:=ShotSim.new(spec,road.launch_tick)
 		view.paint(spec,zone.middle,0,m.snapshot()[1],{},1,road)
+		if not view.brake_mark.visible or view.brake_mark.material.get_shader_parameter("flash")!=1:
+			push_error("Missing brake flash "+spec.id)
+			failures+=1
+		road.advance_to(zone.middle+15)
+		view.paint(spec,zone.middle,.25,m.snapshot()[1],{},1,road)
 		if view.brake_mark.visible:
 			push_error("Strip still visible in flight "+spec.id)
 			failures+=1
+		if spec.id=="01":check_recoil(view,zone)
+
+func check_recoil(view:WorldView,zone:BrakeZone)->void:
+	var spec:LevelSpec=Book.LEVELS["01"]
+	for model in SessionState.SKINS.size():
+		view.van_skin=model
+		var wheel:=ArtLayer.texture_for("van/wheel" if model==0 else "fleet/wheel%d"%model)
+		for press in [zone.middle,zone.middle-16]:
+			var road:=BrakeRun.new(spec,zone)
+			road.brake(press)
+			for frames in [3,26]:
+				road.advance_to(press+frames)
+				view.paint(spec,press,frames/60.0,[],{},1,road,[],.05 if road.perfect else 0.0)
+				var heights:=[]
+				for i in view.next:
+					if view.sprites[i].texture==wheel:heights.append(view.sprites[i].position.y)
+				var rear:=575.0 if frames==3 and road.perfect else 589.0
+				if heights!=[rear,589.0]:
+					push_error("Unexpected wheel lift on "+SessionState.SKINS[model])
+					failures+=1
+	view.van_skin=0
 
 func check_wreck(view:WorldView)->void:
 	var broken:=ArtLayer.texture_for("fleet/crumple")

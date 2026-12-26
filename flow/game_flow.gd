@@ -2,7 +2,7 @@ class_name GameFlow
 extends RefCounted
 
 signal attempt_started
-signal brake_applied
+signal brake_applied(precision:float,perfect:bool)
 signal launched(power:float)
 signal crashed(speed:float)
 signal impact(event:Array)
@@ -21,6 +21,8 @@ var session:=SessionState.new()
 var series:=Challenges.new()
 var level:LevelSpec
 const INTRO_TICKS:=60
+const IMPACT_TICKS:=3
+var freeze_ticks:=0
 var intro:=0
 var tick:=0
 var road:BrakeRun
@@ -52,6 +54,7 @@ func prepare(id:String,immediate:=false)->void:
 	result={}
 	locked=false
 	event_index=0
+	freeze_ticks=0
 	tick=0
 	page=0
 	trace=[]
@@ -138,11 +141,12 @@ func advance(pressed:bool)->void:
 func approach(pressed:bool)->void:
 	if pressed:
 		road.brake(tick)
-		brake_applied.emit()
+		freeze_ticks=IMPACT_TICKS if road.perfect else 0
+		brake_applied.emit(road.precision,road.perfect)
 		sim=ShotSim.new(level,road.launch_tick)
 		phase="FLIGHT"
 		trace=[[sim.core.x,sim.core.y]]
-		launched.emit(road.precision)
+		if freeze_ticks==0:launched.emit(road.precision)
 		return
 	tick+=1
 	if road.advance_to(tick):
@@ -151,6 +155,12 @@ func approach(pressed:bool)->void:
 		commit()
 
 func fly()->void:
+	# Only the presentation gets a 50 ms beat. Keep the rack, parcel and
+	# moving fixtures on the same physics sample, including across pause.
+	if freeze_ticks>0:
+		freeze_ticks-=1
+		if freeze_ticks==0:launched.emit(road.precision)
+		return
 	for i in 2:
 		# A late tap can still run out of stopping distance during flight.
 		if road.advance_to(road.frame+.5):
@@ -241,7 +251,7 @@ func back()->void:
 func pause()->void:
 	if phase in ["DRIVE","FLIGHT","SETTLE","READY","RESULT"]:push("PAUSED")
 
-const SAVED_FIELDS:=["road","intro","phase","level","result","sim","page","tab","mode","tick","previous","trace","guide"]
+const SAVED_FIELDS:=["road","intro","phase","level","result","sim","page","tab","mode","tick","previous","trace","guide","freeze_ticks"]
 
 func bookmark()->Dictionary:
 	var saved:={"stack":stack.duplicate()}

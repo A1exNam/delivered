@@ -232,7 +232,8 @@ func refresh()->void:
 			time=g.sim.t
 			poses=g.sim.snapshot()[1]
 			if g.phase!="RESULT":tail=g.trace
-		world.paint(g.level,n,time,poses,info,clock,g.road,tail)
+		var windup:=(GameFlow.IMPACT_TICKS-g.freeze_ticks)/60.0 if g.road.perfect else 0.0
+		world.paint(g.level,n,time,poses,info,clock,g.road,tail,windup)
 	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or hud.revealing_result():
 		hud.clock=clock
 		if hud.revealing_result():
