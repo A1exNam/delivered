@@ -39,34 +39,22 @@ def wait_for_receipt(page, *, complete=True, timeout=9):
     raise AssertionError("Missing complete receipt" if complete else "Missed the reveal")
 
 
-def hold_brake(page, device, duration_ms=600, advance=None):
-    """Press and release on the field. A tap can't exercise sustained touch."""
-    wait = advance or page.wait_for_timeout
+def tap(page, device, primary=False):
+    """Use a complete, single input, with no delay before release."""
+    x,y = (97,394) if primary else (330,208)
     if device=="keyboard":
-        page.keyboard.down("Space")
-        wait(duration_ms)
-        page.keyboard.up("Space")
+        page.keyboard.press("Space")
     elif device=="touch":
-        session = page.context.new_cdp_session(page)
-        try:
-            session.send("Input.dispatchTouchEvent",dict(type="touchStart",touchPoints=[dict(x=330,y=208,id=0)]))
-            wait(duration_ms)
-            session.send("Input.dispatchTouchEvent",dict(type="touchEnd",touchPoints=[]))
-        finally:
-            session.detach()
+        page.touchscreen.tap(x,y)
     else:
-        page.mouse.move(330,208)
-        page.mouse.down()
-        wait(duration_ms)
-        page.mouse.up()
+        page.mouse.click(x,y)
 
 
 def route(browser, device, destination, special_orders):
-    # Issue actual button edges against a controlled browser clock so
-    # waiting for a touch acknowledgement cannot extend the hold.
-    brake_ms = [1900,1000,1650,750,1600,1800,1920]
+    # Drive ticks at the bright spot, starting at the first moving frame.
+    centers = [143,95,124,68,102,177,143]
     if special_orders:
-        brake_ms = [1860,2100,1200,1800,1620,1870,1930]
+        centers = [150,170,112,143,132,145,151]
     page = browser.new_page(viewport={"width":800,"height":450}, has_touch=device=="touch")
     errors = []
     page.on("console", lambda m:errors.append(m.text) if m.type=="error" else None)
@@ -88,28 +76,21 @@ def route(browser, device, destination, special_orders):
     idle = wait_for_receipt(page)
     (destination/(device+"-idle.png")).write_bytes(idle)
     assert sample(idle,(71,597,109,605))<174, "Idle approach must fail"
-    def press(primary=False):
-        x,y = (97,394) if primary else (330,208)
-        if device=="keyboard":
-            page.keyboard.press("Space")
-        elif device=="touch":
-            page.touchscreen.tap(x,y)
-        else:
-            page.mouse.click(x,y)
     records = []
-    for address, delay in enumerate(brake_ms,1):
-        press(primary=True)
+    for address, tick in enumerate(centers,1):
+        delay = round(tick*1000/60)
+        tap(page,device,primary=True)
         advance(17)  # Consume Retry/Next before counting the approach.
         advance(delay)
-        hold_brake(page,device,advance=advance)
+        tap(page,device)
         advance(3000)
-        press()  # Finish the receipt animation.
+        tap(page,device)  # Finish the receipt animation.
         advance(100)
         name = "%s-%02d.png"%(device,address)
         shot = page.screenshot(path=str(destination/name))
         # Only Next level has the white cargo tile. Retry is solid here.
         accepted = sample(shot,(71,597,109,605))>174 and 107<sample(shot,(349,610,362,646))<142
-        entry = dict(frame=name, accepted=accepted, brake_at_ms=delay, hold_ms=600)
+        entry = dict(frame=name, accepted=accepted, brake_at_ms=delay, target_tick=tick)
         records.append(entry)
         print(json.dumps(entry), flush=True)
         assert accepted, (device,address,"Expected Next",errors)

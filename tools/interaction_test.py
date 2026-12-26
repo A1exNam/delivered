@@ -2,7 +2,7 @@
 import json, os, sys, threading, functools, http.server
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from route_test import hold_brake, sample, wait_for_receipt
+from route_test import tap as tap_field, sample, wait_for_receipt
 
 
 class Local(http.server.SimpleHTTPRequestHandler):
@@ -62,7 +62,7 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             def snap(name):
                 page.screenshot(path=str(out/(name+".png")))
                 print(name,page.evaluate("delays"),flush=True)
-            hold_brake(page,"mouse",100)
+            tap_field(page,"mouse")
             opening=wait_for_receipt(page,complete=False)
             (out/"before_skip.png").write_bytes(opening)
             page.keyboard.press("Space")
@@ -70,12 +70,12 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             # reveal ends, without restarting the van underneath it.
             wait_for_receipt(page,timeout=1.1)
             snap("initial")
-            # Same start position, distinct weak, spent and full impulses.
-            for attempt,held in enumerate([100,1100,200,600]):
-                click(156,630,1900)
-                hold_brake(page,"mouse",held)
+            # Three early misses, then brake at the center on the same road.
+            for attempt,delay in enumerate([600,1100,1450,2383]):
+                click(156,630,delay)
+                tap_field(page,"mouse")
                 shot=wait_for_receipt(page)
-                assert (sample(shot,(71,597,109,605))>174)==(held==600), (attempt,held)
+                assert (sample(shot,(71,597,109,605))>174)==(attempt==3), (attempt,delay)
                 snap("retry%d"%attempt)
             click(156,634,1050)
             snap("next")

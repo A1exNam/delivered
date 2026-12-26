@@ -2,7 +2,7 @@
 import json, os, time, sys, statistics, math
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from route_test import hold_brake, wait_for_receipt
+from route_test import tap as tap_field, wait_for_receipt
 out=Path(sys.argv[1])
 out.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as p:
@@ -42,9 +42,9 @@ with sync_playwright() as p:
     while time.monotonic()-start<1200:
         # Keep the same six approaches as the campaign progresses. Selecting
         # an order from Levels includes one second of reading time.
-        for delay,held in [(1900,600),(960,200),(2100,980),(1450,560),(1870,610),(350,110)]:
+        for delay in [2383,960,3000,1450,2150,350]:
             click(178,244,1000+delay)
-            hold_brake(page,"mouse",held)
+            tap_field(page,"mouse")
             wait_for_receipt(page,timeout=14)
             click(1215,57)
             click(640,500)
@@ -52,13 +52,13 @@ with sync_playwright() as p:
         key()
         click(782,580)
         click(560,210)
-        click(640,634,2900)
+        click(640,634,3500)
         for player in range(2):
             for attempt in range(3):
-                hold_brake(page,"mouse",600)
+                tap_field(page,"mouse")
                 wait_for_receipt(page,timeout=14)
-                click(139,635,1900 if attempt<2 else 680)
-            if player==0:click(640,520,2900)
+                click(139,635,2500 if attempt<2 else 680)
+            if player==0:click(640,520,3500)
         key()
         key()
         loops+=1

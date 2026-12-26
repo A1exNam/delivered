@@ -3,7 +3,7 @@ import os, sys, json, shutil, time, statistics, threading, functools, http.serve
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageStat
-from route_test import hold_brake, wait_for_receipt
+from route_test import tap as tap_field, wait_for_receipt
 web=Path(sys.argv[1]).resolve()
 dest=Path(sys.argv[2]).resolve()
 dest.mkdir(parents=True,exist_ok=True)
@@ -98,9 +98,9 @@ with sync_playwright() as pw:
         tap(640,500)
         snap('routes_%d'%dpr)
         frame.evaluate('bench.length=0')
-        tap(179,239,2900)
+        tap(179,239,3383)
         frames('drive_%d'%dpr)
-        hold_brake(page,'touch')
+        tap_field(page,'touch')
         wait_for_receipt(page)
         frames('landing_%d'%dpr)
         snap('result_%d'%dpr)
@@ -153,8 +153,8 @@ with sync_playwright() as pw:
             results['scroll']=frame.evaluate('[scrollX,scrollY]')
             tap(640,200)
             snap('resume')
-            hold_brake(page,'keyboard',180)
-            snap('released')
+            tap_field(page,'keyboard')
+            snap('second_press')
         page.close()
     b.close()
 server.shutdown()
