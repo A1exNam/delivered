@@ -1,0 +1,112 @@
+class_name BrakeZone
+extends RefCounted
+
+# Different approaches to the same fixed strip. Each pair is the starting
+# fraction of cruising speed and the exponent of the acceleration curve.
+const RAMPS:=[Vector2(.30,1),Vector2(.38,.60),Vector2(.14,1.6),
+	Vector2(.24,2.4),Vector2(.56,1.1),Vector2(.29,.48),Vector2(.18,1),Vector2(.12,2.8)]
+const ROUTE:=[
+	0,2,0,3,5,2,0,3,1,6,
+	2,1,6,4,3,0,5,2,0,3,
+	4,6,3,1,2,0,5,6,3,4,
+	0,2,4,3,1,6,5,2,0,4,
+	6,1,3,5,0,2,7,2,4,6]
+const AXLE:=74.0
+const HZ:=60.0
+
+var origin:float
+var aim:int
+var early:float
+var late:float
+var middle:int
+var half_time:float
+var peak_time:float
+var entry:float
+var cruise:float
+var initial:float
+var exponent:float
+var left:float
+var right:float
+var focus:float
+var classic:bool
+
+# Pick the three-stamp route nearest the intended trick, e.g. via the
+# springboard rather than the direct path into the second swimming pool.
+static func tour(spec:LevelSpec)->BrakeZone:
+	var slot:=Coast.STOPS.find(spec.id)
+	var bands:Array=TourWindows.BANDS[spec.id] if slot>=0 else Hints.WINDOWS[spec.id]
+	if slot<0:slot=50+int(spec.id.substr(1))-1
+	return BrakeZone.new(spec,bands[0],bands[1],Coast.ideal(spec.id),slot)
+
+func _init(spec:LevelSpec,passes:Array,perfect:Array,preferred:int,slot:=-1)->void:
+	origin=spec.start_x
+	var best:Array=perfect[0]
+	for band in perfect:
+		if absf(preferred-.5*(band[0]+band[1]))<absf(preferred-.5*(best[0]+best[1])):best=band
+	aim=(best[0]+best[1])>>1
+	for band in passes:
+		if aim>=band[0] and aim<=band[1]:
+			early=band[0]-.5
+			late=band[1]+.5
+			break
+	assert(early<aim and aim<late)
+	focus=Ballistics.van(aim,origin)+AXLE
+	classic=slot<0
+	if classic:
+		middle=aim
+		left=Ballistics.van(early,origin)+AXLE
+		right=Ballistics.van(late,origin)+AXLE
+		peak_time=minf(4,minf(aim-best[0],best[1]-aim))
+		return
+
+	# The strip gets narrower and the approach faster in campaign order.
+	# Compute the run-up once. No slowing down or steering inside the strip.
+	var progress:=minf(slot/49.0,1.0)
+	var remaining:=1-progress
+	var width:=34+46*remaining+66*pow(remaining,4)
+	if slot>=50:width=33-(slot-50)*.7
+	left=focus-width*.5
+	right=focus+width*.5
+	cruise=185+45*progress
+	half_time=width*.5*HZ/cruise
+	var ramp:Vector2=RAMPS[ROUTE[slot%ROUTE.size()]]
+	exponent=ramp.y
+	var distance:=left-AXLE-origin
+	var average:=cruise*(ramp.x+(1-ramp.x)/(1+exponent))
+	middle=roundi(distance*HZ/average+half_time)
+	entry=middle-half_time
+	# Align the brightest point with a real physics tick, preserving velocity
+	# at the seam between the accelerating and cruising portions.
+	initial=((1+exponent)*distance*HZ/entry-cruise)/exponent
+	var before:float=(aim-best[0]+.5)/(aim-early)
+	var after:float=(best[1]+.5-aim)/(late-aim)
+	peak_time=half_time*minf(.30,minf(before,after))
+
+func speed(t:float)->float:
+	if classic:return 70+44*t/HZ
+	return lerpf(initial,cruise,pow(clampf(t/entry,0,1),exponent))
+
+func center(t:float)->float:
+	if classic:return Ballistics.van(t,origin)
+	if t>=entry:return focus-AXLE+(t-middle)*cruise/HZ
+	return origin+t/HZ*(initial+(speed(t)-initial)/(1+exponent))
+
+# Level geometry and moving fixtures use the original 60 Hz trajectory
+# clock. Its rate changes by course segment, always forward. Rounding is
+# performed once, at input, with no clamping of misses to a winning shot.
+func course(t:float)->float:
+	if classic:return t
+	if t<entry:return t*early/entry
+	if t<middle:return lerpf(early,aim,(t-entry)/half_time)
+	if t<middle+half_time:return lerpf(aim,late,(t-middle)/half_time)
+	return late+(t-middle-half_time)
+
+func strength(t:float)->float:
+	if t<0:return 0.0
+	var wheel:=center(t)+AXLE
+	if wheel<left or wheel>right:return 0.0
+	var reach:=focus-left if wheel<focus else right-focus
+	return 1.0-absf(wheel-focus)/reach
+
+func bullseye(t:float)->bool:
+	return absf(t-middle)<peak_time or t==middle

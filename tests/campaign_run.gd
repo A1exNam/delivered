@@ -120,6 +120,57 @@ func check_locks()->void:
 	shoot(150)
 	require(f.session.recommended=="02" and not f.session.can_play("03"),"Replay preserves progression")
 
+# Sweep real input frames rather than assuming a reference tick always takes
+# 1/60 s. Additional routes (for example a direct duck shot) still count.
+func check_zones()->void:
+	var last:={}
+	var total:={}
+	var longest:=0
+	var most:=0
+	var width:=INF
+	var duration:=INF
+	var previous_id:=""
+	var neighbors:Array=Book.LEVELS.keys().filter(func(id):return id.begins_with("R"))
+	neighbors.sort()
+	for id in Coast.STOPS+neighbors:
+		var z:=BrakeZone.tour(Book.LEVELS[id])
+		var streaks:={}
+		var marked:=0
+		var aim:=TourGoals.grade(Book.LEVELS[id],ShotSim.simulate(id,z.aim))
+		require(aim.stars==3,"Center reaches 5/5 "+id)
+		require(z.right-z.left<width and z.half_time<duration,"Tighter than "+previous_id+" on "+id)
+		previous_id=id
+		duration=z.half_time
+		width=z.right-z.left
+		require(z.initial>0 and z.initial<z.cruise and z.entry>40,"Readable run-up "+id)
+		require(is_equal_approx(z.center(z.middle)+BrakeZone.AXLE,z.focus),"Wheel alignment "+id)
+		require(is_equal_approx(z.center(z.entry-.00001)+BrakeZone.AXLE,z.left),"Continuous approach "+id)
+		var prev_x:=z.origin-1
+		var prev_n:=-1.0
+		var bands:Array=TourWindows.BANDS[id] if id in Coast.STOPS else Hints.WINDOWS[id]
+		for t in 265:
+			var x:=z.center(t)
+			var n:=z.course(t)
+			require(x>prev_x and n>prev_n and z.speed(t)>0,"Forward motion "+id)
+			prev_x=x
+			prev_n=n
+			var tick:=roundi(n)
+			var hit:bool=bands[0].any(func(b):return tick>=b[0] and tick<=b[1])
+			if z.strength(t)>0:
+				marked+=1
+				require(hit,"Strip outside delivery interval "+id+" / "+str(t))
+			if z.bullseye(t):
+				require(bands[1].any(func(b):return tick>=b[0] and tick<=b[1]),"Center precision "+id)
+			if not hit or not id in Coast.STOPS:continue
+			streaks[t]=last.get(t,0)+1
+			total[t]=total.get(t,0)+1
+			longest=maxi(longest,streaks[t])
+			most=maxi(most,total[t])
+		require(marked>=7 and absf(marked-2*z.half_time)<=1,"Visible time "+id)
+		last=streaks
+	print("Tap timing: fixed consecutive=",longest," total=",most)
+	require(longest<=3 and most<=19,"One rhythm should not clear the route")
+
 # At full charge the reference bands still apply. Count only those with
 # sufficient braking distance, keyed by when the player starts braking.
 func check_tempo()->void:
@@ -249,6 +300,7 @@ func check_coast()->void:
 	require(SessionState.should_persist(false, PackedStringArray()),"Exports keep progress by default")
 	require(not SessionState.should_persist(false, PackedStringArray(["--fresh"])),"Isolated export")
 	require(not SessionState.should_persist(true, PackedStringArray(["--keep-progress","--fresh"])),"Fresh launch takes precedence")
+	check_zones()
 	check_tempo()
 	check_brake_inputs()
 	check_crashes()
