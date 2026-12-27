@@ -1,7 +1,6 @@
 class_name DeliveryHUD
 extends Paper
 
-const ROAD_FONT:=preload("res://text/fonts/LilitaOne-Regular.ttf")
 # Seconds from the committed landing, shared by every result and input method.
 const VERDICT_AT:=.60
 const CARD_FADE:=.36
@@ -23,10 +22,23 @@ var selected_key:="01"
 var pages:=1
 var confirm_action:=""
 var wheel_pointer:=Line2D.new()
+var wheel_style:=LabelSettings.new()
+var wheel_caption:Label
 
 func _init()->void:
-	wheel_pointer.points=PackedVector2Array([Vector2(-9,7),Vector2.ZERO,Vector2(9,7)])
-	wheel_pointer.width=4
+	var lettering:=FontVariation.new()
+	lettering.base_font=DISPLAY
+	lettering.variation_transform=Transform2D(Vector2(1,.15),Vector2.DOWN,Vector2.ZERO)
+	lettering.spacing_space=2
+	wheel_style.font=lettering
+	wheel_style.font_size=31
+	wheel_style.outline_size=8
+	wheel_style.outline_color=INK
+	wheel_style.shadow_color=Color("102339")
+	wheel_style.shadow_size=6
+	wheel_style.shadow_offset=Vector2(0,3)
+	wheel_pointer.points=PackedVector2Array([Vector2(-11,6),Vector2.ZERO,Vector2(11,6)])
+	wheel_pointer.width=6
 	wheel_pointer.default_color=Color.WHITE
 	wheel_pointer.begin_cap_mode=Line2D.LINE_CAP_ROUND
 	wheel_pointer.end_cap_mode=Line2D.LINE_CAP_ROUND
@@ -34,6 +46,14 @@ func _init()->void:
 	wheel_pointer.antialiased=true
 	wheel_pointer.hide()
 	add_child(wheel_pointer)
+
+func reset_page()->void:
+	# Return the caption to the shared label pool without its lettering.
+	if wheel_caption!=null:
+		wheel_pointer.hide()
+		wheel_caption.label_settings=null
+		wheel_caption=null
+	super.reset_page()
 
 func storage_note()->String:
 	return "Saved on this device" if flow.session.persistent else "This session only"
@@ -52,7 +72,6 @@ func area(action:String,x:float,y:float,w:float,h:float)->void:
 
 func render()->void:
 	reset_page()
-	wheel_pointer.hide()
 	van_skin=flow.session.van_skin
 	pages=1
 	match flow.phase:
@@ -123,12 +142,21 @@ func brake_instructions(y:float,cue:=false)->void:
 	paper(257,y,456,104 if driving else 84,"button_primary")
 	text_at("Brake now!" if cue else prompt,257,y-18,426,35 if driving else 30,true,true)
 	text_at("Aim for green" if teach_wheel else "Front wheel on green",257,y+20,426,24,true)
-	if teach_wheel:
-		var x:=flow.road.zone.focus-WorldView.CAMERA_X
-		var bottom:=WorldView.ROAD_TOP+WorldView.STRIP_HEIGHT
-		wheel_pointer.position=Vector2(x,bottom+7)
-		wheel_pointer.show()
-		text_at("Front wheel here",x,bottom+32,240,27,true,false,false,ROAD_FONT)
+	if teach_wheel:wheel_hint()
+
+func wheel_hint()->void:
+	var zone:=flow.road.zone
+	var x:=zone.focus-WorldView.CAMERA_X
+	var bottom:=WorldView.ROAD_TOP+WorldView.STRIP_HEIGHT
+	var approach:=smoothstep(0.0,1.0,zone.strength(flow.tick))
+	wheel_pointer.position=Vector2(x,bottom+6)
+	wheel_pointer.show()
+	wheel_caption=text_at("Front wheel here",x,bottom+34,284,wheel_style.font_size,true,false,false,wheel_style.font)
+	wheel_caption.label_settings=wheel_style
+	wheel_style.font_color=Color("ffda4a").lerp(Color("fffbee"),approach)
+	var size:=19.0+12*approach
+	for side in [-1,1]:
+		pic("fx/glint",x+side*(145+approach*9),bottom+34+side*6,size,size,side*approach*24).modulate=Color("ffe16d")
 
 func ready_street()->void:
 	if flow.on_tour():
