@@ -34,7 +34,8 @@ var tour_task:=""
 var decor:={}
 var age:=0.0
 var release_shift:=0.0
-var brake_mark:ColorRect
+var brake_mark:Sprite2D
+var marked_zone:BrakeZone
 var celebrating:=false
 var faces:Array[Vector2]=[]
 var facts:={}
@@ -89,7 +90,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	position=Vector2(-CAMERA_X-road_offset,0)+shake
 	group.origin=-position
 	backdrop()
-	paint_brake_mark(road,tick,braking)
+	paint_brake_mark(road,braking)
 	group=Transform2D.IDENTITY
 	building(facade_left,facade_right)
 	group.origin.y=-elevation
@@ -273,20 +274,54 @@ func order_markers()->void:
 		if tour_task in ["melody","duet"]:pic("fx/note",point.x,mark_y,24,24)
 		else:pic("ui/arrow_right",point.x,mark_y,30,30,90)
 
+# A miss stays unpainted. Keep the forecast in the view so nothing in
+# braking, collision handling or scoring can read a colour back as a grade.
+const BRAKE_COLORS:=[Color.TRANSPARENT,Color("#ff7124"),Color("#ffe52e"),Color("#21f486")]
+
+static func brake_colors(road:BrakeRun,special:bool)->Image:
+	var z:=road.zone
+	var mode:="tour"
+	if z.classic:mode="special" if special else "classic"
+	var runs:Array=BrakeRatings.RUNS[mode+"/"+road.level.id]
+	var span:=z.right-z.left
+	# Eight texels per road pixel keep the boundary within 1/16 px even
+	# with fractional strip widths. Never blend between adjacent runs.
+	var width:=ceili(span*8)
+	var row:=Image.create(width,1,false,Image.FORMAT_RGBA8)
+	var column:=0
+	for i in runs.size():
+		var limit:=width
+		if i+1<runs.size():
+			# Put the cut halfway between the last wheel position of this
+			# grade and the first of the next, including accelerating routes.
+			var press:int=runs[i+1][0]
+			var edge:=(z.center(press-1)+z.center(press))*.5+BrakeZone.AXLE
+			limit=roundi(width*clampf((edge-z.left)/span,0,1))
+		if limit>column:
+			row.fill_rect(Rect2i(column,0,limit-column,1),BRAKE_COLORS[runs[i][1]])
+		column=limit
+	return row
+
 # Screen-space strip on the street plane, fixed relative to the starting
 # point even on a scrolling bus route. Reuse the same material every frame.
-func paint_brake_mark(road:BrakeRun,tick:float,braking:float)->void:
+func paint_brake_mark(road:BrakeRun,braking:float)->void:
 	if road==null or road.crashed() or (elapsed>=0 and (braking<0 or road.precision<=0 or braking>=.22)):
 		if brake_mark!=null:brake_mark.hide()
 		return
 	if brake_mark==null:
-		brake_mark=ColorRect.new()
-		brake_mark.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		# Preserve fractional wheel positions instead of snapping a UI control.
+		brake_mark=Sprite2D.new()
+		brake_mark.centered=false
+		brake_mark.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		brake_mark.material=ShaderMaterial.new()
 		brake_mark.material.shader=preload("res://world/brake_mark.gdshader")
 		add_child(brake_mark)
 	var z:=road.zone
 	var span:=z.right-z.left
+	if marked_zone!=z:
+		marked_zone=z
+		brake_mark.texture=ImageTexture.create_from_image(brake_colors(road,highlight_order))
+		brake_mark.material.set_shader_parameter("span",span)
 	var flash:=0.0
 	var alpha:=1.0
 	if braking>=0:
@@ -296,12 +331,9 @@ func paint_brake_mark(road:BrakeRun,tick:float,braking:float)->void:
 	brake_mark.show()
 	order+=1
 	brake_mark.z_index=order
-	brake_mark.position=Vector2(z.left+road_offset-22*spread,624-6*spread)
-	brake_mark.size=Vector2(span+44*spread,26+12*spread)
+	brake_mark.position=Vector2(z.left+road_offset,624-6*spread)
+	brake_mark.scale=Vector2(span/brake_mark.texture.get_width(),26+12*spread)
 	brake_mark.modulate.a=alpha
-	brake_mark.material.set_shader_parameter("span",span)
-	brake_mark.material.set_shader_parameter("focus",(z.focus-z.left)/span)
-	brake_mark.material.set_shader_parameter("overlap",z.strength(tick))
 	brake_mark.material.set_shader_parameter("flash",flash)
 	if road.perfect and flash>0:
 		var radius:=14+14*flash
