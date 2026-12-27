@@ -9,8 +9,10 @@ var grades:=[0,0,0,0]
 
 func play(game:GameFlow,id:String,press:int)->int:
 	game.prepare(id,true)
-	for i in press:game.advance(false)
-	game.advance(true)
+	for i in press:
+		if game.phase!="DRIVE":break
+		game.advance(false)
+	if game.phase=="DRIVE":game.advance(true)
 	for i in 460:
 		if game.phase not in ["FLIGHT","SETTLE"]:break
 		game.advance(false)
