@@ -22,6 +22,18 @@ var duo:=false
 var selected_key:="01"
 var pages:=1
 var confirm_action:=""
+var wheel_pointer:=Line2D.new()
+
+func _init()->void:
+	wheel_pointer.points=PackedVector2Array([Vector2(-9,7),Vector2.ZERO,Vector2(9,7)])
+	wheel_pointer.width=4
+	wheel_pointer.default_color=Color.WHITE
+	wheel_pointer.begin_cap_mode=Line2D.LINE_CAP_ROUND
+	wheel_pointer.end_cap_mode=Line2D.LINE_CAP_ROUND
+	wheel_pointer.joint_mode=Line2D.LINE_JOINT_ROUND
+	wheel_pointer.antialiased=true
+	wheel_pointer.hide()
+	add_child(wheel_pointer)
 
 func storage_note()->String:
 	return "Saved on this device" if flow.session.persistent else "This session only"
@@ -40,6 +52,7 @@ func area(action:String,x:float,y:float,w:float,h:float)->void:
 
 func render()->void:
 	reset_page()
+	wheel_pointer.hide()
 	van_skin=flow.session.van_skin
 	pages=1
 	match flow.phase:
@@ -104,9 +117,18 @@ func brake_instructions(y:float,cue:=false)->void:
 	# Leave the top of the cake and the tallest balloons clear at rest.
 	var prompt:="Tap to brake" if router.touch else "Click or press Space"
 	var driving:=flow.phase=="DRIVE"
+	# The map and the classic campaign use different orders for the same addresses.
+	var number:=flow.session.number(flow.level.id)
+	var teach_wheel:=flow.mode=="campaign" and number.is_valid_int() and int(number)<=5
 	paper(257,y,456,104 if driving else 84,"button_primary")
 	text_at("Brake now!" if cue else prompt,257,y-18,426,35 if driving else 30,true,true)
-	text_at("Front wheel on green",257,y+20,426,24,true)
+	text_at("Aim for green" if teach_wheel else "Front wheel on green",257,y+20,426,24,true)
+	if teach_wheel:
+		var x:=flow.road.zone.focus-WorldView.CAMERA_X
+		var bottom:=WorldView.ROAD_TOP+WorldView.STRIP_HEIGHT
+		wheel_pointer.position=Vector2(x,bottom+7)
+		wheel_pointer.show()
+		text_at("Front wheel here",x,bottom+32,240,27,true,false,false,ROAD_FONT)
 
 func ready_street()->void:
 	if flow.on_tour():

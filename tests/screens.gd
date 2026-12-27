@@ -15,6 +15,7 @@ func render()->void:
 	screen_count+=1
 	var g:GameFlow=app.game
 	var labels:Array=app.hud.labels.slice(0,app.hud.written)
+	check_wheel_hint(g,labels)
 	for room in g.level.rooms:
 		for label in labels:
 			if room[0] in label.text.split(" ") or (room[0]+".") in label.text.split(" "):
@@ -23,7 +24,7 @@ func render()->void:
 	if g.phase=="READY":
 		var load_top:=g.level.ramp_y-g.level.cargo.h
 		for label in labels:
-			if label.text.begins_with("Front wheel on") and label.get_rect().end.y>load_top-6:
+			if label.text in ["Front wheel on green","Aim for green"] and label.get_rect().end.y>load_top-6:
 				issue+=1
 				push_error("Launch prompt overlaps cargo "+g.level.id)
 	if g.phase in ["READY","DRIVE","FLIGHT"] and labels.any(func(label):return label.text.contains("Release") or label.text.contains("Hold ") or label.text.contains("to save!")):
@@ -58,6 +59,22 @@ func render()->void:
 	if app.input.items.is_empty():
 		issue+=1
 		push_error("Empty screen "+app.game.phase)
+
+func check_wheel_hint(g:GameFlow,labels:Array)->void:
+	var first_five:=["01","27","42","35","05"] if g.session.coast else ["01","02","03","04","05"]
+	var expected:=g.mode=="campaign" and g.phase in ["READY","DRIVE"] and g.level.id in first_five
+	var pointer:Line2D=app.hud.wheel_pointer
+	var captions:=labels.filter(func(label):return label.text=="Front wheel here")
+	if pointer.visible!=expected or captions.size()!=int(expected):
+		push_error("Unexpected wheel hint on "+g.level.id+" in "+g.phase)
+		issue+=1
+		return
+	if expected:
+		var target:=g.road.zone.focus-WorldView.CAMERA_X
+		var box:Rect2=captions[0].get_rect()
+		if absf(pointer.position.x-target)>.01 or absf(box.get_center().x-target)>.01 or pointer.position.y<=WorldView.ROAD_TOP+WorldView.STRIP_HEIGHT or box.end.y>=686:
+			push_error("Misaligned wheel hint on "+g.level.id)
+			issue+=1
 
 func check_next_button()->void:
 	var hud:DeliveryHUD=app.hud
@@ -98,6 +115,7 @@ func render_tour(g:GameFlow)->void:
 		g.drive()
 		render()
 		release_load(g,Coast.ideal(id))
+		render()
 		for j in 410:
 			if g.phase=="RESULT":break
 			g.advance(false)
