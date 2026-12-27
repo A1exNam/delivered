@@ -10,6 +10,7 @@ func _init()->void:
 	neighbors.sort()
 	var attempts:=0
 	var marked:=0
+	var grades:=[0,0,0,0]
 	var errors:=0
 	var prev_duration:=INF
 	var last:={}
@@ -20,6 +21,7 @@ func _init()->void:
 	for id in Coast.STOPS+neighbors:
 		game.prepare(id,true)
 		var zone:=game.road.zone
+		var colors:=WorldView.brake_colors(game.road,game.special_order())
 		var duration:=2000*zone.half_time/BrakeZone.HZ
 		while game.phase=="DRIVE" and game.tick<600:game.advance(false)
 		if game.result.get("reason")!="crash" or duration>=prev_duration:
@@ -43,6 +45,14 @@ func _init()->void:
 			if game.phase!="RESULT" or (on_strip and not delivered) or (zone.bullseye(press) and game.result.stars!=3):
 				push_error("Unexpected result on %s at %d / %s"%[id,press,game.result.get("reason",game.phase)])
 				errors+=1
+			if on_strip and game.phase=="RESULT":
+				var wheel:=zone.center(press)+BrakeZone.AXLE
+				var column:=floori(colors.get_width()*(wheel-zone.left)/(zone.right-zone.left))
+				var stars:int=game.result.stars
+				grades[stars]+=1
+				if not colors.get_pixel(column,0).is_equal_approx(WorldView.BRAKE_COLORS[stars]):
+					push_error("Wrong brake colour on %s at %d, earned %d"%[id,press,stars])
+					errors+=1
 			inside+=int(on_strip)
 			passed+=int(delivered)
 			if slot<0 or not delivered:continue
@@ -59,6 +69,10 @@ func _init()->void:
 		attempts+=limit
 		marked+=inside
 		last=streaks
+	print("Marked presses by grade 0-3 ",grades)
+	if grades[0]>0 or 0 in grades.slice(1):
+		push_error("Missing or invalid brake grades")
+		errors+=1
 	if longest>3 or most>19:
 		push_error("A fixed delay clears too many orders")
 		errors+=1
