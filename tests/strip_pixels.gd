@@ -3,6 +3,7 @@ extends SceneTree
 var errors:=0
 var samples:=0
 var checks:=0
+var edges:=0
 
 func _init()->void:
 	call_deferred("test")
@@ -47,13 +48,32 @@ func test()->void:
 			var grade:=0
 			for run in BrakeRatings.RUNS["tour/"+id]:
 				if run[0]<=press:grade=run[1]
-			var expected:=road_only.get_pixel(px,y).lerp(WorldView.BRAKE_COLORS[grade],.76)
-			var delta_color:=frame.get_pixel(px,y)-expected
+			var street_pixel:=road_only.get_pixel(px,y)
+			var painted_pixel:=frame.get_pixel(px,y)
+			if px+.5<left or px+.5>=left+width:
+				# At an outer edge a wheel can be inside while the nearest
+				# pixel centre is outside. Check for bleed, then move the
+				# camera so the exact wheel coordinate is the sample point.
+				if painted_pixel!=street_pixel:
+					print("Outside strip ",id," ",press," at ",px+.5)
+					errors+=1
+				edges+=1
+				var origin:=view.position
+				view.position.x+=px+.5-wheel
+				strip.hide()
+				await RenderingServer.frame_post_draw
+				street_pixel=root.get_texture().get_image().get_pixel(px,y)
+				strip.show()
+				await RenderingServer.frame_post_draw
+				painted_pixel=root.get_texture().get_image().get_pixel(px,y)
+				view.position=origin
+			var expected:=street_pixel.lerp(WorldView.BRAKE_COLORS[grade],.76)
+			var delta_color:=painted_pixel-expected
 			checks+=1
 			if maxf(absf(delta_color.r),maxf(absf(delta_color.g),absf(delta_color.b)))>.012:
-				print("WHEEL ",id," ",press," ",wheel," ",grade," x=",px," actual=",frame.get_pixel(px,y)," expected=",expected," left=",left," right=",left+width)
+				print("WHEEL ",id," ",press," ",wheel," ",grade," x=",px," actual=",painted_pixel," expected=",expected," left=",left," right=",left+width)
 				errors+=1
 		if id=="01":print("Road 01 width=",width," pixels=",pixels," frame=",frame.get_size())
 		if pixels<24:errors+=1
-	print("OpenGL strip samples=",samples," wheel=",checks," errors=",errors)
+	print("OpenGL strip samples=",samples," wheel=",checks," subpixel edges=",edges," errors=",errors)
 	quit(int(errors>0))
