@@ -8,6 +8,9 @@ const SAUCERS:={"07":ContactSolver.SAUCER_X,"49":214.0,"R02":202.0}
 const WINDOW_RIGHT:=BrakeRun.WINDOW_RIGHT
 const CAMERA_X:=BrakeRun.CAMERA_X
 const CROSSING_TIME:=.38
+const ROAD_TOP:=612.0
+const ROAD_HEIGHT:=108.0
+const STRIP_HEIGHT:=14.0
 var road_offset:=0.0
 const WORKSHOPS:={"13":"worker","14":"mover","16":"mover","34":"worker","48":"mover"}
 const SINGLE_DECKERS:={
@@ -109,7 +112,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		# A bus can still move towards the van while the parcel is in flight.
 		center=minf(center,facade_left-BrakeRun.NOSE)
 		center-=force*(9*smoothstep(0,.18,impact)+10*sin(15*impact)*exp(-5*impact))
-	van(center,time,braking,moving,false,elapsed,impact,road)
+	van(center,time,braking,moving,false,elapsed,impact,road,brake_mark)
 	# Both the impact rays and the two flying shards belong behind the chick.
 	var hatched:=facts.has("hatch")
 	if hatched:finish_effects(age if state.has("hash") else 0.0)
@@ -321,25 +324,17 @@ func paint_brake_mark(road:BrakeRun,braking:float)->void:
 	if marked_zone!=z:
 		marked_zone=z
 		brake_mark.texture=ImageTexture.create_from_image(brake_colors(road,highlight_order))
-		brake_mark.material.set_shader_parameter("span",span)
-	var flash:=0.0
-	var alpha:=1.0
+		brake_mark.material.set_shader_parameter("extent",Vector2(span,STRIP_HEIGHT))
+	# Keep the entire strip opaque and pinned to the tyre contact line.
+	# On a tap it responds as a single piece, then retracts into the curb.
+	var height:=STRIP_HEIGHT
 	if braking>=0:
-		alpha=1-smoothstep(.04,.22,braking)
-		flash=(1.0 if road.perfect else .63*road.precision)*alpha
-	var spread:=smoothstep(0,.15,braking)*flash
+		var punch:=1.0 if road.perfect else .63*road.precision
+		height+=3.0*punch*smoothstep(0,.06,braking)
+		height*=1.0-smoothstep(.06,.22,braking)
 	brake_mark.show()
-	order+=1
-	brake_mark.z_index=order
-	brake_mark.position=Vector2(z.left+road_offset,624-6*spread)
-	brake_mark.scale=Vector2(span/brake_mark.texture.get_width(),26+12*spread)
-	brake_mark.modulate.a=alpha
-	brake_mark.material.set_shader_parameter("flash",flash)
-	if road.perfect and flash>0:
-		var radius:=14+14*flash
-		for side in [-1,1]:
-			var edge:float=(z.left if side<0 else z.right)-CAMERA_X
-			pic("fx/glint",edge+side*(8+180*braking),637+side*9,radius,radius,480*braking,flash)
+	brake_mark.position=Vector2(z.left+road_offset,ROAD_TOP)
+	brake_mark.scale=Vector2(span/brake_mark.texture.get_width(),height)
 
 func backdrop()->void:
 	var hour:=Coast.hour(s.id)
@@ -361,7 +356,7 @@ func backdrop()->void:
 	pic("coast/palm",10,449,247,291,0,1,tint)
 	pic("pier/flowers",39,568,294,62,0,1,tint)
 	pic("world/curb",640,601,1280,24)
-	pic("world/road",640,666,1280,108)
+	pic("world/road",640,ROAD_TOP+ROAD_HEIGHT*.5,1280,ROAD_HEIGHT)
 	for j in 5:pic("world/lane_mark",63+289*j,689,117,6,0,.7)
 
 func building(left:float,right:float)->void:
