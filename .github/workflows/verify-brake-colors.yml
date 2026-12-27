@@ -35,6 +35,7 @@ jobs:
           grep -F 'PASS startup' "$RUNNER_TEMP/tests.log"
           grep -F 'PASS 7 suites' "$RUNNER_TEMP/tests.log"
       - name: Verify the actual rendered strip over the street in OpenGL
+        if: always()
         shell: bash
         run: |
           set -euo pipefail

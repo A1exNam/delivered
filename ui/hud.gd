@@ -106,7 +106,7 @@ func brake_instructions(y:float,cue:=false)->void:
 	var driving:=flow.phase=="DRIVE"
 	paper(257,y,456,104 if driving else 84,"button_primary")
 	text_at("Brake now!" if cue else prompt,257,y-18,426,35 if driving else 30,true,true)
-	text_at("Front wheel on the bright spot",257,y+20,426,24,true)
+	text_at("Front wheel on green",257,y+20,426,24,true)
 
 func ready_street()->void:
 	if flow.on_tour():

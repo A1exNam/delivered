@@ -245,7 +245,7 @@ func check_braking(view:WorldView)->void:
 	for spec in Book.LEVELS.values():
 		var zone:=BrakeZone.tour(spec)
 		var road:=BrakeRun.new(spec,zone)
-		var row:Texture2D
+		var row:Texture2D=null
 		for n in [0,zone.middle]:
 			view.paint(spec,n,-1,[],{},1,road)
 			var strip:=view.brake_mark
