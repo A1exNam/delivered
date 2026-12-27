@@ -39,9 +39,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' godot --audio-driver Dummy --display-driver x11 --rendering-method gl_compatibility --resolution 1280x720 --path . --script res://tests/strip_pixels.gd 2>&1 | tee "$RUNNER_TEMP/strip.log"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' godot --disable-vsync --audio-driver Dummy --display-driver x11 --rendering-method gl_compatibility --resolution 1280x720 --path . --script res://tests/strip_pixels.gd 2>&1 | tee "$RUNNER_TEMP/strip.log"
           grep -F 'OpenGL strip samples=' "$RUNNER_TEMP/strip.log"
-          if grep -E 'ERROR:|WARNING:' "$RUNNER_TEMP/strip.log"; then exit 1; fi
+          if grep -E 'ERROR:|WARNING:' "$RUNNER_TEMP/strip.log" | grep -vF 'WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.'; then exit 1; fi
       - name: Compare forecasts with live brake inputs
         if: always()
         shell: bash

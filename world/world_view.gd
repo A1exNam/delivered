@@ -34,7 +34,7 @@ var tour_task:=""
 var decor:={}
 var age:=0.0
 var release_shift:=0.0
-var brake_mark:TextureRect
+var brake_mark:ColorRect
 var marked_zone:BrakeZone
 var celebrating:=false
 var faces:Array[Vector2]=[]
@@ -309,9 +309,7 @@ func paint_brake_mark(road:BrakeRun,braking:float)->void:
 		if brake_mark!=null:brake_mark.hide()
 		return
 	if brake_mark==null:
-		brake_mark=TextureRect.new()
-		brake_mark.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		brake_mark.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		brake_mark=ColorRect.new()
 		brake_mark.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		brake_mark.material=ShaderMaterial.new()
 		brake_mark.material.shader=preload("res://world/brake_mark.gdshader")
@@ -320,7 +318,8 @@ func paint_brake_mark(road:BrakeRun,braking:float)->void:
 	var span:=z.right-z.left
 	if marked_zone!=z:
 		marked_zone=z
-		brake_mark.texture=ImageTexture.create_from_image(brake_colors(road,highlight_order))
+		var colors:=ImageTexture.create_from_image(brake_colors(road,highlight_order))
+		brake_mark.material.set_shader_parameter("brake_row",colors)
 		brake_mark.material.set_shader_parameter("span",span)
 	var flash:=0.0
 	var alpha:=1.0

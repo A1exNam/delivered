@@ -249,10 +249,11 @@ func check_braking(view:WorldView)->void:
 		for n in [0,zone.middle]:
 			view.paint(spec,n,-1,[],{},1,road)
 			var strip:=view.brake_mark
-			if strip.texture==null or strip.texture_filter!=CanvasItem.TEXTURE_FILTER_NEAREST or (row!=null and strip.texture!=row):
-				push_error("Missing, blended or regenerated brake colours "+spec.id)
+			var colors:Texture2D=strip.material.get_shader_parameter("brake_row")
+			if colors==null or (row!=null and colors!=row):
+				push_error("Missing or regenerated brake colours "+spec.id)
 				failures+=1
-			row=strip.texture
+			row=colors
 			var left:=strip.position.x+view.position.x
 			if not strip.visible or strip.modulate.a!=1 or strip.material.get_shader_parameter("flash")!=0 or absf(left-zone.left+WorldView.CAMERA_X)>.01 or absf(strip.size.x-zone.right+zone.left)>.01:
 				push_error("Missing or moving strip "+spec.id)
