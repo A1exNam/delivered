@@ -1,17 +1,15 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform float span;
-uniform float flash;
+uniform vec2 extent;
 
 void fragment() {
-	// Only clip the outside corners. The nearest-filtered row supplies
-	// a single, flat colour on either side of every internal boundary.
-	vec2 half_size = vec2(span * .5, 13.0);
-	float radius = min(7.0, span * .22);
-	vec2 corner = max(abs(UV * 2.0 - 1.0) * half_size - half_size + radius, vec2(0.0));
+	// Square top against the curb, round only the two outside bottom corners.
+	// Keep the nearest-filtered texture's colour and coverage unchanged.
+	float radius = min(5.5, extent.x * .5);
+	vec2 p = UV * extent;
+	vec2 corner = max(vec2(abs(p.x - extent.x * .5) - extent.x * .5, p.y - extent.y) + radius, vec2(0.0));
 	if (dot(corner, corner) > radius * radius) {
 		discard;
 	}
-	COLOR.a *= .76 + .16 * flash;
 }

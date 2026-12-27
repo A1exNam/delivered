@@ -225,7 +225,7 @@ func thumbnail(model:int,x:float,y:float,zoom:float)->void:
 	wheels(model,Vector2.ZERO,0)
 	group=Transform2D.IDENTITY
 
-func van(center:float,clock:float,braking:float,moving:bool,still:bool,flight:=-1.0,impact:=-1.0,road:BrakeRun=null)->void:
+func van(center:float,clock:float,braking:float,moving:bool,still:bool,flight:=-1.0,impact:=-1.0,road:BrakeRun=null,road_mark:Sprite2D=null)->void:
 	var precision:=road.precision if road!=null else 0.0
 	var perfect:=road!=null and road.perfect and impact<0
 	var pressure:=smoothstep(-.02,.09,braking)*(1-smoothstep(.11,.34,braking))
@@ -237,6 +237,10 @@ func van(center:float,clock:float,braking:float,moving:bool,still:bool,flight:=-
 		# Keep the front tyre on the road while the rear suspension unloads.
 		center-=8*sin(PI*clampf((braking-.11)/.24,0,1))
 	pic("coast/shadow",center,611,284,20,0,.76)
+	# Paint above the cast shadow but underneath the tyres and skid effects.
+	if road_mark!=null and road_mark.visible:
+		order+=1
+		road_mark.z_index=order
 	if braking>0 and braking<.42 and impact<0:
 		for side in [-1,1]:
 			var x:float=center+74*side

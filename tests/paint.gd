@@ -254,16 +254,29 @@ func check_braking(view:WorldView)->void:
 				failures+=1
 			row=strip.texture
 			var left:=strip.position.x+view.position.x
-			if not strip.visible or strip.modulate.a!=1 or strip.material.get_shader_parameter("flash")!=0 or absf(left-zone.left+WorldView.CAMERA_X)>.01 or absf(strip.get_rect().size.x*strip.scale.x-zone.right+zone.left)>.01:
+			var size:=strip.get_rect().size*strip.scale
+			if not strip.visible or strip.modulate.a!=1 or absf(left-zone.left+WorldView.CAMERA_X)>.01 or absf(size.x-zone.right+zone.left)>.01:
 				push_error("Missing or moving strip "+spec.id)
 				failures+=1
+			if strip.global_position.y!=612 or size.y!=14:
+				push_error("Strip must meet the road at full height "+spec.id)
+				failures+=1
+			for i in view.next:
+				var item:=view.sprites[i]
+				if item.texture==ArtLayer.texture_for("coast/shadow") and item.position.y==611 and item.z_index>=strip.z_index:
+					push_error("Van shadow covers brake colours "+spec.id)
+					failures+=1
 		road.advance_to(zone.middle)
 		road.brake(zone.middle)
 		var m:=ShotSim.new(spec,road.launch_tick)
-		view.paint(spec,zone.middle,0,m.snapshot()[1],{},1,road)
-		if not view.brake_mark.visible or view.brake_mark.material.get_shader_parameter("flash")!=1:
-			push_error("Missing brake flash "+spec.id)
-			failures+=1
+		for frame in [0,4,10]:
+			road.advance_to(zone.middle+frame)
+			view.paint(spec,zone.middle,frame/60.0,m.snapshot()[1],{},1,road)
+			var mark:=view.brake_mark
+			var height:=mark.get_rect().size.y*mark.scale.y
+			if not mark.visible or mark.global_position.y!=612 or mark.modulate.a!=1 or (frame==4 and height<=14) or (frame==10 and height>=14):
+				push_error("Brake strip moved off the curb, faded or missed its pulse "+spec.id)
+				failures+=1
 		road.advance_to(zone.middle+15)
 		view.paint(spec,zone.middle,.25,m.snapshot()[1],{},1,road)
 		if view.brake_mark.visible:
