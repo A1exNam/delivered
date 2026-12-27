@@ -1,7 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform sampler2D brake_row : source_color, filter_nearest, repeat_disable;
 uniform float span;
 uniform float flash;
 
@@ -14,6 +13,5 @@ void fragment() {
 	if (dot(corner, corner) > radius * radius) {
 		discard;
 	}
-	vec4 band = texture(brake_row, vec2(UV.x, .5));
-	COLOR = vec4(band.rgb, band.a * (.76 + .16 * flash) * COLOR.a);
+	COLOR.a *= .76 + .16 * flash;
 }

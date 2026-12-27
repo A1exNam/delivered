@@ -34,7 +34,7 @@ var tour_task:=""
 var decor:={}
 var age:=0.0
 var release_shift:=0.0
-var brake_mark:ColorRect
+var brake_mark:Sprite2D
 var marked_zone:BrakeZone
 var celebrating:=false
 var faces:Array[Vector2]=[]
@@ -309,8 +309,10 @@ func paint_brake_mark(road:BrakeRun,braking:float)->void:
 		if brake_mark!=null:brake_mark.hide()
 		return
 	if brake_mark==null:
-		brake_mark=ColorRect.new()
-		brake_mark.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		# Preserve fractional wheel positions instead of snapping a UI control.
+		brake_mark=Sprite2D.new()
+		brake_mark.centered=false
+		brake_mark.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		brake_mark.material=ShaderMaterial.new()
 		brake_mark.material.shader=preload("res://world/brake_mark.gdshader")
 		add_child(brake_mark)
@@ -318,8 +320,7 @@ func paint_brake_mark(road:BrakeRun,braking:float)->void:
 	var span:=z.right-z.left
 	if marked_zone!=z:
 		marked_zone=z
-		var colors:=ImageTexture.create_from_image(brake_colors(road,highlight_order))
-		brake_mark.material.set_shader_parameter("brake_row",colors)
+		brake_mark.texture=ImageTexture.create_from_image(brake_colors(road,highlight_order))
 		brake_mark.material.set_shader_parameter("span",span)
 	var flash:=0.0
 	var alpha:=1.0
@@ -331,7 +332,7 @@ func paint_brake_mark(road:BrakeRun,braking:float)->void:
 	order+=1
 	brake_mark.z_index=order
 	brake_mark.position=Vector2(z.left+road_offset,624-6*spread)
-	brake_mark.size=Vector2(span,26+12*spread)
+	brake_mark.scale=Vector2(span/brake_mark.texture.get_width(),26+12*spread)
 	brake_mark.modulate.a=alpha
 	brake_mark.material.set_shader_parameter("flash",flash)
 	if road.perfect and flash>0:
