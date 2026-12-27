@@ -31,19 +31,21 @@ func _init()->void:
 	lettering.variation_transform=Transform2D(Vector2(1,.15),Vector2.DOWN,Vector2.ZERO)
 	lettering.spacing_space=2
 	wheel_style.font=lettering
-	wheel_style.font_size=31
-	wheel_style.outline_size=8
+	wheel_style.font_size=25
+	wheel_style.outline_size=6
 	wheel_style.outline_color=INK
 	wheel_style.shadow_color=Color("102339")
-	wheel_style.shadow_size=6
-	wheel_style.shadow_offset=Vector2(0,3)
-	wheel_pointer.points=PackedVector2Array([Vector2(-11,6),Vector2.ZERO,Vector2(11,6)])
-	wheel_pointer.width=6
+	wheel_style.shadow_size=4
+	wheel_style.shadow_offset=Vector2(0,2)
+	wheel_pointer.points=PackedVector2Array([Vector2(0,9),Vector2(0,17)])
+	wheel_pointer.width=8
 	wheel_pointer.default_color=Color.WHITE
-	wheel_pointer.begin_cap_mode=Line2D.LINE_CAP_ROUND
 	wheel_pointer.end_cap_mode=Line2D.LINE_CAP_ROUND
-	wheel_pointer.joint_mode=Line2D.LINE_JOINT_ROUND
 	wheel_pointer.antialiased=true
+	var tip:=Polygon2D.new()
+	tip.polygon=PackedVector2Array([Vector2(-11,11),Vector2.ZERO,Vector2(11,11)])
+	tip.antialiased=true
+	wheel_pointer.add_child(tip)
 	wheel_pointer.hide()
 	add_child(wheel_pointer)
 
@@ -149,14 +151,15 @@ func wheel_hint()->void:
 	var x:=zone.focus-WorldView.CAMERA_X
 	var bottom:=WorldView.ROAD_TOP+WorldView.STRIP_HEIGHT
 	var approach:=smoothstep(0.0,1.0,zone.strength(flow.tick))
-	wheel_pointer.position=Vector2(x,bottom+6)
+	var caption_y:=bottom+39
+	wheel_pointer.position=Vector2(x,bottom+3)
 	wheel_pointer.show()
-	wheel_caption=text_at("Front wheel here",x,bottom+34,284,wheel_style.font_size,true,false,false,wheel_style.font)
+	wheel_caption=text_at("Front wheel here",x,caption_y,232,wheel_style.font_size,true,false,false,wheel_style.font)
 	wheel_caption.label_settings=wheel_style
 	wheel_style.font_color=Color("ffda4a").lerp(Color("fffbee"),approach)
-	var size:=19.0+12*approach
+	var size:=15.0+10*approach
 	for side in [-1,1]:
-		pic("fx/glint",x+side*(145+approach*9),bottom+34+side*6,size,size,side*approach*24).modulate=Color("ffe16d")
+		pic("fx/glint",x+side*(119+approach*7),caption_y+side*5,size,size,side*approach*24).modulate=Color("ffe16d")
 
 func ready_street()->void:
 	if flow.on_tour():
