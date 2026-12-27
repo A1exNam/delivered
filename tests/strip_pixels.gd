@@ -2,6 +2,7 @@ extends SceneTree
 
 var errors:=0
 var samples:=0
+var checks:=0
 
 func _init()->void:
 	call_deferred("test")
@@ -39,7 +40,20 @@ func test()->void:
 				errors+=1
 			samples+=1
 			pixels+=1
+		for press in range(zone.middle-30,zone.middle+31):
+			if zone.strength(press)<=0:continue
+			var wheel:=zone.center(press)+BrakeZone.AXLE-WorldView.CAMERA_X
+			var px:=floori(wheel)
+			var grade:=0
+			for run in BrakeRatings.RUNS["tour/"+id]:
+				if run[0]<=press:grade=run[1]
+			var expected:=road_only.get_pixel(px,y).lerp(WorldView.BRAKE_COLORS[grade],.76)
+			var delta_color:=frame.get_pixel(px,y)-expected
+			checks+=1
+			if maxf(absf(delta_color.r),maxf(absf(delta_color.g),absf(delta_color.b)))>.012:
+				print("WHEEL ",id," ",press," ",wheel," ",grade," x=",px," actual=",frame.get_pixel(px,y)," expected=",expected," left=",left," right=",left+width)
+				errors+=1
 		if id=="01":print("Road 01 width=",width," pixels=",pixels," frame=",frame.get_size())
 		if pixels<24:errors+=1
-	print("OpenGL strip samples=",samples," errors=",errors)
+	print("OpenGL strip samples=",samples," wheel=",checks," errors=",errors)
 	quit(int(errors>0))

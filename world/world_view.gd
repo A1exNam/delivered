@@ -284,9 +284,9 @@ static func brake_colors(road:BrakeRun,special:bool)->Image:
 	if z.classic:mode="special" if special else "classic"
 	var runs:Array=BrakeRatings.RUNS[mode+"/"+road.level.id]
 	var span:=z.right-z.left
-	# Four texels per road pixel keep the boundary within 1/8 px even
+	# Eight texels per road pixel keep the boundary within 1/16 px even
 	# with fractional strip widths. Never blend between adjacent runs.
-	var width:=ceili(span*4)
+	var width:=ceili(span*8)
 	var row:=Image.create(width,1,false,Image.FORMAT_RGBA8)
 	var column:=0
 	for i in runs.size():
