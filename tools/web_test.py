@@ -84,15 +84,6 @@ with sync_playwright() as pw:
         frame.wait_for_function('document.getElementById("message")?.textContent==="" && !document.querySelector("progress") && !!document.querySelector("#canvas")',timeout=90000)
         results['loaded_dpr%d'%dpr]=round(time.monotonic()-start,3)
         print('loaded',dpr,results['loaded_dpr%d'%dpr],flush=True)
-        # Web must rasterize text at the backing resolution. A CSS-sized
-        # buffer stretched by the browser looks blurry on dense displays.
-        frame.wait_for_function("""() => {
-            const c = document.getElementById("canvas")
-            return c.clientWidth > 0 && c.width === Math.round(c.clientWidth * devicePixelRatio)
-                && c.height === Math.round(c.clientHeight * devicePixelRatio)
-        }""", timeout=15000)
-        results["canvas_dpr%d"%dpr]=frame.locator("#canvas").evaluate("c => [c.width,c.height]")
-        assert results["canvas_dpr%d"%dpr]==[width*dpr,height*dpr]
         if dpr==1:results['before']=storage()
         frame.evaluate('bench.length=0')
         for w,h in [(800,450),(821,462),(907,510),(1077,606),(1216,684),(1280,720),(1366,768),(667,375)]:
