@@ -10,20 +10,20 @@ static func wider(a:Array,b:Array)->bool:
 
 func _init()->void:
 	var baking:bool="--bake" in OS.get_cmdline_user_args()
-	var game:=GameFlow.new()
-	game.session.coast=true
 	var rows:=PackedStringArray()
 	var count:=0
 	var errors:=0
 	for id in Coast.ORIGINAL:
-		game.prepare(id)
+		# These reference bands describe the original scenes and contact
+		# rules. GameFlow now uses the wheel position and remixed scenes.
+		var scene:LevelSpec=Book.LEVELS[id]
 		var pass_bands:=[]
 		var perfect:=[]
 		var ideal:=false
-		for n in game.level.max_brake_tick+1:
+		for n in scene.max_brake_tick+1:
 			var shot:=ShotSim.simulate(id,n)
 			var original:int=shot.score[0]
-			var result:=game.grade_order(shot)
+			var result:=TourGoals.grade(scene,shot)
 			count+=1
 			if result.invalid or result.score[0]!=result.stars or shot.score[0]!=original:errors+=1
 			if result.stars>0:

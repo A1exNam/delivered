@@ -110,7 +110,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		relay_view.z_index=order
 		relay_view.position=Vector2(0,-elevation)
 		relay_view.show()
-		relay_view.paint(s,physical,elapsed,facts,poses)
+		relay_view.paint(s,physical,elapsed,data,poses)
 	elif relay_view!=null:relay_view.hide()
 	if elapsed<0 and s.relay.is_empty():
 		if highlight_order or tour_task!="":order_markers()

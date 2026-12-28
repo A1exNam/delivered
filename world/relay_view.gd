@@ -18,13 +18,15 @@ var stages:Array
 var clock:float
 var time:float
 var events:Dictionary
+var contacts:Array
 var bodies:Array
 
-func paint(spec:LevelSpec,physical:float,elapsed:float,facts:Dictionary,poses:Array)->void:
+func paint(spec:LevelSpec,physical:float,elapsed:float,data:Dictionary,poses:Array)->void:
 	stages=spec.relay.stages
 	clock=physical
 	time=elapsed
-	events=facts
+	events=data.get("facts",{})
+	contacts=data.get("events",[])
 	bodies=poses
 	queue_redraw()
 
@@ -63,8 +65,31 @@ func _draw()->void:
 			var hit:=float(events.get("prop"+str(i),-1))
 			prop(leg,trigger,time-hit if hit>=0 else -1.0)
 		if leg.kind in ["switch","lever","domino"]:trigger=age
+	# A moving platform may have left the impact point by the next frame.
+	for j in range(contacts.size()-1,-1,-1):
+		var event:Array=contacts[j]
+		var age:float=time-event[0]
+		if age>.24:break
+		if event[1].begins_with("stage"):
+			var leg:Dictionary=stages[int(event[1].trim_prefix("stage"))]
+			if leg.kind!="lift":impact(Vector2(event[2],leg.y),age,leg.kind in RelayLayout.PASSIVE)
+		elif event[1]=="dock" and not bodies.is_empty():
+			impact(Vector2(event[2],event[3]+bodies[0][4]*.5),age,false)
 	for p in bodies:
 		if p[0]=="beach_ball" and not p[13]:beach_ball(p[1],p[2],29,deg_to_rad(p[5]))
+
+func impact(at:Vector2,age:float,passive:bool)->void:
+	var u:=clampf(age/.24,0,1)
+	var reach:=(55.0 if passive else 78.0)*u*(2-u)
+	var tint:=LIGHT if passive else BUTTER
+	for side in [-1,1]:
+		for i in 3:
+			var ray:=Vector2(side,0).rotated(-side*(.21+i*.44))
+			var tip:=at+ray*(17+reach*(1-.12*i))
+			var tail:=tip-ray*(15+6*i)*(1-u)
+			var color:=Color(CREAM if i==1 else tint,1-u*u)
+			draw_line(tail,tip,color,4.5-2*u,true)
+			dot(tip.x,tip.y,2.4*(1-u),color)
 
 func beach_ball(x:float,y:float,r:float,angle:float)->void:
 	var pivot:=Vector2(x,y)+Vector2(-r*.21,-r*.22).rotated(angle)
@@ -109,6 +134,10 @@ func wheels(x:float,y:float,w:float,truck:bool)->void:
 	bar(x-w*.48,body,w*.96,15,GOLD)
 	bar(x-w*.5,y,w,18,INK)
 	bar(x-w*.5,y,w,8,TEAL)
+	for j in 6:
+		var u:=x+(j-2.5)*w/6.5
+		dot(u,y+12,3.8,LIGHT)
+		dot(u+cos(clock*14)*2,y+12+sin(clock*14)*2,1.5,INK)
 
 func station(kind:String,x:float,y:float,w:float,age:float)->void:
 	var bend:=sin(PI*clampf(age/.16,0,1))*6.0
@@ -226,7 +255,7 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 		if age<0:beach_ball(x,y,29,-.21)
 		return
 	if kind=="gate":
-		var open:=smoothstep(.045,.28,trigger)
+		var open:=smoothstep(0,RelayLayout.GATE_OPEN_TIME,trigger)
 		var lower:=y+56-157*open
 		for side in [-1,1]:
 			var u:float=x+side*13

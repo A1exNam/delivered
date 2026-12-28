@@ -22,8 +22,11 @@ func _init()->void:
 				var shot:=m.run()
 				attempts+=1
 				var ok:bool=road.grade==DeliveryRules.grade(offset) and not shot.invalid and (road.grade>0)==(shot.stars>0)
+				if road.grade>0 and s.relay.is_empty() and id in LaunchPlan.SCENES:
+					ok=ok and shot.facts.has_all(LaunchPlan.SCENES[id])
 				if road.grade>0 and not s.relay.is_empty():
 					ok=ok and shot.count==s.cargo.units and shot.room==0 and shot.facts.has("entry0")
+					var trigger:=-1.0
 					for i in s.relay.stages.size()-1:
 						var stage:Dictionary=s.relay.stages[i]
 						var key:="stage"+str(i)
@@ -32,6 +35,10 @@ func _init()->void:
 						if stage.obstacle!="":
 							ok=ok and shot.facts.has("prop"+str(i))
 							impacts+=1
+						if ok and stage.obstacle=="gate":
+							ok=trigger>=0 and shot.facts["prop"+str(i)]-trigger>=RelayLayout.GATE_OPEN_TIME
+						if ok and stage.kind in ["switch","lever","domino"]:
+							trigger=shot.facts[key]
 						if stage.kind=="cups":
 							ok=ok and m.recovered==4 and m.lost_cups==0 and m.loose==0
 							released+=m.recovered

@@ -136,6 +136,23 @@ func check_bounces(s:LevelSpec)->void:
 	var furthest:float=last.x+last.span*.5+RelayLayout.TRAVEL.get(last.kind,0.0)
 	require(furthest<s.x-travel+BrakeRun.window_left(s),"Platform covers window "+s.id)
 
+func check_routes()->void:
+	var seen:={}
+	for i in Coast.STOPS.size():
+		var s:=Book.campaign(Coast.STOPS[i])
+		if s.relay.is_empty():continue
+		var steps:=PackedStringArray()
+		var interactions:=0
+		for leg in s.relay.stages:
+			if leg.kind=="table":continue
+			steps.append(leg.kind+":"+leg.obstacle)
+			interactions+=1+int(leg.obstacle!="")
+		var signature:=" ".join(steps)
+		require(not seen.has(signature),"Repeated route "+signature)
+		seen[signature]=true
+		if i>=60:
+			require(interactions>=(6 if i>=90 else 5),"Short route on "+s.id)
+
 func check_zones()->void:
 	var last:={}
 	var totals:={}
@@ -169,7 +186,8 @@ func check_brake_inputs()->void:
 	tour.session.coast=true
 	# A missed load must not ride an elevator through the right window.
 	for key in ["34","R08"]:
-		var scene:=Book.campaign(key)
+		# Keep covering the original lift even after its map stop was remixed.
+		var scene:LevelSpec=Book.LEVELS[key]
 		var zone:=BrakeZone.tour(scene)
 		for frame in range(zone.middle+ceili(zone.half_time)+1,260):
 			var road:=BrakeRun.new(scene,zone)
@@ -268,6 +286,7 @@ func check_coast()->void:
 	require(SessionState.should_persist(false, PackedStringArray()),"Exports keep progress by default")
 	require(not SessionState.should_persist(false, PackedStringArray(["--fresh"])),"Isolated export")
 	require(not SessionState.should_persist(true, PackedStringArray(["--keep-progress","--fresh"])),"Fresh launch takes precedence")
+	check_routes()
 	check_zones()
 	check_brake_inputs()
 	check_crashes()

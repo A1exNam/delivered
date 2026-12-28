@@ -81,6 +81,10 @@ func _init(spec:LevelSpec,passes:Array,perfect:Array,preferred:int,slot:=-1,rank
 		# Give even short launches a readable approach. Vary acceleration,
 		# not the final speed or the physical width of the window.
 		var desired:=63.0+posmod(slot*20+floori(slot/7.0)*30,74)
+		# Preserve the original timing of Night Shift and Freight Lift after
+		# moving their platforms. Slots count from zero, map numbers from one.
+		if slot+1==29:desired=61.0
+		if slot+1==43:desired=109.0
 		average=clampf(distance*HZ/(desired-reach*HZ/cruise),.235*cruise,.74*cruise)
 		exponent=maxf(1,1.42*cruise/average-1)
 	middle=roundi(distance*HZ/average+reach*HZ/cruise)

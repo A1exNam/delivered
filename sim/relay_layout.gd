@@ -13,6 +13,7 @@ const RESISTANCE:={"glass":.84,"paper":.94,"balloon":.86,"bell":.95,"gate":1.0}
 const PASSIVE:={"roof":.91,"shade":.94,"net":.96,"steel":.92}
 const MIN_VERTICAL:=80.0
 const LIFT_RISE:=48.0
+const GATE_OPEN_TIME:=.14
 const TRAVEL:={"cart":23.0,"truck":23.0,"crane":17.0}
 
 # A passive surface cannot supply kinetic energy. Solve from the landing
@@ -90,6 +91,8 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 	for j in stages.size():
 		var leg:Dictionary=stages[j]
 		var split:=.48 if j>0 else .60
+		# The preceding switch must finish opening before the load crosses.
+		if leg.obstacle=="gate":split=.55
 		leg.split=leg.duration*split
 		leg.length=gain*leg.duration*(split+(1-split)*leg.resistance)
 		leg.gain=gain
