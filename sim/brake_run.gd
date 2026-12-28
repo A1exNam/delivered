@@ -38,7 +38,9 @@ static func margin(spec:LevelSpec)->float:
 # travel of a moving bus without panning the street during an attempt.
 static func road_offset(spec:LevelSpec)->float:
 	var travel:=0.0 if spec.bus.is_empty() else absf(spec.bus[0])+12.0
-	return maxf(0,spec.x+WINDOW_RIGHT+margin(spec)+travel-1280-CAMERA_X)
+	# Extra pier length belongs to the flight, never to the timing strip.
+	var pier:=float(spec.relay.get("scroll",0.0))
+	return maxf(0,spec.x-pier+WINDOW_RIGHT+margin(spec)+travel-1280-CAMERA_X)
 
 func course(at:float)->float:
 	if not zone.classic:return zone.aim+(at-zone.middle)

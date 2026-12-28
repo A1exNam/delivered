@@ -121,11 +121,18 @@ func check_locks()->void:
 func check_bounces(s:LevelSpec)->void:
 	if s.relay.is_empty():return
 	var stages:Array=s.relay.stages
+	var ranges:=[]
 	for i in stages.size()-1:
 		var leg:Dictionary=stages[i]
 		var next_arc:Dictionary=stages[i+1]
 		var label:="%s/%s on %s"%[leg.kind,i,s.id]
 		var outgoing:float=leg.incoming*leg.elasticity+leg.preload_speed
+		var radius:float=leg.span*.5+RelayLayout.TRAVEL.get(leg.kind,0.0)
+		for other in ranges:
+			require(absf(leg.x-other.x)>=radius+other.y+12,"Overlapping supports "+label)
+		ranges.append(Vector2(leg.x,radius))
+		var nose:float=s.relay.rack+BrakeRun.NOSE-BrakeRun.RACK_X+DeliveryRules.width(s.difficulty,DeliveryRules.MAX_RANK)*.5
+		require(leg.x-radius>=nose+8,"Station behind the van "+label)
 		require(leg.incoming>0 and outgoing>0 and is_equal_approx(outgoing,-next_arc.vy),"Broken arc "+label)
 		require(absf(leg.grip)<=(1.42 if leg.kind=="sling" else 1.3),"Excess horizontal boost "+label)
 		if leg.kind in ["roof","shade","net","steel"]:
@@ -134,7 +141,7 @@ func check_bounces(s:LevelSpec)->void:
 	var last:Dictionary=stages[-2]
 	var travel:float=0.0 if s.bus.is_empty() else absf(s.bus[0])
 	var furthest:float=last.x+last.span*.5+RelayLayout.TRAVEL.get(last.kind,0.0)
-	require(furthest<s.x-travel+BrakeRun.window_left(s),"Platform covers window "+s.id)
+	require(furthest<s.x-travel+BrakeRun.window_left(s)-BrakeRun.margin(s),"Platform covers facade "+s.id)
 
 func check_routes()->void:
 	var seen:={}

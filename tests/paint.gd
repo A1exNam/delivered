@@ -773,9 +773,15 @@ func test()->void:
 			push_error("Wrong obstacle layer on "+id)
 			failures+=1
 		if s.relay.is_empty():continue
+		if view.pan!=0:
+			push_error("Camera moved during approach "+id)
+			failures+=1
 		road.brake(road.zone.middle)
 		var shot:=LaunchPlan.throw_at(road).run()
 		view.paint(s,road.pressed_at,shot.time,shot.parts,shot,2,road)
+		if not is_equal_approx(view.pan,s.relay.scroll):
+			push_error("Camera missed the delivery "+id)
+			failures+=1
 		check_rooms(view)
 	var count:=0
 	for k in Book.LEVELS:

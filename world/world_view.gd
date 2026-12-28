@@ -50,6 +50,28 @@ var physical:=0.0
 var s:LevelSpec
 var gate:=0.0
 var elapsed:=-1.0
+var pan:=0.0
+
+# Give the load room to leave the rack, then ease into a tracking shot.
+# The centre of the wheel stays fixed relative to the strip throughout
+# the approach. A short reversal stays in the same frame as the flipper.
+func pier_pan(center:float,poses:Array)->float:
+	var distance:=float(s.relay.get("scroll",0.0))
+	if distance<=0:return 0
+	var focus:=center+BrakeRun.RACK_X
+	if elapsed>=0 and not poses.is_empty() and not facts.has("crash"):
+		focus=maxf(focus,poses[0][1])
+		if facts.has("turn"):
+			for ev in state.get("events",[]):
+				if ev[1]=="turn":
+					focus=maxf(focus,ev[2])
+					break
+	var ramp:=minf(distance,120)
+	var x:=clampf(focus-minf(s.relay.rack+116,546),0,distance+ramp)
+	if x<ramp:return .5*x*x/ramp
+	if x<=distance:return x-.5*ramp
+	var remaining:=distance+ramp-x
+	return distance-.5*remaining*remaining/ramp
 
 # Cross the gap between the road and facade during unobstructed flight,
 # before the earliest contact. Match the launch and touch-down planes
@@ -92,7 +114,9 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			var fade:=force*pow(1-impact/.34,2)
 			shake=Vector2(9*cos(impact*76),5*sin(impact*93))*fade
 	# Keep the distant scenery and the controls steady during the jolt.
-	position=Vector2(-CAMERA_X-road_offset,0)+shake
+	var center:=road_offset+(road.center(drive_frame) if road!=null else Ballistics.van(drive_frame))
+	pan=pier_pan(center,poses)
+	position=Vector2(-CAMERA_X-road_offset-pan,0)+shake
 	group.origin=-position
 	backdrop()
 	paint_brake_mark(road,braking,drive_frame)
@@ -118,7 +142,6 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			pic("ui/heart_plate",807,366,42,42)
 			pic("ui/arrow_right",807,366,35,35,90)
 	group.origin.y=0
-	var center:=road_offset+(road.center(drive_frame) if road!=null else Ballistics.van(drive_frame))
 	var moving:=tick>0 and elapsed<0 and braking<0 and impact<0
 	if impact>=0:
 		# A bus can still move towards the van while the parcel is in flight.
@@ -366,7 +389,7 @@ func backdrop()->void:
 	var hour:=Coast.hour(s.id)
 	var horizon:String=["noon","golden","blue"][hour]
 	var shift:=float(s.order%3)*44.0
-	pic("coast/"+horizon,705-shift,301,1460,612)
+	pic("coast/"+horizon,705-shift-minf(57,pan*.06),301,1460,612)
 	for j in 3:
 		var drift:=fmod(time*11,1600)
 		var gx:=727.0+j*57-drift-shift
@@ -377,13 +400,13 @@ func backdrop()->void:
 		var sparkle:=.15+.55*absf(sin(time*1.5+j*5.3))
 		pic("fx/trail_dot",float(72+j*175)-shift,516+j*19%43,28,3,0,sparkle)
 	for j in 7:
-		pic("coast/rail",-112+j*274,549,275,85)
+		pic("coast/rail",-112+j*274-fposmod(.68*pan,274),549,275,85)
 	var tint:=1.0 if hour<2 else .69
-	pic("coast/palm",10,449,247,291,0,1,tint)
-	pic("pier/flowers",39,568,294,62,0,1,tint)
+	pic("coast/palm",10-pan,449,247,291,0,1,tint)
+	pic("pier/flowers",39-pan,568,294,62,0,1,tint)
 	pic("world/curb",640,601,1280,24)
 	pic("world/road",640,ROAD_TOP+ROAD_HEIGHT*.5,1280,ROAD_HEIGHT)
-	for j in 5:pic("world/lane_mark",63+289*j,689,117,6,0,.7)
+	for j in 6:pic("world/lane_mark",63+289*j-fposmod(pan,289),689,117,6,0,.7)
 
 func building(left:float,right:float)->void:
 	var path:String="districts/"+THEMES[s.district]+"/"

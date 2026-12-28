@@ -47,6 +47,40 @@ static func balance_arcs(stages:Array,rack_y:float)->void:
 		leg.incoming=leg.vy+g*dt
 		rebound=-leg.vy
 
+# First fit the horizontal motion to the space taken up by the drawings.
+# Each value in GRIP is a maximum transfer, not a mandatory speed-up.
+# Work backwards so a launch has room to coast through a passive surface
+# and a moving cart cannot sweep through the next station.
+static func spread(stages:Array,slot:int,spec:LevelSpec)->float:
+	var required:=0.0
+	var last_distance:=0.0
+	for i in range(stages.size()-1,-1,-1):
+		var leg:Dictionary=stages[i]
+		var dt:float=leg.split+(leg.duration-leg.split)*leg.resistance
+		var distance:float=leg.span*.5+float(TRAVEL.get(leg.kind,0))
+		if i==0:
+			distance+=BrakeRun.NOSE-BrakeRun.RACK_X+DeliveryRules.width(slot,DeliveryRules.MAX_RANK)*.5+22
+		else:
+			var prev:Dictionary=stages[i-1]
+			distance+=prev.span*.5+float(TRAVEL.get(prev.kind,0))+28
+		if leg.kind=="table":
+			var sway:=0.0 if spec.bus.is_empty() else absf(spec.bus[0])
+			var wall:=spec.x+BrakeRun.window_left(spec)-BrakeRun.margin(spec)-sway
+			distance=distance-28-leg.span*.5+spec.tx-18-wall+14
+		if leg.obstacle!="":distance+=24
+		# A return leg travels left onto the rising sling. Clear the
+		# flipper both before the reverse stroke and on the way out.
+		if i==2 and stages[0].kind=="turn":
+			var back:Dictionary=stages[1]
+			var reverse_time:float=back.split+(back.duration-back.split)*back.resistance
+			distance*=dt/(dt-reverse_time/absf(back.grip*back.resistance))
+		if leg.kind=="turn":distance+=last_distance
+		var speed:=maxf(distance/dt,required/absf(leg.grip*leg.resistance))
+		if required>0:leg.grip=signf(leg.grip)*minf(absf(leg.grip),required/(speed*leg.resistance))
+		last_distance=speed*dt
+		required=speed
+	return required
+
 static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 	var aim:=78+posmod(slot*37+floori(slot/5.0)*11,58)
 	if route.size()>=3:aim=67+posmod(slot*29,39)
@@ -70,9 +104,9 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 		var duration:=.53+.026*posmod(slot*3+j*5,6)
 		if j==0:duration+=.135
 		if end:duration=.94 if route.size()>2 else .81
-		if kind=="sling":duration=.83
-		if kind=="turn":duration=.96
-		if last=="sling":duration=.95
+		if kind=="sling":duration=.70
+		if kind=="turn":duration=1.11
+		if last=="sling":duration=1.04
 		if last=="fan":duration+=.10
 		if last=="vault":duration=1.08
 		var gravity:=g*(.64 if last=="fan" else 1.0)
@@ -86,7 +120,6 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 	# launch speed to the whole sequence, keeping the final surface ordinary.
 	balance_arcs(stages,spec.ramp_y)
 	var elapsed:=0.0
-	var gain:=1.0
 	var reach:=0.0
 	for j in stages.size():
 		var leg:Dictionary=stages[j]
@@ -94,8 +127,6 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 		# The preceding switch must finish opening before the load crosses.
 		if leg.obstacle=="gate":split=.55
 		leg.split=leg.duration*split
-		leg.length=gain*leg.duration*(split+(1-split)*leg.resistance)
-		leg.gain=gain
 		if j>0:
 			var prev:Dictionary=stages[j-1]
 			if prev.kind in PASSIVE:
@@ -104,16 +135,25 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 			else:
 				prev.elasticity=minf(float(RESTITUTION.get(prev.kind,.64)),-leg.vy/prev.incoming)
 				prev.preload_speed=maxf(0,-leg.vy-prev.incoming*prev.elasticity)
-		gain*=leg.resistance*leg.grip
 		elapsed+=leg.duration
 		leg.arrival=elapsed
-		reach+=leg.length
 		if leg.kind=="lift":elapsed+=.42
+
+	var minimum_speed:=spread(stages,slot,spec)
+	var gain:=1.0
+	for leg in stages:
+		leg.gain=gain
+		leg.length=gain*(leg.split+(leg.duration-leg.split)*leg.resistance)
+		reach+=leg.length
+		gain*=leg.resistance*leg.grip
 
 	# A pane attenuates horizontal momentum when it is crossed. Propagate
 	# the two derivatives of final x wrt. rack position and launch speed.
 	var travel:=spec.tx-18-rack
-	var speed:=travel/reach
+	var scroll:=maxf(0,minimum_speed*reach-travel)
+	spec.x+=scroll
+	spec.tx+=scroll
+	var speed:=(travel+scroll)/reach
 	var x:=rack
 	var d_position:=1.0
 	var d_speed:=0.0
@@ -136,7 +176,7 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 	var bus_travel:float=0.0 if spec.bus.is_empty() else absf(spec.bus[0])
 	var edge_x:=spec.x+BrakeRun.window_left(spec)-bus_travel-6.0
 	support.x=minf(support.x,edge_x-travel_x-support.span*.5)
-	return {"stages":stages,"aim":aim,"rack":rack,"speed":speed,"duration":elapsed,
+	return {"stages":stages,"scroll":scroll,"aim":aim,"rack":rack,"speed":speed,"duration":elapsed,
 		"d_position":d_position,"d_speed":d_speed}
 
 static func surface_x(stage:Dictionary,clock:float)->float:
