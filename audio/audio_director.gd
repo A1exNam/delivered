@@ -107,6 +107,7 @@ func contact(ev:Array)->void:
 		"ball":"spring","balloon":"string_pop","cups":"cup_roll","vault":"spring",
 		"crane":"metal","fan":"hiss","cart":"metal","truck":"spring","belt":"hiss",
 		"glass":"glass","bell":"piano_3","paper":"egg_crack","switch":"receipt_click",
+		"jet":"water","dolphin":"water","airship":"fabric","bubble":"string_pop","pinwheel":"whoosh",
 		"lever":"door","domino":"wood","turn":"spring","sling":"spring","lip":"wood","balcony":"wood","net":"fabric","nest":"fabric"}.get(ev[1],"")
 	if sound!="":effect(sound,clampf(.96+ev[4]*.00026,.94,1.14))
 	if ev[5]=="DU" and ev[4]>0:effect("duck")

@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1280" viewBox="0 0 640 640">
+<!-- 160 px cells, in the order of the RideArt.Tile enum. Keep moving parts separate. -->
+<defs>
+ <path id="star" d="M0 -16L5 -5L17 -4L8 4L10 16L0 10L-10 16L-8 4L-17 -4L-5 -5Z" fill="#ffed87"/>
+ <g id="tyre">
+  <circle r="17" fill="#182e4a"/><circle r="10" fill="#fff3cd"/><circle r="6" fill="#7197af"/>
+  <circle r="3" fill="#375778"/>
+ </g>
+</defs>
+<!-- A canvas parasol with scalloped edge -->
+<g>
+ <path fill="#d63451" d="M2 57Q15 6 80 2Q144 4 158 57V63Q145 81 128 65Q114 84 96 65Q80 82 64 65Q48 84 32 65Q14 81 2 63Z"/>
+ <path fill="#ff6250" d="M2 57Q15 6 80 2Q144 4 158 57Q143 69 128 57Q112 73 96 57Q80 70 64 57Q48 73 32 57Q15 69 2 57Z"/>
+ <path fill="#fff5da" d="M80 2Q39 9 32 57Q46 73 64 57Q66 15 80 2Q94 15 96 57Q112 73 128 57Q121 9 80 2Z"/>
+ <path fill="#ffd49b" d="M32 57Q46 73 64 57V65Q48 84 32 65ZM96 57Q112 73 128 57V65Q113 84 96 65Z"/>
+ <path d="M23 39Q33 22 49 17" stroke="#ff9e7b" stroke-linecap="round" stroke-width="6" fill="none"/>
+</g>
+<!-- Boxing glove -->
+<g transform="translate(160)">
+ <path fill="#ab254e" d="M45 113Q3 69 27 24Q39 0 85 1Q145 1 133 60Q155 98 111 121Z"/>
+ <path fill="#f33c48" d="M46 109Q8 68 27 24Q39 0 85 1Q145 1 129 58Q100 69 95 103Z"/>
+ <path fill="#ff6651" d="M29 61Q7 0 85 1Q127 0 130 33Q107 12 96 51Q55 38 29 61"/>
+ <path d="M37 33Q42 13 77 13" stroke="#ffa381" stroke-width="10" stroke-linecap="round" fill="none"/>
+ <path d="M85 95Q85 79 102 68Q97 44 117 45Q147 50 135 81Q129 99 108 105" fill="#f83d4b"/>
+ <path d="M110 59Q122 43 129 64" stroke="#ff9072" stroke-width="8" stroke-linecap="round" fill="none"/>
+ <rect x="34" y="103" width="89" height="42" rx="10" fill="#bb234e"/><rect x="34" y="103" width="89" height="34" rx="8" fill="#fff1d2"/>
+ <rect x="63" y="107" width="37" height="26" rx="6" fill="#264361"/><path d="M86 108L71 122H80L77 133L93 117H84Z" fill="#ffca47"/>
+</g>
+<!-- Gelato pushcart. The parasol and spoke wheel animate separately. -->
+<g transform="translate(320)">
+ <path fill="none" stroke="#273d5f" stroke-linecap="round" stroke-width="8" d="M5 8H23L43 76H134V91"/>
+ <circle cx="134" cy="91" r="10" fill="#24395b"/>
+ <rect x="30" y="11" width="122" height="65" rx="17" fill="#de4869"/>
+ <path fill="#ff8492" d="M31 11H151V48Q95 74 31 48Z"/>
+ <rect x="23" width="135" height="14" rx="7" fill="#fff4d8"/>
+ <g transform="translate(107 41)">
+  <circle r="25" fill="#fff3db"/><path fill="#d78a3b" d="M-12 0H12L1 21Z"/><path fill="#fbbc54" d="M-12 0H6L0 17Z"/>
+  <circle r="11" cy="-7" fill="#16c2b9"/><circle r="7" cx="-8" cy="-3" fill="#16c2b9"/><circle r="7" cx="8" cy="-3" fill="#16c2b9"/><circle cy="-17" r="5" fill="#eb3662"/>
+ </g>
+</g>
+<!-- Ladder truck -->
+<g transform="translate(480)">
+ <rect x="4" y="33" width="152" height="44" rx="9" fill="#b62942"/>
+ <path d="M5 61V29H94V9Q94 4 101 4H129Q139 4 150 40L157 43V61Z" fill="#f94d42"/>
+ <path d="M103 35V13H130Q135 13 143 35Z" fill="#233d5b"/>
+ <path d="M107 13H125L112 35H106Z" fill="#72deeb"/>
+ <path d="M4 54H155" stroke="#fff9db" stroke-width="7"/>
+ <rect x="8" y="22" width="76" height="32" rx="5" fill="#376585"/>
+ <path d="M13 30H77M13 38H77M13 46H77" stroke="#87bad0" stroke-width="4"/>
+ <rect x="92" width="46" height="7" rx="3" fill="#fff1d7"/><rect x="100" width="20" height="7" rx="3" fill="#4dd8ed"/>
+ <rect x="145" y="52" width="13" height="12" rx="4" fill="#ffdd58"/>
+ <use href="#tyre" x="30" y="74"/><use href="#tyre" x="123" y="74"/>
+ <path fill="#ffec94" d="M107 40L116 43V49Q116 55 107 59Q98 55 98 49V43Z"/>
+</g>
+<!-- A balancing seal -->
+<g transform="translate(0 160)">
+ <path fill="#213960" d="M110 146Q84 151 61 136Q31 156 9 143Q5 136 30 134Q-1 116 10 110Q27 103 51 129Q124 126 78 52L97 34Q140 67 110 127Q153 135 141 148Z"/>
+ <path fill="#456d91" d="M12 111Q26 107 45 131Q116 129 72 52L75 40L98 37Q120 64 106 108Q91 141 44 136Z"/>
+ <path fill="#b2e2e2" d="M51 130Q89 114 69 54L81 48Q112 124 51 130Z"/>
+ <path fill="#385a82" d="M56 31Q56 24 65 21L75 10L90 10L95 20Q128 28 110 58Q94 79 69 63Q46 52 56 31"/>
+ <ellipse cx="76" cy="31" rx="21" ry="15" fill="#d3f0e2"/>
+ <ellipse cx="81" cy="10" rx="13" ry="9" fill="#192d48"/><ellipse cx="78" cy="7" rx="5" ry="2" fill="#fff"/>
+ <path d="M77 21L77 30Q66 37 63 28M77 30Q84 36 90 29" fill="none" stroke="#213960" stroke-width="3" stroke-linecap="round"/>
+ <circle cx="99" cy="42" r="10" fill="#fff"/><circle cx="97" cy="39" r="6" fill="#11253f"/><circle cx="99" cy="37" r="2" fill="#fff"/>
+ <ellipse cx="100" cy="54" rx="8" ry="4" fill="#f58980"/>
+ <path d="M80 73Q103 72 94 87Q76 110 47 108Q37 104 54 94Z" fill="#233e64"/>
+ <path d="M70 68Q92 82 114 65" stroke="#ff5352" stroke-width="9" fill="none"/>
+ <circle cx="77" cy="77" r="6" fill="#ffcc47"/>
+ <path d="M67 28L44 24M66 31L40 34M66 35L46 42" stroke="#233955" stroke-width="2.5" stroke-linecap="round"/>
+</g>
+<!-- Wrecking ball -->
+<g transform="translate(160 160)">
+ <circle cx="80" cy="73" r="72" fill="#203654"/><circle cx="74" cy="66" r="64" fill="#405e81"/>
+ <path d="M32 46Q45 21 70 19" stroke="#89aeca" stroke-width="12" fill="none" stroke-linecap="round"/>
+ <path fill="#ffbc26" d="M11 53Q79 67 149 53Q155 73 150 89Q83 104 10 89Q5 67 11 53Z"/>
+ <path fill="#273c59" d="M23 55L39 58L19 91L10 89L9 80ZM56 59L73 60L52 95L35 94ZM89 60H107L86 96H68ZM124 58L143 55L119 94L101 96Z"/>
+ <circle cx="114" cy="114" r="5" fill="#6285a2"/><circle cx="128" cy="103" r="4" fill="#6285a2"/>
+</g>
+<!-- Grand piano case -->
+<g transform="translate(320 160)">
+ <path d="M9 49Q8 4 33 4H141L148 45Q136 81 83 92H50Q14 85 9 49" fill="#182b4a"/>
+ <path d="M20 49Q28 94 91 78Q120 70 142 47" fill="#364f78"/>
+ <path d="M26 50Q47 75 82 61L116 54" stroke="#f8a946" stroke-width="5" fill="none"/>
+ <path fill="#ffdc74" d="M78 11H83V77Q82 91 66 86Q55 80 67 74Q73 72 78 74Z"/>
+</g>
+<!-- Festival drum -->
+<g transform="translate(480 160)">
+ <path fill="#af274d" d="M10 19L150 19L145 85Q80 107 15 85Z"/>
+ <path fill="#f54d47" d="M12 24Q80 44 130 28L127 87Q60 98 16 81Z"/>
+ <path d="M13 24L33 89L53 30L77 93L100 30L124 87L147 22" stroke="#ffe59a" stroke-linejoin="round" fill="none" stroke-width="6"/>
+ <path d="M14 82Q80 104 146 82" stroke="#ffb535" stroke-width="10" fill="none" stroke-linecap="round"/>
+ <ellipse cx="80" cy="20" rx="77" ry="19" fill="#ffbd37"/>
+ <ellipse cx="80" cy="15" rx="76" ry="15" fill="#fff2c8"/>
+ <ellipse cx="80" cy="14" rx="66" ry="10" fill="#ffd888"/>
+</g>
+<!-- Fire hydrant with two brass valve caps -->
+<g transform="translate(0 320)">
+ <rect x="48" y="12" width="64" height="104" rx="22" fill="#c23344"/>
+ <rect x="48" y="12" width="50" height="104" rx="22" fill="#fa4b38"/>
+ <path d="M46 35Q51 -4 84 1Q111 1 114 35Z" fill="#ff613b"/>
+ <path d="M60 26Q61 14 74 13" fill="none" stroke="#ffb675" stroke-width="8" stroke-linecap="round"/>
+ <path d="M42 35H118M40 104H120" stroke="#b12b46" stroke-width="13" stroke-linecap="round"/>
+ <path d="M42 31H105M40 100H105" stroke="#ff703d" stroke-width="8" stroke-linecap="round"/>
+ <rect x="23" y="54" width="114" height="27" rx="5" fill="#a82c43"/>
+ <path d="M31 51V84M129 51V84" stroke="#ffbe30" stroke-width="12" stroke-linecap="round"/>
+ <circle cx="80" cy="68" r="22" fill="#be3143"/><circle cx="80" cy="65" r="19" fill="#ffba35"/>
+ <path d="M70 60L80 54L90 60V71L80 77L70 71Z" fill="#d96129"/>
+</g>
+<!-- Dolphin with upturned beak -->
+<g transform="translate(160 320)">
+ <path d="M67 22Q65 1 80 1Q87 1 99 19Q136 29 128 74L148 106L115 94Q89 135 45 131Q23 156 7 145L18 126L5 101Q31 102 42 121Q89 104 48 57Q41 32 67 22Z" fill="#1c74af"/>
+ <path d="M67 22Q65 1 80 1Q87 1 99 19Q130 30 121 71Q108 115 45 128Q83 106 48 57Q41 32 67 22Z" fill="#28b8cf"/>
+ <path d="M43 127Q87 101 47 55Q59 42 82 48Q122 96 43 127Z" fill="#d3fff2"/>
+ <path fill="#237eae" d="M94 68Q134 70 137 98Q104 96 94 68"/>
+ <circle cx="94" cy="39" r="10" fill="#fff"/><circle cx="92" cy="36" r="6" fill="#152e4c"/>
+ <circle cx="94" cy="34" r="2" fill="#fff"/><path d="M54 43Q64 56 77 39" stroke="#203655" stroke-width="4" fill="none" stroke-linecap="round"/>
+ <ellipse cx="92" cy="53" rx="8" ry="4" fill="#ff9485"/>
+ <path d="M66 31Q59 33 58 38" stroke="#a2e8eb" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g>
+<!-- Circus cannon -->
+<g transform="translate(320 320)">
+ <path d="M24 9H136L116 104Q80 171 44 104Z" fill="#24375c"/>
+ <path d="M24 9H113L99 118Q66 139 44 104Z" fill="#326ba4"/>
+ <path d="M40 24L54 87" stroke="#61abc6" stroke-width="10" stroke-linecap="round"/>
+ <use href="#star" x="83" y="57"/>
+ <rect x="14" width="132" height="22" rx="10" fill="#f45349"/><rect x="14" width="100" height="9" rx="4" fill="#ff9170"/>
+ <path d="M38 85H122" stroke="#ffc239" stroke-width="14" stroke-linecap="round"/>
+</g>
+<!-- Balloon and wicker gondola -->
+<g transform="translate(480 320)">
+ <path d="M57 99L69 140H93L103 99" stroke="#5d3942" stroke-width="4" fill="none"/>
+ <path d="M60 117Q15 89 15 56C15 -19 145 -19 145 56Q145 90 100 117Z" fill="#ef4453"/>
+ <path d="M64 117C5 -28 154 -28 96 117Z" fill="#ffc143"/>
+ <path d="M80 0C48 0 25 57 68 117H58C-27 53 31 0 80 0C129 0 187 53 102 117H92C135 57 112 0 80 0" fill="#11b1ad"/>
+ <path d="M80 0C57 0 46 53 71 117H62C14 47 55 0 80 0C105 0 146 47 98 117H89C114 53 103 0 80 0" fill="#fff4d0"/>
+ <path d="M57 117H103" stroke="#c43948" stroke-width="9" stroke-linecap="round"/>
+ <path d="M60 132H100L96 153H65Z" fill="#bb5e36"/>
+ <rect x="57" y="129" width="46" height="9" rx="4" fill="#ffa536"/>
+</g>
+<!-- Paper bullseye -->
+<g transform="translate(0 480)">
+ <circle cx="80" cy="77" r="76" fill="#b42852"/><circle cx="80" cy="74" r="73" fill="#ff5547"/>
+ <circle cx="80" cy="74" r="57" fill="#fff6d8"/><circle cx="80" cy="74" r="43" fill="#ff5547"/>
+ <circle cx="80" cy="74" r="28" fill="#fff6d8"/><circle cx="80" cy="74" r="14" fill="#ff5547"/>
+</g>
+<!-- Galvanised steel bin -->
+<g transform="translate(160 480)">
+ <path fill="#2f526e" d="M21 21H139L126 145Q80 158 34 145Z"/>
+ <path fill="#85b5c8" d="M21 21H123L112 145Q72 152 34 145Z"/>
+ <path d="M45 51L50 129M68 53L70 131M92 52L90 130M115 50L109 129" stroke="#507c98" stroke-width="11" stroke-linecap="round"/>
+ <rect x="9" y="45" width="20" height="28" rx="8" fill="#46758b"/><rect x="131" y="45" width="20" height="28" rx="8" fill="#46758b"/>
+ <path fill="#5c8a9e" d="M18 28Q24 1 80 1Q140 1 142 28Z"/>
+ <path fill="#c6e5e3" d="M18 28Q24 1 80 1Q115 1 115 28Z"/>
+ <rect x="8" y="21" width="144" height="15" rx="7" fill="#396181"/>
+ <rect x="8" y="21" width="108" height="10" rx="5" fill="#9bd1db"/>
+</g>
+<!-- Striped fairground plinth -->
+<g transform="translate(320 480)">
+ <path d="M27 8H133L151 91H9Z" fill="#f44e47"/>
+ <path d="M10 91L33 8L44 91L65 8L82 91L96 8L119 91L128 8L150 91Z" fill="#ffdda0"/>
+ <rect x="19" width="122" height="16" rx="8" fill="#23506c"/><rect x="4" y="83" width="152" height="15" rx="7" fill="#23506c"/>
+ <path d="M23 7H136M9 89H151" stroke="#21bab3" stroke-width="6" stroke-linecap="round"/>
+</g>
+<!-- Battered fruit crate on the lift -->
+<g transform="translate(480 480)">
+ <rect x="7" y="3" width="146" height="89" rx="5" fill="#a15238"/>
+ <path d="M13 18H147M13 46H147M13 74H147" stroke="#e28c40" stroke-width="24"/>
+ <path d="M18 4V88M142 4V88M24 83L136 7" stroke="#ffc266" stroke-width="15"/>
+ <rect x="1" width="158" height="11" rx="4" fill="#ffe59e"/>
+ <circle cx="17" cy="18" r="4" fill="#8d5138"/><circle cx="143" cy="18" r="4" fill="#8d5138"/>
+ <circle cx="17" cy="80" r="4" fill="#8d5138"/><circle cx="143" cy="80" r="4" fill="#8d5138"/>
+</g>
+</svg>
