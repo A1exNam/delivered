@@ -148,6 +148,16 @@ func neighbors()->Array:
 func check_brake_inputs()->void:
 	var tour:=GameFlow.new()
 	tour.session.coast=true
+	# A missed load must not ride an elevator through the right window.
+	for key in ["34","R08"]:
+		var scene:=Book.campaign(key)
+		var zone:=BrakeZone.tour(scene)
+		for frame in range(zone.middle+ceili(zone.half_time)+1,260):
+			var road:=BrakeRun.new(scene,zone)
+			if road.advance_to(frame+.23):break
+			road.brake(frame+.23)
+			var miss:=LaunchPlan.throw_at(road).run()
+			require(not miss.invalid and miss.stars==0 and not miss.facts.has("entry0"),"Lift rescued miss on %s at %d"%[key,frame])
 	for id in Coast.STOPS+neighbors():
 		for offset in [-.50001,-.5,-.35,-.15,0.0,.151,.351,.5,.50001]:
 			tour.prepare(id,true)

@@ -115,6 +115,11 @@ static func sling_height(stage:Dictionary,turn_age:float)->float:
 
 static func launch_speed(spec:LevelSpec,x:float,phase:float,error:float,grade:int)->float:
 	var layout:=spec.relay
+	if grade==0:
+		# Land wide of the first spring, or clip its edge and miss the next.
+		var first:Dictionary=layout.stages.front()
+		var miss:float=signf(error)*(first.span*.34+spec.cargo.w*.16+absf(error)*36)
+		return maxf(86,(first.x-x+miss)/first.length)
 	var end_time:float=phase+layout.duration
 	var offset:=float([0,47,26,3][grade])*signf(error)+error*7
 	if spec.cargo.id=="CF" or not spec.tray.is_empty():offset*=.62

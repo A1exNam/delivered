@@ -8,7 +8,15 @@ static func throw_at(road:BrakeRun)->ShotSim:
 	var z:=road.zone
 	var at:=road.pressed_at
 	var x:=z.center(at)+BrakeRun.RACK_X+BrakeRun.road_offset(spec)
-	if not spec.relay.is_empty() and road.grade>0:return RelayShot.new(road)
+	if not spec.relay.is_empty():
+		if road.grade>0:return RelayShot.new(road)
+		# A narrow miss can still reach a prop or a spring. Reject any toss
+		# that would cross the window, separate cups or run a long sequence.
+		if absf(z.offset(at))<.95:
+			var candidate:=RelayShot.new(road)
+			var miss:=candidate.run()
+			if miss.stars==0 and not miss.invalid and miss.time<2.6 and not miss.facts.has("cups") and not miss.facts.has("entry0"):
+				return RelayShot.new(road)
 	var model:=ShotSim.new(spec,z.aim)
 	model.start=road.course(at)/BrakeZone.HZ
 	model.n=road.launch_tick
@@ -20,6 +28,9 @@ static func throw_at(road:BrakeRun)->ShotSim:
 		b.vx=minf(340.0,maxf(30,(spec.x-x-135)*.62))
 		b.vy=-minf(305,100+absf(z.offset(at))*85)
 		b.spin=85 if at<z.middle else -106
+		# A low shot can still be rescued by a moving lift. Simulate all
+		# interactive scenes before release, including out-of-band presses.
+		if not spec.fixtures.is_empty():plan_miss(model)
 		return model
 	var anchor:float=ANCHORS.get(spec.id,spec.x+60)
 	var error:=z.offset(at)
@@ -39,26 +50,37 @@ static func throw_at(road:BrakeRun)->ShotSim:
 	for delta in OFFSETS:
 		b.vx=vx+delta.x
 		b.vy=vy+delta.y
-		var preview:=ShotSim.new(spec,model.n)
-		preview.start=model.start
-		preview.core.x=b.x
-		preview.core.vx=b.vx
-		preview.core.vy=b.vy
-		preview.core.spin=b.spin
-		var shot:=preview.run()
+		var shot:=copy_launch(model).run()
 		if shot.stars==0 or shot.invalid:continue
 		if b.kind=="CF" and shot.count!=4:continue
 		if spec.id not in SCENES or shot.facts.has_all(SCENES[spec.id]):return model
-		if fallback==null:
-			fallback=ShotSim.new(spec,model.n)
-			fallback.start=model.start
-			fallback.core.x=b.x
-			fallback.core.vx=b.vx
-			fallback.core.vy=b.vy
-			fallback.core.spin=b.spin
+		if fallback==null:fallback=copy_launch(model)
 	if fallback!=null:return fallback
 	push_error("No feasible launch for %s at %.5f"%[spec.id,at])
 	return model
+
+static func copy_launch(model:ShotSim)->ShotSim:
+	var copy:=ShotSim.new(model.spec,model.n)
+	copy.start=model.start
+	copy.core.x=model.core.x
+	copy.core.vx=model.core.vx
+	copy.core.vy=model.core.vy
+	copy.core.spin=model.core.spin
+	return copy
+
+static func plan_miss(model:ShotSim)->void:
+	var b:=model.core
+	var wall:=model.spec.gate_x(model.start)-b.x
+	# Try the low arc, a glancing strike below the sill, then a short
+	# tumble at the nose. All three are ordinary free flights.
+	for velocity in [Vector2(b.vx,b.vy),Vector2(wall*2.15,-102),Vector2(127,-65),Vector2(62,-32)]:
+		b.vx=velocity.x
+		b.vy=velocity.y
+		var shot:=copy_launch(model).run()
+		if not shot.invalid and shot.stars==0 and not shot.facts.has("entry0"):return
+	# With no forward clearance the load tips back off the rack.
+	b.vx=-55
+	b.vy=-110
 
 const SCENES:={"35":["pad","awning"],"05":["split","split2"],"27":["pad"],"07":["save"],
 	"20":["dock"],"03":["awning"],"30":["pad"],"24":["hatch"],"21":["awning"],

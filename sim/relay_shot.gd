@@ -18,9 +18,10 @@ func _init(road:BrakeRun)->void:
 	start=road.course(road.pressed_at)/BrakeZone.HZ
 	legs=spec.relay.stages
 	core.x=road.center(road.pressed_at)+BrakeRun.RACK_X+BrakeRun.road_offset(spec)
-	core.vx=RelayLayout.launch_speed(spec,core.x,start,road.zone.offset(road.pressed_at),road.grade)
+	var error:=road.zone.offset(road.pressed_at)
+	core.vx=RelayLayout.launch_speed(spec,core.x,start,error,road.grade)
 	core.vy=legs.front().vy
-	core.spin=road.zone.offset(road.pressed_at)*18
+	core.spin=error*18
 	# Rotation is around the contact foot. The support footprint remains
 	# stable even for a tall load like the refrigerator.
 	core.angle=0
@@ -104,11 +105,16 @@ func step()->void:
 	var b:=core
 	while remain>1e-8:
 		if spilled:
-			advance_arc(b,remain,G)
-			if b.y+b.h*.5>=612:
-				b.y=612-b.h*.5
+			advance_arc(b,remain,G*cargo.kg)
+			var edge:=spec.gate_x(start+t)
+			if b.x+b.rx()>=edge and b.vx>0:
+				b.vx=-b.vx*.36
+				emit("wall",b,absf(b.vx))
+			if b.y+b.ry()>=612:
+				b.y=612-b.ry()
 				b.support="ground"
 				b.resting=true
+				emit("ground",b,b.vy)
 			t+=remain
 			break
 		if settled:

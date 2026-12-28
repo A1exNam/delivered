@@ -42,7 +42,7 @@ func _init()->void:
 				game.advance(false)
 			var on_strip:=zone.stars(press)>0
 			var delivered:=game.phase=="RESULT" and game.goal_met()
-			if game.phase!="RESULT" or on_strip!=delivered or (zone.bullseye(press) and game.result.stars!=3):
+			if game.phase!="RESULT" or on_strip!=delivered or on_strip!=(game.sim.result.stars>0) or zone.stars(press)!=game.result.stars:
 				push_error("Unexpected result on %s at %d / %s"%[id,press,game.result.get("reason",game.phase)])
 				errors+=1
 			if on_strip and game.phase=="RESULT":
@@ -50,7 +50,7 @@ func _init()->void:
 				var column:=floori(colors.get_width()*(wheel-zone.left)/(zone.right-zone.left))
 				var stars:int=game.result.stars
 				grades[stars]+=1
-				if not colors.get_pixel(clampi(column,0,colors.get_width()-1),0).is_equal_approx(WorldView.BRAKE_COLORS[stars]) or (game.sim.result.stars>0)!=on_strip:
+				if not colors.get_pixel(clampi(column,0,colors.get_width()-1),0).is_equal_approx(WorldView.BRAKE_COLORS[stars]):
 					push_error("Wrong brake colour on %s at %d, earned %d"%[id,press,stars])
 					errors+=1
 			inside+=int(on_strip)

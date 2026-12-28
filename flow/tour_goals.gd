@@ -1,8 +1,8 @@
 class_name TourGoals
 extends RefCounted
 
-# A campaign delivery is judged from the actual contacts and resting pose.
-# A boost can change both, so brake tick alone must never decide the outcome.
+# Legacy contact tests for the original reference trajectories and Web Orders.
+# Campaign scoring uses DeliveryRules. The task IDs also select street art.
 const TASKS:={
 	"01":"learn","27":"learn","42":"learn",
 	"35":"melody","05":"tiers","07":"saucer","20":"lift","03":"awning",
