@@ -66,23 +66,21 @@ function board(){
     rect(1,1,113,12,"1db6b3",5)
     rect(0,0,115,9,milk,4)
     rect(0,0,115,5,sun,2)
-    for(const x of [9,21,33])path(x+" 0h7l-4 9h-7Z",orange)
-    rect(48,9,46,3,mint,1.5)
-    rect(98,9,9,3,mint,1.5)
+    // Rubber cap at the free end of the springboard.
+    path("94 0H111Q115 0 115 5V9H90Z",orange)
 }
 function ladder(){
     oval(54,181,53,6,deep)
     // Tapered concrete pier, steel braces, pool ladder.
     path("64 14H83L92 174H53Z",pool)
     path("64 14H74L70 174H53Z",foam)
-    path("54 48L90 64L91 75L53 61Z M51 98L90 114L91 125L51 111Z",deep)
-    line("24 18L68 62 M96 13L78 37",deep,9)
-    line("23 16L66 59",sky,4)
+    path("61 23H84L85 39H60Z",deep)
+    line("29 19L65 56 M96 18L78 37",deep,8)
     rect(6,173,96,10,milk,5)
     rect(14,167,82,9,deep,3)
     for(const x of [10,37]){
-        line(x+" 165V31q0 -12 12 -12",deep,10)
-        line((x-1)+" 165V31q0 -12 12 -12",milk,5)
+        line(x+" 170V31q0 -12 12 -12",deep,10)
+        line((x-1)+" 170V31q0 -12 12 -12",milk,5)
     }
     many(7,i=>{
         rect(10,39+i*19,28,8,deep,3)
@@ -90,7 +88,6 @@ function ladder(){
     })
     rect(14,13,87,10,deep,3)
     rect(35,0,58,14,teal,6)
-    for(const x of [42,84])dot(x,8,3,milk)
 }
 function vinyl(x,y,r,label){
     dot(x,y,r,ink)
@@ -123,7 +120,7 @@ function kioskRoof(){
     rect(6,25,112,2,sun)
 }
 function booth(){
-    // Seafront box office. A brass speaking grille sits on the closed glass.
+    // Seafront box office. Match the ticket at the counter to the sign.
     const dark="134957",green="126669",wood="a45633",ivory="ffe9b9"
     rect(4,0,100,196,dark,3)
     rect(7,3,94,188,teal)
@@ -149,12 +146,12 @@ function booth(){
         star(-4,0,16,wood)
         many(3,i=>rect(10,-8+i*6,2,4,wood))
     },-9)
-    for(const x of [22,86])dot(x,23,2.4,milk)
-    dot(54,76,15,dark);dot(54,75,13,gold);dot(54,75,10,ivory)
-    dot(54,75,2.2,wood)
-    many(6,i=>at(54,75,1,()=>dot(0,6,1.8,wood),60*i))
-    path("39 121V115A15 15 0 0 1 69 115V121Z",gold)
-    path("43 121V115A11 11 0 0 1 65 115V121Z",dark)
+    path("34 121V112A20 20 0 0 1 74 112V121Z",gold)
+    path("38 121V112A16 16 0 0 1 70 112V121Z",dark)
+    at(55,114,1,()=>{
+        path("-12 -7H12V-2Q8 0 12 2V7H-12V2Q-8 0 -12 -2Z",sun)
+        star(-1,0,10,wood)
+    },-13)
     for(const x of [6,94]){
         rect(x,33,8,89,green)
         rect(x,33,3,89,"54b7a6")
@@ -164,7 +161,6 @@ function booth(){
     rect(0,119,108,6,ivory,2)
     rect(13,141,82,39,dark,3)
     rect(17,145,74,31,green,2)
-    many(7,i=>rect(20+i*10,146,3,28,teal,1))
     rect(6,182,96,5,gold,1)
     rect(3,186,102,10,green,2)
     rect(0,193,108,9,dark,2)

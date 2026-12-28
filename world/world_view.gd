@@ -775,7 +775,8 @@ func room(k:int) -> void:
 			for dx in [-52,52]:pic("van/wheel",aim+dx,base_y-8,16,16)
 		if k==0 and s.belt>0:
 			pic("mech/belt",middle,base_y+7,width,17)
-			for j in 5:pic("mech/belt_arrow",gate+22+fmod(j*37+physical*s.belt,180),base_y+7,17,14)
+			var progress:=fposmod(physical*s.belt/(width-64),1)
+			pic("mech/belt_arrow",middle+(progress-.5)*(width-64),base_y+7,19,12,0,smoothstep(0,.1,minf(progress,1-progress)))
 		if highlight_order and s.id=="05" and k==0:
 			# The upper tier can land anywhere across the wide serving plate.
 			dish(gate+SERVING_X,floor_y,156)

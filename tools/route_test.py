@@ -29,8 +29,11 @@ def sample(data, region):
     return ImageStat.Stat(gray.crop(area)).mean[0]
 
 
-def wait_for_receipt(page, *, complete=True, timeout=9):
+def wait_for_receipt(page, *, complete=True, timeout=9, advance=None):
     """Wait for the actual card and coral button, including slow landings."""
+    # Playwright's paused clock does not advance when the host sleeps.
+    # Keep stepping physics while the last loose part and the UI settle.
+    wait = advance or page.wait_for_timeout
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         shot = page.screenshot()
@@ -44,10 +47,10 @@ def wait_for_receipt(page, *, complete=True, timeout=9):
         if min(card) > 230 and action == complete:
             if complete:
                 # Let the 300 ms entrance finish before sending input.
-                page.wait_for_timeout(325)
+                wait(325)
                 return page.screenshot()
             return shot
-        page.wait_for_timeout(100)
+        wait(100)
     raise AssertionError("Missing complete receipt" if complete else "Missed the reveal")
 
 
@@ -104,7 +107,7 @@ def route(browser, device, destination, special_orders):
     # The first van starts on its own. Let it crash and use Retry as a
     # repeatable time origin independent of loading and shader compilation.
     advance(9500)
-    idle = wait_for_receipt(page)
+    idle = wait_for_receipt(page, advance=advance)
     (destination/(device+"-idle.png")).write_bytes(idle)
     assert sample(idle,(71,597,109,605))<174, "Idle approach must fail"
     records = []
@@ -164,8 +167,21 @@ def pier_route(browser, destination, stop, tick, rank, flight, landing):
 
     advance(300)
     tap(page, "keyboard")  # Miss early, then time the successful shot from Retry.
-    advance(6900)
-    wait_for_receipt(page)
+    advance(2800)
+    snap("miss")
+    advance(4100)
+    wait_for_receipt(page, advance=advance)
+    if stop == 100:
+        # Brake beyond the old right edge. The cake must reach the street
+        # before the receipt, even with the camera at the far end of the pier.
+        tap(page, "keyboard")
+        advance(17)
+        advance(7000)
+        tap(page, "keyboard")
+        advance(2300)
+        snap("late-miss")
+        advance(4500)
+        wait_for_receipt(page, advance=advance)
     assert read_save(page)["marks"] == marks, (stop, "Miss changed the scores")
     tap(page, "keyboard")
     advance(17)

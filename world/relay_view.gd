@@ -76,18 +76,13 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 		if age<0:beach_ball(x,y,29,-.21)
 		return
 	if kind=="pinwheel":
-		line(x,y,x,FLOOR,6,INK)
-		bar(x-21,FLOOR-9,42,9,GOLD)
+		line(x,y,x,FLOOR,8,INK)
+		line(x-1,y,x-1,FLOOR,4,Color("ffb263"))
+		bar(x-13,FLOOR-16,26,10,TEAL)
+		bar(x-21,FLOOR-9,42,9,INK)
 		var turn:=clock*1.3
 		if age>=0:turn+=signf(leg.gain)*17*(1-exp(-age*3.1))
-		for j in 6:
-			draw_set_transform(Vector2(x,y),turn+j*TAU/6)
-			var tint:Color=[CORAL,BUTTER,LIGHT][j%3]
-			draw_colored_polygon(PackedVector2Array([Vector2.ZERO,Vector2(7,-40),Vector2(34,-23)]),tint)
-			draw_colored_polygon(PackedVector2Array([Vector2.ZERO,Vector2(7,-40),Vector2(10,-16)]),tint.darkened(.2))
-		draw_set_transform(Vector2.ZERO)
-		dot(x,y,9,CREAM)
-		dot(x,y,5,ROSE)
+		pivot_tile(Tile.PINWHEEL,Vector2(x,y),Vector2(80,80),68,turn)
 		if age>=0 and age<.53:
 			var t:=age/.53
 			for j in 9:
@@ -101,16 +96,16 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 	if kind=="gate":
 		var open:=smoothstep(0,RelayLayout.GATE_OPEN_TIME,trigger)
 		var lower:=y+56-157*open
+		if lower<0:return
 		for side in [-1,1]:
 			var u:float=x+side*13
-			line(u,0,u,lower-11,4,BLUE)
-		draw_rect(Rect2(x-21,lower-104,42,100),INK)
-		bar(x-24,lower-107,48,8,BLUE)
-		for j in 6:
-			var v:=lower-13-j*15
-			line(x-16,v,x+16,v-8,8,GOLD)
-		bar(x-26,lower-8,52,10,TEAL if open>.9 else CORAL)
-		signal_lamp(x,lower-49,open>.9)
+			if lower>103:line(u,0,u,lower-103,4,BLUE)
+		draw_rect(Rect2(x-20,lower-104,40,100),INK)
+		bar(x-24,lower-109,48,10,BLUE)
+		for v in [lower-88,lower-24]:
+			line(x-20,v+6,x+20,v-6,11,GOLD)
+		bar(x-24,lower-9,48,11,TEAL if open>.9 else CORAL)
+		signal_lamp(x,lower-56,open>.9)
 		return
 	if kind=="bell":
 		music(x,y,age)
@@ -119,28 +114,23 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 		if leg.kind=="turn":
 			y=lerpf(y,-42,smoothstep(.24,.70,age))
 			if y<=-40:return
-		if y>27:line(x,0,x,y-27,3,BLUE)
-		dot(x,y-27,7,ROSE)
+		if y>25:line(x,0,x,y-25,3,BLUE)
 		var swing:=0.0 if age<0 else sin(26*age)*1.12*exp(-3.4*age)
-		draw_set_transform(Vector2(x,y-27),swing)
-		dot(0,47,9,ROSE)
-		dot(0,23,20,GOLD)
-		draw_colored_polygon(PackedVector2Array([Vector2(-20,21),Vector2(20,21),Vector2(26,44),Vector2(-26,44)]),GOLD)
-		line(-11,21,-14,34,6,BUTTER)
-		bar(-31,40,62,9,BUTTER)
-		draw_set_transform(Vector2.ZERO)
+		pivot_tile(Tile.BELL,Vector2(x,y-25),Vector2(80,22),68,swing)
 		return
 	var pane:=kind=="glass"
 	var h:=61 if pane else 43
 	var hanger:=y-h-(y+6)*smoothstep(.05,.46,age)
 	if hanger>0:
-		for side in [-1,1]:line(x+side*17,0,x+side*17,hanger,2,Color(BLUE,.65))
-		bar(x-30,hanger-5,60,8,TEAL if pane else ROSE)
+		for side in [-1,1]:line(x+side*17,0,x+side*17,hanger,3,Color(BLUE,.8))
 	if age<0:
 		if pane:
-			draw_rect(Rect2(x-22,y-h+2,44,2*h),Color("6be2f599"))
+			draw_rect(Rect2(x-22,y-h+2,44,2*h),Color("4fc8ed99"))
+			draw_colored_polygon(PackedVector2Array([Vector2(x-21,y-6),Vector2(x+21,y-48),
+				Vector2(x+21,y-23),Vector2(x-21,y+19)]),Color("e4ffffc9"))
+			line(x-20,y+31,x+20,y-9,5,Color("edffff"))
 			draw_rect(Rect2(x-22,y-h+2,44,2*h),Color("edffff"),false,3,true)
-			for d in [-12,9]:line(x-17,y+14+d,x+17,y-18+d,6,CREAM)
+			line(x-22,y+h,x+22,y+h,5,TEAL)
 		else:
 			tile(Tile.TARGET,x,y-h-4,97)
 	elif age<.77:
@@ -153,3 +143,6 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 			tint.a=1-smoothstep(.35,.76,age)
 			draw_colored_polygon(PackedVector2Array([Vector2(-7,-8),Vector2(8,3),Vector2(-4,12)]),tint)
 		draw_set_transform(Vector2.ZERO)
+	if hanger>0:
+		bar(x-29,hanger-5,58,11,INK)
+		bar(x-29,hanger-5,58,6,TEAL if pane else CORAL)

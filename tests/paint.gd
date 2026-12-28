@@ -401,6 +401,11 @@ func check_celebration(view:WorldView)->void:
 	view.age=0
 
 func check_atlas(view:WorldView)->void:
+	# All rotating attachments and the ladder basket use the last row.
+	var cells:=RelayView.Tile.size()
+	if RelayView.SHEET.get_size()!=Vector2(4,ceili(cells/4.0))*320:
+		push_error("Pier illustration grid does not match the loaded texture")
+		failures+=1
 	for key in PierArt.TEXTURES:
 		var piece:AtlasTexture=ArtLayer.texture_for(key)
 		if not Rect2(Vector2.ZERO,piece.atlas.get_size()).encloses(piece.region) or not piece.filter_clip:

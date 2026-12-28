@@ -64,7 +64,11 @@ platform("awning",190,24,()=>{
 platform("awning_stripe",20,24,()=>rect(0,0,20,24,milk,4))
 platform("belt",220,20,()=>{
     rect(0,0,220,20,ink,10)
-    many(11,i=>dot(10+i*20,10,7,"37536a"))
+    rect(4,4,212,12,"37536a",6)
+    for(const x of [10,210]){
+        dot(x,10,6,sea)
+        dot(x,10,3,ink)
+    }
 })
 platform("belt_arrow",18,14,()=>path("0 3H8V0L18 7L8 14V11H0Z",sun))
 platform("pad",115,24,()=>{
