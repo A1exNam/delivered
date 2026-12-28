@@ -70,8 +70,8 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             # reveal ends, without restarting the van underneath it.
             wait_for_receipt(page,timeout=1.1)
             snap("initial")
-            # Three early misses, then brake at the center on the same road.
-            for attempt,delay in enumerate([600,1100,1450,2383]):
+            # Aim for the centre on the fourth try (127 driving ticks on #01).
+            for attempt,delay in enumerate([600,1100,1450,round(127*1000/60)]):
                 click(156,630,delay)
                 tap_field(page,"mouse")
                 shot=wait_for_receipt(page)
