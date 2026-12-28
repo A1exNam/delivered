@@ -91,12 +91,12 @@ const NEW:=[
 	["Rush Hour","PZ","roof:glass switch:balloon belt:gate board truck:paper jet"],
 	["Disco Duck","DU","ball:balloon keys:bell fan:glass bubble dolphin:pinwheel drum"],
 	["Freight Train","FR","lever:glass cart:gate belt:bell truck crane:paper spring"],
-	["Bounce House","SO","shade:paper spring:bell ball:glass net jet:balloon airship"],
+	["Bounce House","SO","shade:paper spring:bell ball:glass net jet airship:pinwheel"],
 	["Crystal Reef","AQ","fan:glass domino:bell lift:gate jet:pinwheel dolphin bubble"],
 	["Encore","PN","keys:bell lever:paper drum:gate fan:glass keys drum:bell"],
 	["Sky Parade","BA","net:balloon crane:paper fan:glass airship:pinwheel shade bubble"],
 	["Last Orders","CF","switch:bell cart:gate ball:balloon jet:pinwheel dolphin cups:glass"],
-	["Golden Egg","EG","turn:glass sling:bell board:paper jet bubble:pinwheel dolphin"],
+	["Golden Egg","EG","turn:glass sling:bell board jet:paper bubble:pinwheel dolphin"],
 	["Grand Finale","CA","truck jet:pinwheel dolphin:balloon switch:glass vault:gate drum:paper keys"]
 ]
 

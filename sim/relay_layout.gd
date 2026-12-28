@@ -17,6 +17,20 @@ const MIN_VERTICAL:=80.0
 const LIFT_RISE:=48.0
 const GATE_OPEN_TIME:=.14
 const TRAVEL:={"cart":23.0,"truck":23.0,"crane":17.0}
+const PROP_HALF:={"glass":Vector2(30,65),"paper":Vector2(47,47),"balloon":Vector2(29,29),
+	"bell":Vector2(31,35),"gate":Vector2(26,56),"pinwheel":Vector2(42,42)}
+
+# A target can hang above a surface, but not across its face. Clear
+# the moving cable of the crane and the pinwheel post even on high arcs.
+static func prop_gap(leg:Dictionary,support:Dictionary)->float:
+	var size:Vector2=PROP_HALF[leg.obstacle]
+	var extent:float=support.span*.5+TRAVEL.get(support.kind,0.0)
+	# Only the spray reaches this height. The hydrant is lower.
+	if support.kind=="jet" and leg.obstacle!="pinwheel":extent=35
+	if leg.prop_y+size.y+10>support.y:return extent+size.x+10
+	if leg.obstacle=="pinwheel":return extent+18
+	if support.kind=="crane":return 43+size.x
+	return 0.0
 
 # A passive surface cannot supply kinetic energy. Solve from the landing
 # back to the rack. Raise the preceding launcher to get enough fall, then
@@ -78,6 +92,13 @@ static func spread(stages:Array,slot:int,spec:LevelSpec)->float:
 			distance*=dt/(dt-reverse_time/absf(back.grip*back.resistance))
 		if leg.kind=="turn":distance+=last_distance
 		var speed:=maxf(distance/dt,required/absf(leg.grip*leg.resistance))
+		if leg.obstacle!="":
+			# The leading edge touches the prop before the pivot passes it.
+			var after:=prop_gap(leg,leg)
+			speed=maxf(speed,(after+leg.lead)/((leg.duration-leg.split)*leg.resistance))
+			if i>0:
+				var before:=prop_gap(leg,stages[i-1])
+				speed=maxf(speed,(before-leg.lead)/leg.split)
 		if required>0:leg.grip=signf(leg.grip)*minf(absf(leg.grip),required/(speed*leg.resistance))
 		last_distance=speed*dt
 		required=speed
@@ -144,6 +165,10 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 		# The preceding switch must finish opening before the load crosses.
 		if leg.obstacle=="gate":split=.55
 		leg.split=leg.duration*split
+		var ts:float=leg.split
+		leg.prop_y=leg.from+leg.vy*ts+.5*leg.gravity*ts*ts-spec.cargo.h*.5
+		leg.lead=0.0 if leg.obstacle=="gate" else spec.cargo.w*.34
+		if leg.obstacle=="balloon":leg.lead+=19
 		if j>0:
 			var prev:Dictionary=stages[j-1]
 			if prev.kind in PASSIVE:
@@ -177,11 +202,7 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 	for leg in stages:
 		var ts:float=leg.split
 		leg.prop_x=x+speed*leg.gain*ts
-		# Contact is at the leading side of the silhouette, not the pivot.
-		var edge:=0.0 if leg.obstacle=="gate" else spec.cargo.w*.34
-		if leg.obstacle=="balloon":edge+=19
-		leg.lead=signf(leg.gain)*edge
-		leg.prop_y=leg.from+leg.vy*ts+.5*leg.gravity*ts*ts-spec.cargo.h*.5
+		leg.lead*=signf(leg.gain)
 		x+=speed*leg.length
 		leg.x=x
 		d_position*=leg.resistance

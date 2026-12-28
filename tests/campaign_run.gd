@@ -122,6 +122,7 @@ func check_bounces(s:LevelSpec)->void:
 	if s.relay.is_empty():return
 	var stages:Array=s.relay.stages
 	var ranges:=[]
+	var props:=[]
 	for i in stages.size()-1:
 		var leg:Dictionary=stages[i]
 		var next_arc:Dictionary=stages[i+1]
@@ -131,6 +132,17 @@ func check_bounces(s:LevelSpec)->void:
 		for other in ranges:
 			require(absf(leg.x-other.x)>=radius+other.y+12,"Overlapping supports "+label)
 		ranges.append(Vector2(leg.x,radius))
+		if leg.obstacle!="":
+			var px:float=leg.prop_x+leg.lead
+			var size:Vector2=RelayLayout.PROP_HALF[leg.obstacle]
+			for other in props:
+				require(absf(px-other.x)>=size.x+other.y+6,"Overlapping targets "+label)
+			props.append(Vector2(px,size.x))
+			for stand in stages:
+				if stand.kind=="table":continue
+				# The opening target breaks before the sling rises.
+				if leg.kind=="turn" and stand.kind=="sling":continue
+				require(absf(px-stand.x)+.01>=RelayLayout.prop_gap(leg,stand),"Blocked target "+label)
 		var nose:float=s.relay.rack+BrakeRun.NOSE-BrakeRun.RACK_X+DeliveryRules.width(s.difficulty,DeliveryRules.MAX_RANK)*.5
 		require(leg.x-radius>=nose+8,"Station behind the van "+label)
 		require(leg.incoming>0 and outgoing>0 and is_equal_approx(outgoing,-next_arc.vy),"Broken arc "+label)
