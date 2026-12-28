@@ -1,9 +1,21 @@
-"""Play through the four coffees with real inputs, screenshots and the public Web save."""
-import time, os, sys, json, io, threading, functools, http.server
+"""Play the opening or selected pier routes using real inputs and the public Web save."""
+import argparse, time, os, json, io, threading, functools, http.server
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright
+
+SITE = "http://127.0.0.1:8060"
+SAVE_KEY = "delivered.coast.v1"
+# Stop, brake tick, strip rank, flight and landing frames in ms since braking.
+PIER = [
+    (49, 156, 0, 2910, 3840),
+    (61, 97, 0, 1200, 4020),
+    (86, 125, 8, 1930, 5570),
+    (98, 99, 8, 3640, 4790),
+    (99, 75, 8, 3310, 6100),
+    (100, 64, 8, 2720, 5640),
+]
 
 
 class Local(http.server.SimpleHTTPRequestHandler):
@@ -50,28 +62,47 @@ def tap(page, device, primary=False):
         page.mouse.click(x,y)
 
 
-def route(browser, device, destination, special_orders):
-    # Drive ticks at the bright spot, starting at the first moving frame.
-    centers = [127,71,104,43,89,154,129]
-    if special_orders:
-        centers = [150,170,112,143,132,145,151]
-    page = browser.new_page(viewport={"width":800,"height":450}, has_touch=device=="touch")
+def wait_for_game(page):
+    page.wait_for_function('document.querySelector("#message")?.textContent==="" && !document.querySelector("progress")',timeout=90000)
+
+
+def read_save(page):
+    return page.evaluate("key => JSON.parse(localStorage.getItem(key))", SAVE_KEY)
+
+
+def start(browser, device, profile=None):
+    # Seed only the new browser context. Reload must use the game's own writes.
+    state = None
+    if profile is not None:
+        state = {"cookies": [], "origins": [{"origin": SITE, "localStorage": [
+            {"name": SAVE_KEY, "value": json.dumps(profile)}]}]}
+    page = browser.new_page(viewport={"width":800,"height":450}, has_touch=device=="touch",
+                            storage_state=state)
     errors = []
     page.on("console", lambda m:errors.append(m.text) if m.type=="error" else None)
     page.on("pageerror", lambda e:errors.append(str(e)))
     origin = datetime.now(timezone.utc)
     page.clock.install(time=origin)
-    page.goto("http://127.0.0.1:8060/", wait_until="domcontentloaded")
-    page.wait_for_function('document.querySelector("#message")?.textContent==="" && !document.querySelector("progress")',timeout=90000)
-    # The first van starts on its own. Let it crash and use Retry as a
-    # repeatable time origin independent of loading and shader compilation.
+    page.goto(SITE + "/", wait_until="domcontentloaded")
+    wait_for_game(page)
     page.clock.pause_at(origin+timedelta(minutes=3))
     def advance(ms):
         # At most six physics ticks per render, within Godot's frame limit.
         while ms>0:
             page.clock.fast_forward(min(100,ms))
             ms-=100
+    return page, errors, advance
 
+
+def route(browser, device, destination, special_orders):
+    # Drive ticks at the bright spot, starting at the first moving frame.
+    centers = [127,71,104,43,89,154,129]
+    if special_orders:
+        centers = [150,170,112,143,132,145,151]
+    page, errors, advance = start(browser, device)
+
+    # The first van starts on its own. Let it crash and use Retry as a
+    # repeatable time origin independent of loading and shader compilation.
     advance(9500)
     idle = wait_for_receipt(page)
     (destination/(device+"-idle.png")).write_bytes(idle)
@@ -97,11 +128,9 @@ def route(browser, device, destination, special_orders):
     page.clock.resume()
     saved = None
     if not special_orders and not errors:
-        def read_save():
-            return page.evaluate("JSON.parse(localStorage.getItem('delivered.coast.v1'))")
         # Reload on the result screen. A deferred filesystem sync used to
         # discard this final win when the tab closed immediately.
-        snapshot = read_save()
+        snapshot = read_save(page)
         fresh = page.locator("html[data-fresh]").count() > 0
         if fresh:
             assert snapshot is None, (device, "Playtest wrote a save")
@@ -111,9 +140,9 @@ def route(browser, device, destination, special_orders):
             assert saved == sorted(["01", "27", "42", "35", "05", "36", "07"]), (device, saved)
             assert snapshot["marks"]["07"][0] == 3, (device, "Green centre missed")
         page.reload(wait_until="domcontentloaded")
-        page.wait_for_function('document.querySelector("#message")?.textContent==="" && !document.querySelector("progress")',timeout=90000)
+        wait_for_game(page)
         page.wait_for_timeout(1500)
-        assert read_save()==snapshot, device
+        assert read_save(page)==snapshot, device
         page.screenshot(path=str(destination/(device+"-resume.png")))
         page.mouse.click(758,35)
         page.wait_for_timeout(350)
@@ -125,10 +154,59 @@ def route(browser, device, destination, special_orders):
                 completed=sum(int(r["accepted"]) for r in records))
 
 
+def pier_route(browser, destination, stop, tick, rank, flight, landing):
+    # From stop 49 onward all earlier IDs are 01..stop-1, in map order or not.
+    marks = {f"{i:02}": [3, 0, 0, 0] for i in range(1, stop)}
+    page, errors, advance = start(browser, "keyboard", {"marks": marks, "strip": rank})
+
+    def snap(name):
+        page.screenshot(path=str(destination / f"{stop:02}-{name}.png"))
+
+    advance(300)
+    tap(page, "keyboard")  # Miss early, then time the successful shot from Retry.
+    advance(6900)
+    wait_for_receipt(page)
+    assert read_save(page)["marks"] == marks, (stop, "Miss changed the scores")
+    tap(page, "keyboard")
+    advance(17)
+    advance(round(tick * 1000 / 60))
+    snap("aim")
+    tap(page, "keyboard")
+    advance(flight)
+    snap("flight")
+    advance(landing - flight)
+    snap("landing")
+    tap(page, "keyboard")
+    advance(120)
+    snap("receipt")
+
+    snapshot = read_save(page)
+    scores = snapshot["marks"].copy()
+    result = scores.pop(f"{stop:02}", None)
+    assert result and result[0] == 3, (stop, result, errors)
+    assert scores == marks and snapshot["strip"] == rank, (stop, "Progress changed")
+    page.clock.resume()
+    page.reload(wait_until="domcontentloaded")
+    wait_for_game(page)
+    page.wait_for_timeout(1500)
+    assert read_save(page) == snapshot, (stop, "Save changed on reload")
+    snap("resume")
+    page.close()
+    assert not errors, (stop, errors)
+    return dict(stop=stop, target_tick=tick, rank=rank, stars=result[0],
+                saved=len(snapshot["marks"]), reloaded=True, errors=errors)
+
+
 if __name__=="__main__":
-    special_orders = "--special-orders" in sys.argv[3:]
-    web = Path(sys.argv[1]).resolve()
-    out = Path(sys.argv[2]).resolve()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("web", type=Path)
+    parser.add_argument("out", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--special-orders", action="store_true", help="Use the B export")
+    mode.add_argument("--pier", action="store_true", help="Check late routes on a normal export")
+    args = parser.parse_args()
+    web = args.web.resolve()
+    out = args.out.resolve()
     out.mkdir(exist_ok=True,parents=True)
     with http.server.ThreadingHTTPServer(("127.0.0.1",8060),functools.partial(Local,directory=web)) as server:
         threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -137,11 +215,17 @@ if __name__=="__main__":
                 browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM","/usr/bin/chromium"),
                     args=["--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
                 reports=[]
-                for device in ["keyboard","mouse","touch"]:
-                    reports.append(route(browser, device, out, special_orders))
-                    (out/"routes.json").write_text(json.dumps(reports,indent=2)+"\n")
+                if args.pier:
+                    for case in PIER:
+                        reports.append(pier_route(browser, out, *case))
+                        print(json.dumps(reports[-1]), flush=True)
+                        (out/"pier.json").write_text(json.dumps(reports,indent=2)+"\n")
+                else:
+                    for device in ["keyboard","mouse","touch"]:
+                        reports.append(route(browser, device, out, args.special_orders))
+                        (out/"routes.json").write_text(json.dumps(reports,indent=2)+"\n")
+                    assert all(not r["errors"] and r["completed"]==7 for r in reports)
+                    print("All three input methods reached Next #08. Check the final screenshots.")
                 browser.close()
         finally:
             server.shutdown()
-    assert all(not r["errors"] and r["completed"]==7 for r in reports)
-    print("All three input methods reached Next #08. Check the final screenshots.")
