@@ -67,6 +67,12 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 	var y:float=leg.prop_y
 	var kind:String=leg.obstacle
 	if kind=="balloon":
+		# The clip lets go. From here the ball is a separate physics body.
+		var cord:=y-31-(y+5)*smoothstep(0,.35,age)
+		if cord>0:
+			line(x,0,x,cord,3,BLUE)
+			dot(x,cord,6,INK)
+			dot(x,cord,3,BUTTER)
 		if age<0:beach_ball(x,y,29,-.21)
 		return
 	if kind=="pinwheel":
@@ -82,6 +88,15 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 		draw_set_transform(Vector2.ZERO)
 		dot(x,y,9,CREAM)
 		dot(x,y,5,ROSE)
+		if age>=0 and age<.53:
+			var t:=age/.53
+			for j in 9:
+				var ray:=Vector2.from_angle(j*TAU/9+signf(leg.gain)*t*.8)
+				var p:=Vector2(x,y)+ray*(36+t*(54+j%3*16))
+				p.y+=72*t*t
+				var tail:=p+ray.rotated(j*1.41+t*6)*(11-7*t)
+				var color:Color=[BUTTER,LIGHT,CORAL][j%3]
+				draw_line(p,tail,Color(color,1-t*t),5,true)
 		return
 	if kind=="gate":
 		var open:=smoothstep(0,RelayLayout.GATE_OPEN_TIME,trigger)
@@ -112,8 +127,10 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 		return
 	var pane:=kind=="glass"
 	var h:=61 if pane else 43
-	for side in [-1,1]:line(x+side*17,0,x+side*17,y-h,2,Color(BLUE,.65))
-	bar(x-30,y-h-5,60,8,TEAL if pane else ROSE)
+	var hanger:=y-h-(y+6)*smoothstep(.05,.46,age)
+	if hanger>0:
+		for side in [-1,1]:line(x+side*17,0,x+side*17,hanger,2,Color(BLUE,.65))
+		bar(x-30,hanger-5,60,8,TEAL if pane else ROSE)
 	if age<0:
 		if pane:
 			draw_rect(Rect2(x-22,y-h+2,44,2*h),Color("6be2f599"))

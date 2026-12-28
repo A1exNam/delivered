@@ -53,10 +53,16 @@ func beach_ball(x:float,y:float,r:float,angle:float)->void:
 
 func pool(x:float,w:float)->void:
 	var left:=x-w*.5
-	bar(left,FLOOR-23,w,23,BLUE)
+	bar(left+3,FLOOR-20,w-6,20,BLUE)
 	bar(left,FLOOR-33,w,21,TEAL)
-	bar(left+4,FLOOR-31,w-8,11,LIGHT)
-	for j in 3:bar(left+10+j*w*.29,FLOOR-29,w*.18,5,CREAM)
+	bar(left+3,FLOOR-32,w-6,11,LIGHT)
+	draw_set_transform(Vector2(x,FLOOR-32),0,Vector2(1,17/w))
+	dot(0,0,w*.5,LIGHT)
+	dot(0,0,w*.44,Color("25b9d6"))
+	draw_set_transform(Vector2.ZERO)
+	for j in 3:
+		var phase:=clock*3+j*5
+		bar(left+w*(.16+.24*j)+3*sin(phase),FLOOR-34+cos(phase)*2,w*.17,4,CREAM)
 
 func spray(x:float,y:float,age:float)->void:
 	if age<0 or age>.62:return
@@ -99,8 +105,9 @@ func bubble(x:float,y:float,r:float,age:float)->void:
 	dot(x+r*.6,y+r*.8,r*.07,CREAM)
 	for i in 4:
 		var t:=fposmod(clock*.45+i*.25,1.0)
-		var p:=Vector2(x+.52*r*cos(clock+i*17),lerpf(FLOOR-14,y+2*r,t))
-		draw_arc(p,7+i,0,TAU,16,Color(LIGHT,.83),2,true)
+		var side:=1 if i%2 else -1
+		var p:=Vector2(x+side*r*(.61+.28*t)+5*cos(clock+i),lerpf(FLOOR-32,y+r,t))
+		draw_arc(p,7+i,0,TAU,16,Color(LIGHT,.87*sin(PI*t)),2,true)
 
 func music(x:float,y:float,age:float)->void:
 	if age<0 or age>.62:return
@@ -134,42 +141,56 @@ func elastic(x:float,y:float,w:float,bend:float)->void:
 		line(x+r*a,end_a,x+r*b,end_b,5,CREAM)
 		line(x+r*a,end_a+26*(1-a*a),x+r*b,end_b+26*(1-b*b),5,TEAL)
 
-func trolley(x:float,y:float,w:float,bend:float,truck:bool)->void:
-	if truck:
-		var width:=minf(158,w+16)
-		var base:=FLOOR-width*.57
-		tile(Tile.FIRE_ENGINE,x,base,width)
-		var bottom:=Vector2(x-width*.27,base+width*.11)
-		var top:=Vector2(x+width*.14,y+11)
-		for side in [-1,1]:
-			var shift:=Vector2(12*side,0)
-			draw_line(bottom+shift,top+shift,INK,8,true)
-			draw_line(bottom+shift,top+shift,CREAM,4,true)
-		var steps:=maxi(2,roundi((bottom.y-top.y)/18))
-		for j in steps:
-			var p:=bottom.lerp(top,j/float(steps))
-			line(p.x-12,p.y,p.x+12,p.y,4,GOLD)
-		dot(bottom.x,bottom.y,10,INK)
-		dot(bottom.x,bottom.y,5,CREAM)
-		bar(x-w*.44,y,w*.88,19,CORAL)
-		for i in 5:bar(x-w*.4+i*w*.17,y+2,w*.11,8,CREAM)
-		dot(x+width*.17,base,6,BUTTER if sin(clock*12)>0 else CORAL)
-	else:
-		var width:=minf(w,151)
-		var top:=FLOOR-width*.63
-		line(x,top,x,y+14,9,INK)
-		line(x-2,top,x-2,y+14,4,BUTTER)
-		tile(Tile.PARASOL,x,y,w,1-bend*.013)
-		tile(Tile.ICE_CART,x,top,width)
-		var a:=x-width*.16
-		var radius:=width*.17
-		var b:=FLOOR-radius
-		dot(a,b,radius,INK)
-		dot(a,b,radius-4,CREAM)
-		for i in 4:
-			var dir:=Vector2.from_angle(PI*i*.25+sin(clock*2.7))*(radius-4)
-			draw_line(Vector2(a,b)-dir,Vector2(a,b)+dir,TEAL,3,true)
-		dot(a,b,6,CORAL)
+func gelato(x:float,y:float,w:float,bend:float)->void:
+	var top:=FLOOR-w*.63
+	var depth:=(37.0-bend)*w/120
+	for side in [-1,1]:
+		var post:float=x+side*w*.31
+		line(post,top+5,post,y+14,8,INK)
+		line(post-1,top+5,post-1,y+14,3,LIGHT)
+	# The rounded canopy has a scalloped edge that compresses on contact.
+	for j in 7:
+		var tint:=TEAL if j%2==0 else CREAM
+		var a:=w*(j/7.0-.5)
+		var b:=a+w/7
+		draw_colored_polygon(PackedVector2Array([Vector2(x+a*.72,y),Vector2(x+b*.72,y),
+			Vector2(x+b,y+depth),Vector2(x+a,y+depth)]),tint)
+		dot(x+(a+b)*.5,y+depth,w/14,tint.darkened(.1))
+	bar(x-w*.4,y,w*.8,7,TEAL)
+	for j in 3:
+		var u:=x+(j-1)*w*.15
+		draw_colored_polygon(PackedVector2Array([Vector2(u-8,top-12),Vector2(u+8,top-12),Vector2(u,top+3)]),GOLD)
+		dot(u,top-15,9,[CORAL,CREAM,LIGHT][j])
+		dot(u-3,top-18,3,CREAM)
+	tile(Tile.ICE_CART,x,top,w)
+	var radius:=w*.17
+	var hub:=Vector2(x-w*.16,FLOOR-radius)
+	dot(hub.x,hub.y,radius,INK)
+	dot(hub.x,hub.y,radius-4,CREAM)
+	for i in 4:
+		var dir:=Vector2.from_angle(PI*i*.25+sin(clock*2.7))*(radius-4)
+		draw_line(hub-dir,hub+dir,TEAL,3,true)
+	dot(hub.x,hub.y,6,CORAL)
+
+func fire_engine(x:float,y:float,w:float)->void:
+	var width:=minf(158,w+16)
+	var base:=FLOOR-width*.57
+	tile(Tile.FIRE_ENGINE,x,base,width)
+	var bottom:=Vector2(x-width*.27,base+width*.11)
+	var top:=Vector2(x+width*.14,y+11)
+	for side in [-1,1]:
+		var shift:=Vector2(12*side,0)
+		draw_line(bottom+shift,top+shift,INK,8,true)
+		draw_line(bottom+shift,top+shift,CREAM,4,true)
+	var steps:=maxi(2,roundi((bottom.y-top.y)/18))
+	for j in steps:
+		var p:=bottom.lerp(top,j/float(steps))
+		line(p.x-12,p.y,p.x+12,p.y,4,GOLD)
+	dot(bottom.x,bottom.y,10,INK)
+	dot(bottom.x,bottom.y,5,CREAM)
+	bar(x-w*.44,y,w*.88,19,CORAL)
+	for i in 5:bar(x-w*.4+i*w*.17,y+2,w*.11,8,CREAM)
+	dot(x+width*.17,base,6,BUTTER if sin(clock*12)>0 else CORAL)
 
 func blower(x:float,y:float,w:float,age:float)->void:
 	var r:=minf(w*.43,56)
@@ -344,7 +365,8 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 		"board":
 			image("pier/ladder",x-w*.16,top+h*.5+5,w*.66,h-10)
 			image("pier/board",x,top+10,w,20,bend*.56)
-		"cart","truck":trolley(x,top,w,bend,kind=="truck")
+		"cart":gelato(x,top,w,bend)
+		"truck":fire_engine(x,top,w)
 		"fan":blower(x,y,w,age)
 		"crane":
 			var dir:=sin(3.4*clock)
@@ -382,15 +404,22 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 		"dolphin":
 			var size:=minf(w,h)
 			var jump:=smoothstep(-.46,0,age)*(1.0-smoothstep(0,.52,age))
-			var body:=lerpf(FLOOR-size*.61+5*sin(clock*4),top,jump)
+			var body:=lerpf(FLOOR-size*.84+5*sin(clock*4),top,jump)
 			tile(Tile.DOLPHIN,x,body,size,1,.04*sin(clock*5),minf(1,(FLOOR-body-9)/size))
 			pool(x,w)
 			spray(x,FLOOR-42,age+.45 if age<0 else age-.27)
 		"airship":
-			tile(Tile.BASKET,x,top,minf(w,h),1-bend*.012,.025*sin(clock*2))
+			var size:=minf(w,h)
+			var sway:=.025*sin(clock*2)
+			if age>0:sway+=.19*sin(age*12)*exp(-age*3)
+			var scale_y:=1-bend*.012
+			tile(Tile.BASKET,x,top,size,scale_y,sway)
+			var flame:=Vector2(x,top)+Vector2(0,size*.77*scale_y).rotated(sway)
+			dot(flame.x,flame.y,6+sin(clock*16)+bend*.61,GOLD)
+			dot(flame.x,flame.y+1,4+bend*.21,CREAM)
 		"bubble":
 			pool(x,w*.72)
-			bubble(x,y,w*.46,age)
+			bubble(x,y,minf(w*.46,(FLOOR-y-32)*.5),age)
 		"cups":
 			var size:=minf(w,(h-18)*.9)
 			var radius:=(h-size*.92-9)*.5
@@ -404,11 +433,18 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 		"belt":
 			for side in [-1,1]:
 				var foot:float=x+side*w*.32
+				line(x-side*w*.32,top+25,foot,FLOOR-12,7,TEAL)
 				line(foot,top+20,foot,FLOOR-7,10,BLUE)
 				bar(foot-15,FLOOR-10,30,10,INK)
 			image("mech/belt",x,top+15,w,30)
+			for side in [-1,1]:
+				var cx:float=x+side*(w*.5-13)
+				var angle:=clock*5
+				dot(cx,top+15,13,INK)
+				dot(cx,top+15,9,TEAL)
+				line(cx-6*cos(angle),top+15-6*sin(angle),cx+6*cos(angle),top+15+6*sin(angle),4,CREAM)
 			for j in 4:
-				image("mech/belt_arrow",left+9+(w-18)*fposmod(clock*.53+j*.25,1.0),top+14,17,13)
+				image("mech/belt_arrow",left+30+(w-60)*fposmod(clock*.53+j*.25,1.0),top+14,14,12)
 		"switch","lever","domino":trigger_pad(kind,x,y,w,age)
 		_:assert(false,"Unknown obstacle "+kind)
 
