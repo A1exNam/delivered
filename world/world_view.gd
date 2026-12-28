@@ -67,7 +67,7 @@ func pier_pan(center:float,poses:Array)->float:
 					focus=maxf(focus,ev[2])
 					break
 	var ramp:=minf(distance,120)
-	var x:=clampf(focus-minf(s.relay.rack+116,546),0,distance+ramp)
+	var x:=clampf(focus-s.relay.rack-94,0,distance+ramp)
 	if x<ramp:return .5*x*x/ramp
 	if x<=distance:return x-.5*ramp
 	var remaining:=distance+ramp-x

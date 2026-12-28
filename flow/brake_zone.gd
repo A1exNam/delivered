@@ -77,7 +77,7 @@ func _init(spec:LevelSpec,passes:Array,perfect:Array,preferred:int,slot:=-1,rank
 	var reach:=DeliveryRules.width(slot+1,DeliveryRules.MAX_RANK)*.5
 	var distance:=focus-reach-AXLE-origin
 	var average:=cruise*(ramp.x+(1-ramp.x)/(1+exponent))
-	if not spec.relay.is_empty():
+	if not spec.relay.is_empty() and (slot+1) not in RelayLayout.ORIGINAL_APPROACHES:
 		# Give even short launches a readable approach. Vary acceleration,
 		# not the final speed or the physical width of the window.
 		var desired:=63.0+posmod(slot*20+floori(slot/7.0)*30,74)

@@ -61,6 +61,7 @@ func land(leg:Dictionary)->void:
 			spilled=true
 			return
 		core.room=0
+		core.caught_at=t
 		core.support=spec.surface if spec.tray.is_empty() else "tray"
 		core.vy=0
 		slide_speed=LevelSpec.speed(spec.bus,clock)+LevelSpec.speed(spec.tray,clock)
@@ -82,15 +83,28 @@ func land(leg:Dictionary)->void:
 	emit("stage"+str(index),core)
 	if kind in ["keys","drum"]:emit("note"+str(mini(3,index+1)),core)
 	if kind=="lift":lifting=true
+	if spec.id=="24" and index==legs.size()-2:hatch(core)
 	if kind=="cups":release_tray()
 	index+=1
 	prop_hit=false
 
 func release_tray()->void:
-	# The tray tips at the last spring. Four independent cups continue
-	# under gravity, with small differences in momentum and airtime.
+	# The seal flips the tray. On Last Call only the outer cup tips,
+	# spending a little longer in the air than the three on the trolley.
 	loose_tray=true
 	tipped=t
+	if spec.id=="49":
+		secured=3
+		core.units=3
+		loose=1
+		var flight:float=legs.back().duration
+		var dt:=flight+.28
+		var vx:float=(core.vx*flight+96.5)/dt
+		var vy:float=(spec.floor_y+32-core.y-core.h*.5)/dt-.5*G*cargo.kg*dt
+		var last_cup:=spawn(core,"cup",46.5,core.h*.5-22,24,44,vx,vy)
+		last_cup.spin=16
+		emit("loose_cup",last_cup)
+		return
 	secured=0
 	core.units=0
 	for j in 4:
@@ -186,21 +200,25 @@ func step()->void:
 
 func cup_step(b:BodyState,dt:float)->void:
 	if b.room==0:
-		b.x+=spec.target(start+t)-spec.target(start+t-dt)
+		if b.support!="saucer":b.x+=spec.target(start+t)-spec.target(start+t-dt)
 		b.angle=move_toward(b.angle,0,140*dt)
 		if core.resting:b.resting=true
 		return
 	advance_arc(b,dt,G*cargo.kg)
-	if b.vy<=0 or b.y+b.h*.5<spec.floor_y:return
-	b.y=spec.floor_y-b.h*.5
+	var saucer:=spec.id=="49"
+	var floor_y:=spec.floor_y+(32 if saucer else 0)
+	if b.vy<=0 or b.y+b.h*.5<floor_y:return
+	b.y=floor_y-b.h*.5
 	b.vy=0
 	b.vx=0
 	loose-=1
-	if b.x<spec.gate_x(start+t)-24 or b.x>spec.gate_x(start+t)+252:
+	var local:=b.x-spec.gate_x(start+t)
+	if local< -24 or local>252 or (saucer and absf(local-214)>25):
 		b.lost=true
 		lost_cups+=1
 		return
 	b.room=0
-	b.support="cloth"
+	b.support="saucer" if saucer else "cloth"
+	b.caught_at=t
 	recovered+=1
 	emit("save",b)

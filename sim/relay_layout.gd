@@ -7,10 +7,12 @@ extends RefCounted
 const GRIP:={"roof":.96,"shade":.97,"net":.92,"steel":.98,"belt":1.27,"fan":1.18,
 	"turn":-.74,"sling":-1.42,"truck":1.22,"vault":1.3,"lever":1.27,
 	"board":1.17,"cart":1.19,"crane":1.18,"keys":1.17,"drum":1.21,"cups":1.11,
-	"ball":1.08,"spring":1.23,"switch":1.24,"domino":1.18,"lift":1.21}
-const RESTITUTION:={"ball":.86,"drum":.8,"keys":.58,"turn":.64,"cups":.55,"belt":.39}
-const RESISTANCE:={"glass":.84,"paper":.94,"balloon":.86,"bell":.95,"gate":1.0}
-const PASSIVE:={"roof":.91,"shade":.94,"net":.96,"steel":.92}
+	"ball":1.08,"spring":1.23,"switch":1.24,"domino":1.18,"lift":1.21,
+	"jet":1.18,"dolphin":1.24,"bubble":1.08,"airship":.98}
+const RESTITUTION:={"ball":.86,"drum":.8,"keys":.58,"turn":.64,"cups":.55,"belt":.39,
+	"jet":.23,"dolphin":.46,"bubble":.32}
+const RESISTANCE:={"glass":.84,"paper":.94,"balloon":.86,"bell":.95,"gate":1.0,"pinwheel":.97}
+const PASSIVE:={"roof":.91,"shade":.94,"net":.96,"steel":.92,"airship":.97}
 const MIN_VERTICAL:=80.0
 const LIFT_RISE:=48.0
 const GATE_OPEN_TIME:=.14
@@ -81,10 +83,19 @@ static func spread(stages:Array,slot:int,spec:LevelSpec)->float:
 		required=speed
 	return required
 
+# Keep existing brake locations independent of how many supports are on
+# the pier. Retain the timing of the original shorter lessons.
+const ORIGINAL_APPROACHES:={6:144,9:153,20:121,49:192}
+
+static func approach(slot:int)->int:
+	if slot in ORIGINAL_APPROACHES:return ORIGINAL_APPROACHES[slot]
+	if slot==100:return 63
+	if slot in [25,29,30,33] or (slot>=40 and slot not in [51,52,53,54,57]):
+		return 67+posmod(slot*29,39)
+	return 78+posmod(slot*37+floori(slot/5.0)*11,58)
+
 static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
-	var aim:=78+posmod(slot*37+floori(slot/5.0)*11,58)
-	if route.size()>=3:aim=67+posmod(slot*29,39)
-	if slot==100:aim=63
+	var aim:=approach(slot)
 	var rack:=Ballistics.van(aim)+BrakeRun.RACK_X
 	var g:=Ballistics.G*spec.cargo.kg
 	var stages:=[]
@@ -95,25 +106,29 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 		var kind:=token.get_slice(":",0)
 		var obstacle:=token.get_slice(":",1) if ":" in token else ""
 		var h:=float([417,358,446,371,406,465,337][(slot+j*3)%7])
+		if route.size()>=5:h=lerpf(392,h,.68)
 		if end:h=spec.floor_y
+		if kind=="airship":h=321
+		if kind=="jet":h=380
+		if kind=="dolphin":h=414
 		if kind=="turn":h=438
 		if kind=="sling":h=288
 		if kind=="vault":h=405
 		if last=="vault":h=309
 		if kind=="cups":h=409
-		var duration:=.53+.026*posmod(slot*3+j*5,6)
+		var duration:=(.47 if route.size()>=5 else .53)+.022*posmod(slot*3+j*5,6)
 		if j==0:duration+=.135
 		if end:duration=.94 if route.size()>2 else .81
 		if kind=="sling":duration=.70
 		if kind=="turn":duration=1.11
 		if last=="sling":duration=1.04
 		if last=="fan":duration+=.10
-		if last=="vault":duration=1.08
+		if last=="vault":duration=.89
 		var gravity:=g*(.64 if last=="fan" else 1.0)
 		stages.append({"kind":kind,"y":h,"gravity":gravity,"duration":duration,
-			"grip":float(GRIP.get(kind,.97)),"obstacle":obstacle,
+			"grip":1.0 if end else float(GRIP[kind]),"obstacle":obstacle,
 			"resistance":float(RESISTANCE.get(obstacle,1.0)),
-			"span":float(162 if route.size()<3 else 120)})
+			"span":float(150 if route.size()<3 else 120)})
 		last=kind
 
 	# All horizontal gains belong to the material or mechanism. Fit the
@@ -123,7 +138,9 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 	var reach:=0.0
 	for j in stages.size():
 		var leg:Dictionary=stages[j]
-		var split:=.48 if j>0 else .60
+		var split:=.34 if j>0 else .45
+		if leg.obstacle=="balloon":split-=.07
+		if leg.kind=="turn":split=.32
 		# The preceding switch must finish opening before the load crosses.
 		if leg.obstacle=="gate":split=.55
 		leg.split=leg.duration*split
@@ -201,6 +218,7 @@ static func launch_speed(spec:LevelSpec,x:float,phase:float,error:float,grade:in
 		return maxf(86,(first.x-x+miss)/first.length)
 	var end_time:float=phase+layout.duration
 	var offset:=float([0,47,26,3][grade])*signf(error)+error*7
-	if spec.cargo.id=="CF" or not spec.tray.is_empty():offset*=.62
+	if spec.id=="49":offset*=.25
+	elif spec.cargo.id=="CF" or not spec.tray.is_empty():offset*=.62
 	var dx:float=spec.target(end_time)-spec.tx+offset
 	return layout.speed+(dx-(x-layout.rack)*layout.d_position)/layout.d_speed

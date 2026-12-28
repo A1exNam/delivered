@@ -135,7 +135,7 @@ func check_bounces(s:LevelSpec)->void:
 		require(leg.x-radius>=nose+8,"Station behind the van "+label)
 		require(leg.incoming>0 and outgoing>0 and is_equal_approx(outgoing,-next_arc.vy),"Broken arc "+label)
 		require(absf(leg.grip)<=(1.42 if leg.kind=="sling" else 1.3),"Excess horizontal boost "+label)
-		if leg.kind in ["roof","shade","net","steel"]:
+		if leg.kind in RelayLayout.PASSIVE:
 			require(leg.grip<=1 and outgoing<=leg.incoming and leg.preload_speed==0,"Passive boost "+label)
 	# Leave room between the last platform and the window, including a moving bus.
 	var last:Dictionary=stages[-2]
@@ -145,20 +145,33 @@ func check_bounces(s:LevelSpec)->void:
 
 func check_routes()->void:
 	var seen:={}
+	var supports:={}
+	var obstacles:={}
 	for i in Coast.STOPS.size():
 		var s:=Book.campaign(Coast.STOPS[i])
+		if i>=10 or i in [5,8]:
+			require(not s.relay.is_empty(),"Missing route on "+s.id)
 		if s.relay.is_empty():continue
 		var steps:=PackedStringArray()
 		var interactions:=0
 		for leg in s.relay.stages:
 			if leg.kind=="table":continue
+			supports[leg.kind]=true
+			if leg.obstacle!="":obstacles[leg.obstacle]=true
 			steps.append(leg.kind+":"+leg.obstacle)
 			interactions+=1+int(leg.obstacle!="")
 		var signature:=" ".join(steps)
 		require(not seen.has(signature),"Repeated route "+signature)
 		seen[signature]=true
-		if i>=60:
-			require(interactions>=(6 if i>=90 else 5),"Short route on "+s.id)
+		var chapter:=floori(i/10.0)
+		require(steps.size()>=[1,2,3,3,4,4,4,5,5,6][chapter],"Few bounces on "+s.id)
+		require(interactions>=[2,2,4,5,6,6,7,8,8,10][chapter],"Short route on "+s.id)
+		if i==99:
+			require(steps.size()==7 and interactions==12,"Finale chain")
+	for kind in RelayLayout.GRIP:
+		require(supports.has(kind),"Unused support "+kind)
+	for kind in RelayLayout.RESISTANCE:
+		require(obstacles.has(kind),"Unused obstacle "+kind)
 
 func check_zones()->void:
 	var last:={}

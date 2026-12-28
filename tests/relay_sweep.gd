@@ -40,8 +40,10 @@ func _init()->void:
 						if ok and stage.kind in ["switch","lever","domino"]:
 							trigger=shot.facts[key]
 						if stage.kind=="cups":
-							ok=ok and m.recovered==4 and m.lost_cups==0 and m.loose==0
+							ok=ok and m.recovered==(1 if id=="49" else 4) and m.lost_cups==0 and m.loose==0
+							if id=="49":ok=ok and shot.facts.has("save") and "F19" in shot.photos
 							released+=m.recovered
+					if id=="24":ok=ok and "F13" in shot.photos
 				if not ok:
 					failures+=1
 					if failures<10:push_error("%s / rank %d / %f / grade %d / actual %d / %s"%[id,rank,offset,road.grade,shot.stars,shot.facts])
