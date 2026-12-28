@@ -24,6 +24,22 @@ const config = $GODOT_CONFIG;
 const canvas = document.getElementById("canvas");
 const message = document.getElementById("message");
 const progress = message.firstElementChild;
+// The browser may queue a press until the next render. Recover its
+// sub-frame position on the same monotonic clock as performance.now().
+let downAt = -Infinity;
+window.addEventListener("pointerdown", e => {
+    if (e.isPrimary && e.button === 0) downAt = e.timeStamp;
+}, true);
+window.addEventListener("keydown", e => {
+    if (e.code === "Space" && !e.repeat) downAt = e.timeStamp;
+}, true);
+window.DeliveredInput = {
+    delay() {
+        const age = performance.now() - downAt;
+        downAt = -Infinity;
+        return age >= 0 && age < 150 ? age : 0;
+    }
+};
 const fresh = document.documentElement.hasAttribute("data-fresh") ||
     new URLSearchParams(location.search).get("fresh") === "1";
 if (fresh) {

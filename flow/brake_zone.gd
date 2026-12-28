@@ -22,6 +22,7 @@ var middle:int
 var half_time:float
 var peak_time:float
 var entry:float
+var cruise_at:float
 var cruise:float
 var initial:float
 var exponent:float
@@ -32,13 +33,13 @@ var classic:bool
 
 # Pick the three-stamp route nearest the intended trick, e.g. via the
 # springboard rather than the direct path into the second swimming pool.
-static func tour(spec:LevelSpec)->BrakeZone:
+static func tour(spec:LevelSpec,rank:=0)->BrakeZone:
 	var slot:=Coast.STOPS.find(spec.id)
 	var bands:Array=TourWindows.BANDS[spec.id] if slot>=0 else Hints.WINDOWS[spec.id]
-	if slot<0:slot=50+int(spec.id.substr(1))-1
-	return BrakeZone.new(spec,bands[0],bands[1],Coast.ideal(spec.id),slot)
+	if slot<0:slot=49+int(spec.id.substr(1))
+	return BrakeZone.new(spec,bands[0],bands[1],Coast.ideal(spec.id),slot,rank)
 
-func _init(spec:LevelSpec,passes:Array,perfect:Array,preferred:int,slot:=-1)->void:
+func _init(spec:LevelSpec,passes:Array,perfect:Array,preferred:int,slot:=-1,rank:=0)->void:
 	origin=spec.start_x
 	var best:Array=perfect[0]
 	for band in perfect:
@@ -61,34 +62,39 @@ func _init(spec:LevelSpec,passes:Array,perfect:Array,preferred:int,slot:=-1)->vo
 
 	# The strip gets narrower and the approach faster in campaign order.
 	# Compute the run-up once. No slowing down or steering inside the strip.
-	var progress:=minf(slot/49.0,1.0)
-	var remaining:=1-progress
-	var width:=34+46*remaining+66*pow(remaining,4)
-	if slot>=50:width=33-(slot-50)*.7
+	focus-=BrakeRun.road_offset(spec)
+	var width:=DeliveryRules.width(slot+1,rank)
 	left=focus-width*.5
 	right=focus+width*.5
-	cruise=185+45*progress
+	cruise=DeliveryRules.speed(slot+1)
 	half_time=width*.5*HZ/cruise
 	var ramp:Vector2=RAMPS[ROUTE[slot%ROUTE.size()]]
 	exponent=ramp.y
-	var distance:=left-AXLE-origin
+	# Buying width must not shift the target or change the familiar approach.
+	var reach:=DeliveryRules.width(slot+1,DeliveryRules.MAX_RANK)*.5
+	var distance:=focus-reach-AXLE-origin
 	var average:=cruise*(ramp.x+(1-ramp.x)/(1+exponent))
-	middle=roundi(distance*HZ/average+half_time)
+	middle=roundi(distance*HZ/average+reach*HZ/cruise)
+	cruise_at=middle-reach*HZ/cruise
 	entry=middle-half_time
 	# Align the brightest point with a real physics tick, preserving velocity
 	# at the seam between the accelerating and cruising portions.
-	initial=((1+exponent)*distance*HZ/entry-cruise)/exponent
-	var before:float=(aim-best[0]+.5)/(aim-early)
-	var after:float=(best[1]+.5-aim)/(late-aim)
-	peak_time=half_time*minf(.30,minf(before,after))
+	initial=((1+exponent)*distance*HZ/cruise_at-cruise)/exponent
+	peak_time=half_time*DeliveryRules.GREEN_EDGE*2
+
+func offset(t:float)->float:
+	return (center(t)+AXLE-focus)/(right-left)
+
+func stars(t:float)->int:
+	return DeliveryRules.grade(offset(t))
 
 func speed(t:float)->float:
 	if classic:return 70+44*t/HZ
-	return lerpf(initial,cruise,pow(clampf(t/entry,0,1),exponent))
+	return lerpf(initial,cruise,pow(clampf(t/cruise_at,0,1),exponent))
 
 func center(t:float)->float:
 	if classic:return Ballistics.van(t,origin)
-	if t>=entry:return focus-AXLE+(t-middle)*cruise/HZ
+	if t>=cruise_at:return focus-AXLE+(t-middle)*cruise/HZ
 	return origin+t/HZ*(initial+(speed(t)-initial)/(1+exponent))
 
 # Level geometry and moving fixtures use the original 60 Hz trajectory
@@ -109,4 +115,5 @@ func strength(t:float)->float:
 	return 1.0-absf(wheel-focus)/reach
 
 func bullseye(t:float)->bool:
+	if not classic:return stars(t)==3
 	return absf(t-middle)<peak_time or t==middle

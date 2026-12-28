@@ -14,11 +14,22 @@ var focus_index:=-1
 var pending:=""
 var key_mode:=false
 var field:=false
+var sample_tick:=-1.0
+var sample_usec:=0
+var press_tick:=-1.0
+var web_input:JavaScriptObject
+
+func brake_time(now:int,lag_ms:float)->float:
+	if sample_tick<0:return -1.0
+	var dt:=clampf((now-sample_usec)*.000001-lag_ms*.001,-.1,.1)
+	return maxf(0,sample_tick+dt*BrakeZone.HZ)
+
 var shortcut:=""
 var block_space:=false
 var valid_area:=Rect2(0,0,1280,720)
 func _ready()->void:
 	touch=DisplayServer.is_touchscreen_available()
+	if OS.has_feature("web"):web_input=JavaScriptBridge.get_interface("DeliveredInput")
 	for action in ["drive_brake","pause_game","mute_game","exit_menu"]:
 		if not InputMap.has_action(action):InputMap.add_action(action)
 		var event:=InputEventKey.new()
@@ -32,6 +43,8 @@ func reset(drop_press:=false)->void:
 	pending=""
 	shortcut=""
 	field=false
+	sample_tick=-1.0
+	press_tick=-1.0
 	if drop_press:
 		held=false
 		pointer=-1
@@ -138,4 +151,6 @@ func _unhandled_input(e:InputEvent)->void:
 	if ((space and pointer==-1) or point) and not held and not block_space and capture=="":
 		held=true
 		field=true
+		var lag:=float(web_input.delay()) if web_input!=null else 0.0
+		press_tick=brake_time(Time.get_ticks_usec(),lag)
 		get_viewport().set_input_as_handled()

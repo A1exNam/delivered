@@ -63,11 +63,15 @@ func prepare(id:String,immediate:=false)->void:
 	guide=int(teach_order and mode!="series")
 	var zone:BrakeZone
 	if session.coast and mode=="campaign":
-		zone=BrakeZone.tour(level)
+		zone=BrakeZone.tour(level,session.brake_rank)
 	else:
 		zone=BrakeZone.new(level,goal_bands(),goal_bands(true),Coast.ideal(id))
 	road=BrakeRun.new(level,zone)
 	if immediate:drive()
+
+func refresh_width()->void:
+	if road.grade<0 and not road.zone.classic:
+		road.zone=BrakeZone.tour(level,session.brake_rank)
 
 func on_tour()->bool:
 	return session.coast and mode=="campaign" and level.order<=50
@@ -79,15 +83,23 @@ func assisted()->bool:
 
 # Only the prompt depends on assistance. The wheel and the strip do not.
 func brake_cue()->bool:
-	return assisted() and road.pressed_at<0 and road.zone.strength(tick)>0
+	return assisted() and road.pressed_at<0 and (road.zone.strength(tick)>0 if road.zone.classic else road.zone.stars(tick)>0)
 
 func special_order()->bool:
-	return (special_orders or on_tour()) and mode=="campaign" and level.id in ORDER_EVENTS
+	return special_orders and not session.coast and mode=="campaign" and level.id in ORDER_EVENTS
 
 # Keep the physics result and replay hash intact. Session progression, sound,
 # review, and best attempts must all see the same campaign score.
 func grade_order(shot:Dictionary)->Dictionary:
-	if on_tour() or (special_order() and level.id=="07"):return TourGoals.grade(level,shot)
+	if road.grade>=0:
+		var scored:=shot.duplicate()
+		scored.score=shot.score.duplicate()
+		scored.score[0]=road.grade
+		scored.stars=road.grade
+		scored.reason="ok" if road.grade>0 else "outside"
+		if road.grade==0:scored.count=0
+		return scored
+	if special_order() and level.id=="07":return TourGoals.grade(level,shot)
 	if not special_order() or shot.stars==0:return shot
 	var graded:=shot.duplicate()
 	graded.score=shot.score.duplicate()
@@ -105,13 +117,7 @@ func grade_order(shot:Dictionary)->Dictionary:
 func goal_met()->bool:
 	return result.stars>0
 
-# A failed melody or split cake can still have successful individual steps.
-# The result sounds and the visible checks must use the same three flags.
 func receipt_checks()->Array:
-	if result.reason=="crash":return [false,false,false]
-	if on_tour() and not goal_met():
-		var partial:=TourGoals.progress(result)
-		if not partial.is_empty():return partial
 	return [result.stars>0,result.stars>1,result.stars>2]
 
 func retry(immediate:=true)->void:
@@ -126,24 +132,24 @@ func drive()->void:
 	phase="DRIVE"
 	attempt_started.emit()
 
-func advance(pressed:bool)->void:
+func advance(pressed:bool,press_time:=-1.0)->void:
 	match phase:
 		"READY":
 			intro+=1
 			if pressed or intro>=INTRO_TICKS:
 				drive()
 				if pressed:approach(true)
-		"DRIVE":approach(pressed)
+		"DRIVE":approach(pressed,press_time)
 		"FLIGHT","SETTLE":fly()
 		"RESULT":
 			if pressed:primary()
 
-func approach(pressed:bool)->void:
+func approach(pressed:bool,press_time:=-1.0)->void:
 	if pressed:
-		road.brake(tick)
+		road.brake(press_time if press_time>=0 and not road.zone.classic else float(tick))
 		freeze_ticks=IMPACT_TICKS if road.perfect else 0
 		brake_applied.emit(road.precision,road.perfect)
-		sim=ShotSim.new(level,road.launch_tick)
+		sim=LaunchPlan.throw_at(road) if road.grade>=0 else ShotSim.new(level,road.launch_tick)
 		phase="FLIGHT"
 		trace=[[sim.core.x,sim.core.y]]
 		if freeze_ticks==0:launched.emit(road.precision)
@@ -162,7 +168,7 @@ func fly()->void:
 		if freeze_ticks==0:launched.emit(road.precision)
 		return
 	for i in 2:
-		# A late tap can still run out of stopping distance during flight.
+		# The classic challenge also simulates braking distance.
 		if road.advance_to(road.frame+.5):
 			crashed.emit(road.impact_speed)
 		if sim.result.is_empty():
@@ -193,7 +199,8 @@ func commit()->void:
 	if locked:return
 	locked=true
 	result=crash_result() if road.crashed() else grade_order(sim.result)
-	result.brake_tick=road.pressed_at
+	result.brake_tick=roundi(road.pressed_at)
+	result.brake_time=road.pressed_at
 	result.mode=mode
 	result.number=attempt_id
 	result.decor=session.solved.duplicate() if mode!="series" else {}

@@ -233,7 +233,7 @@ func van(center:float,clock:float,braking:float,moving:bool,still:bool,flight:=-
 	var lift:=14.0*dip if perfect else 0.0
 	var roll:=.9*sin(clock*12) if moving else 0.0
 	var tilt:=deg_to_rad(6.6*dip-(1.4 if moving else 0.0))
-	if perfect:
+	if perfect and (road==null or road.zone.classic):
 		# Keep the front tyre on the road while the rear suspension unloads.
 		center-=8*sin(PI*clampf((braking-.11)/.24,0,1))
 	pic("coast/shadow",center,611,284,20,0,.76)

@@ -94,7 +94,7 @@ func check_result_skip()->void:
 		expect(g.phase=="RESULT" and g.attempt_id==attempt and not app.hud.revealing_result(),"Reveal only at "+str(t))
 		expect(app.audio.receipt.is_empty() and app.audio.voices[before].stream==AudioDirector.Clips.SOUNDS.receipt_click,"Skip clears the remaining sounds")
 		var after:int=app.audio.next
-		expect(app.hud.labels[1].visible_characters==-1 and app.hud.labels[10].text=="2/5","Complete hint and neighbor score")
+		expect(app.hud.labels[1].visible_characters==-1 and app.hud.labels[10].text=="1/5","Complete hint and miss score")
 		app._process(.05)
 		expect(after==app.audio.next,"No delayed cue after skip")
 		expect(router.hit(Vector2(201,632))=="primary","Skipped result stays open")
@@ -147,8 +147,8 @@ func check_receipt_audio()->void:
 	sound_frame(5.0)
 	expect(app.audio.receipt.is_empty(),"All cues consumed once")
 
-	# Two earned steps in a failed order can be in different rows.
-	for sample in [["35",104,["click","pop","pop"]],["05",150,["pop","pop","click"]]]:
+	# A miss earns no stamps even for multi-stage deliveries.
+	for sample in [["35",104,["click","click","click"]],["05",150,["click","click","click"]]]:
 		receipt_shot(sample[0],sample[1])
 		sound_frame(1.06,"keys")
 		for j in 3:sound_frame(2.01+.45*j,sample[2][j])
@@ -166,8 +166,8 @@ func check_receipt_audio()->void:
 	expect(age==app.age and app.audio.muted,"Focus loss freezes the receipt")
 	app.gain_focus()
 	sound_frame(2.91,"click")
-	sound_frame(3.51,"bead")
-	sound_frame(3.66,"spring")
+	sound_frame(3.51,"spring")
+	sound_frame(3.66)
 	sound_frame(3.76)
 	g.pause()
 	app.refresh()
@@ -183,6 +183,10 @@ func test()->void:
 	root.add_child(app)
 	g=app.game
 	router=app.input
+	router.sample_tick=10.2
+	router.sample_usec=1000000
+	expect(is_equal_approx(router.brake_time(1010000,2.0),10.68),"Sub-frame brake timestamp")
+	router.reset()
 	expect(g.on_tour(),"F5 starts the coast tour")
 	frame(GameFlow.INTRO_TICKS+260)
 	expect(g.result.reason=="crash" and app.audio.since.has_all(["metal","wood","hiss"]),"Idle collision has impact audio")
@@ -258,7 +262,7 @@ func test()->void:
 	frame(18)
 	tap(542,349)
 	frame(235)
-	var original:=ShotSim.simulate("42",g.sim.n)
+	var original:=LaunchPlan.throw_at(g.road).run()
 	expect(g.phase=="RESULT" and not g.goal_met() and g.result.hash==original.hash,"Airborne taps have no effect")
 	key(KEY_SPACE,true)
 	frame()
@@ -514,6 +518,20 @@ func test()->void:
 	frame(150)
 	tap(390,400)
 	expect(g.phase=="FLIGHT" and g.sim.n==150 and g.sim.core.vy<0,"Tap within one frame")
+	g.session=SessionState.new()
+	g.session.coast=true
+	for i in range(1,11):
+		var id:=g.session.address(i)
+		g.session.apply({"id":id,"invalid":false,"stars":1,"score":[1,0,0,0],"reply":""},i,[])
+	g.prepare("01")
+	var before_upgrade:=g.road.zone.right
+	g.push("MAP")
+	app.refresh()
+	tap(1046,668)
+	expect(g.session.brake_rank==1 and g.session.coins()==0 and g.road.zone.right>before_upgrade,"Upgrade changes current range")
+	tap(1046,668)
+	expect(g.session.brake_rank==1,"Cannot overspend")
+	g.back()
 	g.session=SessionState.new()
 	g.session.coast=true
 	check_result_skip()

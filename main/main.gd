@@ -103,7 +103,7 @@ func _physics_process(_dt:float)->void:
 		hud.result_age=DeliveryHUD.RESULT_TIME
 		audio.skip_receipt()
 	else:
-		game.advance(field)
+		game.advance(field,input.press_tick if field else -1.0)
 		if game.phase=="DRIVE":audio.engine(game.road)
 	if game.phase!=last_phase:
 		changed()
@@ -152,6 +152,10 @@ func dispatch(action:String)->void:
 		"settings":g.push("SETTINGS")
 		"routes":g.push("MAP",g.session.page_for(g.level),int(g.level.order>50))
 		"garage":g.push("GARAGE")
+		"buy_strip":
+			if g.phase in ["MAP","RESULT"] and g.mode=="campaign" and g.session.buy_strip():
+				g.refresh_width()
+				dirty=true
 		"challenge":
 			hud.duo=false
 			hud.selected_key=g.level.id
@@ -226,7 +230,11 @@ func refresh()->void:
 		var poses:=[]
 		var info:={}
 		var tail:=[]
-		if g.phase=="DRIVE":n+=alpha
+		if g.phase=="DRIVE":
+			n+=alpha
+			if get_tree().current_scene==self:
+				input.sample_tick=n
+				input.sample_usec=Time.get_ticks_usec()
 		elif g.sim!=null:
 			info=g.result if not g.result.is_empty() else {"events":g.sim.events,"facts":g.sim.facts}
 			time=g.sim.t

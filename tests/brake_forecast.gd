@@ -46,9 +46,8 @@ func sample(game:GameFlow,id:String)->Array:
 
 func _init()->void:
 	var rows:=PackedStringArray()
-	for mode in ["tour","classic","special"]:
+	for mode in ["classic","special"]:
 		var game:=GameFlow.new()
-		game.session.coast=mode=="tour"
 		game.special_orders=mode=="special"
 		var ids:=GameFlow.ORDER_EVENTS.keys() if game.special_orders else Book.LEVELS.keys()
 		ids.sort()

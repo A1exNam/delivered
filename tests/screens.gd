@@ -53,7 +53,7 @@ func render()->void:
 				push_error("Locked target "+e[0])
 				issue+=1
 	if app.game.phase=="RESULT" and app.game.mode=="campaign":
-		if ids.size()!=2 or not ids.has_all(["pause","primary"]):
+		if ids.size()!=2+int(ids.has("buy_strip")) or not ids.has_all(["pause","primary"]):
 			push_error("Unexpected result buttons "+str(ids))
 			issue+=1
 	if app.input.items.is_empty():
@@ -121,20 +121,17 @@ func render_tour(g:GameFlow)->void:
 			g.advance(false)
 		render()
 
-func check_partial_deliveries(g:GameFlow)->void:
-	for item in [["35",104,[false,true,true]],["35",65,[true,true,false]],["05",150,[true,true,false]],["05",120,[false,true,true]],["05",160,[true,false,false]]]:
-		g.prepare(item[0])
-		g.drive()
-		release_load(g,item[1])
+func check_strip_receipts(g:GameFlow)->void:
+	for item in [["35",.4,1],["05",.2,2],["07",0,3],["24",.6,0]]:
+		g.prepare(item[0],true)
+		g.advance(true,g.road.zone.middle+item[1]*g.road.zone.half_time*2)
 		for j in 410:
 			if g.phase=="RESULT":break
 			g.advance(false)
 		render()
-		var steps:=TourGoals.progress(g.result)
-		var heading:String=English.TOUR_PROGRESS[item[0]]%item[2].count(true)
 		var labels:Array=app.hud.labels.slice(0,app.hud.written)
-		if g.goal_met() or steps!=item[2] or not labels.any(func(label):return label.text==heading):
-			push_error("Missing or incorrect partial result on "+str(item))
+		if g.result.stars!=item[2] or not labels.any(func(label):return label.text==English.STAMP_COUNT%item[2]):
+			push_error("Wrong colour receipt "+str(item))
 			issue+=1
 
 func result_frame(t:float)->void:
@@ -256,7 +253,7 @@ func test()->void:
 		render()
 		g.back()
 	render_tour(g)
-	check_partial_deliveries(g)
+	check_strip_receipts(g)
 	check_result_motion(g)
 	g.session=SessionState.new()
 	for id in Book.LEVELS:

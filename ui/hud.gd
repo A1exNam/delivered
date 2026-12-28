@@ -128,8 +128,8 @@ func ready_tour()->void:
 	else:
 		street_line("#"+flow.session.number(s.id)+"   "+s.title,31,141,554,59,true)
 		var goal:="Aim for the "+English.floor_name(s)
-		if TourGoals.task(s.id)!="learn":goal=English.tour_prompt(s)
-		if s.id=="27":goal="Bounce into the upper pool"
+		if TourGoals.task(s.id)!="learn":goal=English.delivery_goal(s)
+		if s.id=="27":goal="Deliver to the upper pool"
 		if s.id=="42":goal="Catch the moving bus"
 		street_line(goal,34,197,528,31)
 	brake_instructions(282.0 if fresh else 262.0)
@@ -184,10 +184,10 @@ func ready_street()->void:
 
 func drive_prompt()->void:
 	var s:=flow.level
-	var goal:=English.tour_prompt(s) if flow.on_tour() else English.drive_goal(s)
+	var goal:=s.cargo.title if flow.on_tour() else English.drive_goal(s)
 	if flow.special_order():goal=English.ORDER_PROMPT[s.id]
 	if s.id=="01":goal="Deliver the cake"
-	if s.id=="27":goal="Bounce into the upper pool"
+	if s.id=="27":goal="Deliver to the upper pool"
 	if s.id=="42":goal="Catch the moving bus"
 	brake_instructions(90,flow.brake_cue())
 	street_line(English.floor_name(s)+"  •  "+goal,33,188,605,30,true)
@@ -215,7 +215,7 @@ func result_strip()->void:
 	var review:=English.comment(r)
 	result_feedback(r,won,series,review[0])
 	if result_age<FIRST_ROW_AT:return
-	result_rows(r,won)
+	result_rows(r)
 	if result_age<RATING_AT:return
 	result_rating(r,review[1])
 	var since_button:=result_age-button_at(review[1])
@@ -246,7 +246,6 @@ func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
 	elif r.reason=="crash":note=brake_advice()
 	elif r.reason=="no_bounce":note=English.HIT_AWNING
 	elif not won and not series:note=brake_advice()
-	elif flow.on_tour() and TourGoals.task(r.id) in English.TOUR_WINS:note=English.TOUR_WINS[TourGoals.task(r.id)]
 	elif flow.special_order() and r.id=="05" and r.stars==3:note=English.THREE_FLOORS
 	elif flow.special_order() and r.id=="07" and r.stars==3:note=English.CUP_SAVED
 	elif flow.level.cargo.id=="CF":note=English.fact(r,true)
@@ -259,14 +258,13 @@ func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
 	else:
 		feedback.modulate.a=smoothstep(NOTE_AT,NOTE_AT+.42,result_age)
 
-func result_rows(r:Dictionary,won:bool)->void:
+func result_rows(r:Dictionary)->void:
 	var elapsed:=result_age-FIRST_ROW_AT
 	var rows:=mini(3,1+floori(elapsed/ROW_GAP))
 	var panel:=cursor()
 	paper(313,256,536,203,"panel")
 	var steps:=flow.receipt_checks()
-	var partial:bool=flow.on_tour() and not won and r.reason!="crash" and r.id in English.TOUR_PROGRESS
-	var caption:String=English.TOUR_PROGRESS[r.id] if partial else English.STAMP_COUNT
+	var caption:=English.STAMP_COUNT
 	var heading_text:=caption%steps.slice(0,rows).count(true)
 	text_at(heading_text,313,181,492,23,false,true,true)
 	if elapsed<.25:reveal(panel,0,smoothstep(0,.25,elapsed))
@@ -281,9 +279,9 @@ func result_rows(r:Dictionary,won:bool)->void:
 		var earned:bool=steps[j]
 		var pulse:=sin(clampf(local_time/.38,0,1)*PI) if earned else 0.0
 		var size:=37.0*(.80+.20*row_opacity)+8*pulse*pulse
-		if partial or not earned:
-			pic("ui/heart_plate",86,y,size,size).modulate=Color.WHITE if earned else Color("ffd8cd")
-			pic("ui/check" if earned else "ui/close",86,y,size*.73,size*.73)
+		if not earned:
+			pic("ui/heart_plate",86,y,size,size).modulate=Color("ffd8cd")
+			pic("ui/close",86,y,size*.73,size*.73)
 		else:stamp(r,j,86,y,size)
 		text_at(titles[j],178,y,120,21,false,true,true)
 		text_at(goals[j],400,y,324,21,false,false,true)
@@ -339,6 +337,20 @@ func result_buttons(r:Dictionary,won:bool,series:bool,elapsed:float)->void:
 		var primary:String=English.COPY.back if won else English.COPY.retry
 		if r.ending!="":primary=English.COPY.summary
 		btn("primary",201,632,342,88,true,primary,"",33)
+	if flow.session.coast and not series:
+		var income:int=r.get("coins",0)
+		var total:=flow.session.coins()
+		var gain:="+%d coins   •   %d total"%[income,total] if income>0 else "%d coins"%total
+		if total>=DeliveryRules.PRICE and flow.session.brake_rank<DeliveryRules.MAX_RANK:
+			text_at(gain,505,569,228,21,true,true)
+			button_base("buy_strip",505,637,224,88)
+			pic("ui/speed",428,637,37,37)
+			text_at("Wider strip",526,622,154,25,false,true)
+			text_at("100 coins",526,651,146,21)
+		elif income>0:
+			coin(427,631,41)
+			text_at("+%d coins"%income,520,617,152,26,true,true)
+			text_at("%d total"%total,520,647,152,21,true)
 	if elapsed<BUTTON_TIME:
 		var progress:=elapsed/BUTTON_TIME
 		var remaining:=pow(1-progress,3)
@@ -385,7 +397,7 @@ func settings()->void:
 	pic("ui/heart_plate",x,mid.y,size-10,size-10).modulate=Color("ffcf39")
 
 func stamp_details()->Array:
-	if flow.on_tour():return English.tour_stamps(flow.level)
+	if not flow.road.zone.classic:return [["Delivery","Precision","Perfect"],["Stop inside the strip.","Reach yellow or green.","Stop on green."]]
 	var titles:Array=English.ORDER_LABELS[flow.level.id] if flow.special_order() else English.STAMP_LABELS
 	return [titles,English.stamp_goals(flow.level,flow.special_order())]
 
@@ -443,7 +455,24 @@ func route_map()->void:
 	btn("garage",475,580,271)
 	btn("challenge",782,580,271)
 	btn("summary" if ss.endings else "settings",1092,580,271)
-	text_at(storage_note(),640,666,974,24)
+	if ss.coast and flow.mode=="campaign":
+		coin(103,668,40)
+		text_at("%d coins"%ss.coins(),211,668,155,26,false,true,true)
+		text_at("Brake strip",390,668,176,27,false,true)
+		for i in DeliveryRules.MAX_RANK:
+			var filled:=i<ss.brake_rank
+			pic("world/lane_mark",514+29*i,668,23,17).modulate=Color("008984" if filled else "bdcccf")
+		text_at("%d / 8"%ss.brake_rank,797,668,81,26,false,true)
+		if ss.brake_rank==DeliveryRules.MAX_RANK:text_at("Fully upgraded",1046,668,315,27,false,true)
+		elif ss.coins()>=DeliveryRules.PRICE:btn("buy_strip",1046,668,344,66,true,"Widen  •  100 coins","",24)
+		else:text_at("%d more coins to widen"%(DeliveryRules.PRICE-ss.coins()),1046,668,356,24)
+	else:text_at(storage_note(),640,666,974,24)
+
+func coin(x:float,y:float,size:float)->void:
+	pic("ui/heart_plate",x,y+size*.06,size,size).modulate=Color("dc7620")
+	pic("ui/heart_plate",x,y,size,size).modulate=Color("ffce37")
+	pic("ui/heart_plate",x,y,size*.71,size*.71).modulate=Color("f19614")
+	pic("ui/star",x,y,size*.58,size*.58)
 
 func garage()->void:
 	var ss:=flow.session

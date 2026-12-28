@@ -13,7 +13,8 @@ const BUS_MARGIN:=52.8
 const CAMERA_X:=20.0
 
 var level:LevelSpec
-var pressed_at:=-1
+var pressed_at:=-1.0
+var grade:=-1
 var zone:BrakeZone
 var launch_tick:=-1
 var precision:=0.0
@@ -40,6 +41,7 @@ static func road_offset(spec:LevelSpec)->float:
 	return maxf(0,spec.x+WINDOW_RIGHT+margin(spec)+travel-1280-CAMERA_X)
 
 func course(at:float)->float:
+	if not zone.classic:return zone.aim+(at-zone.middle)
 	if pressed_at<0 or at<pressed_at:return zone.course(at)
 	return launch_tick+(at-pressed_at)
 
@@ -52,14 +54,16 @@ func crashed()->bool:
 func stopped()->bool:
 	return crashed() or (pressed_at>=0 and frame>=pressed_at+STOP)
 
-func brake(tick:int)->void:
+func brake(tick:float)->void:
 	pressed_at=tick
+	frame=tick
+	if not zone.classic:grade=zone.stars(tick)
 	launch_tick=roundi(zone.course(tick))
 	precision=zone.strength(tick)
 	perfect=zone.bullseye(tick)
 
 func speed(at:float)->float:
-	if crashed():return 0.0
+	if crashed() or (grade>=0 and at>=pressed_at):return 0.0
 	if pressed_at<0 or at<=pressed_at:return zone.speed(at)
 	var remaining:=maxf(0,1-(at-pressed_at)/STOP)
 	return zone.speed(pressed_at)*remaining*remaining
@@ -70,19 +74,21 @@ func center(at:float)->float:
 	if crashed():return hit_x
 	if pressed_at<0 or at<=pressed_at:return zone.center(at)
 	var remaining:=maxf(0,1-(at-pressed_at)/STOP)
+	if grade>=0:return zone.center(pressed_at)
 	var travel:=zone.speed(pressed_at)*STOP/180.0
 	return zone.center(pressed_at)+travel*(1-remaining*remaining*remaining)
 
 # The reference flight uses the facade coordinate system. Project its
 # first frame back onto the real rack, including the sub-tick displacement.
 func launch_offset()->float:
+	if grade>=0:return -road_offset(level)
 	if pressed_at<0:return 0.0
 	return zone.center(pressed_at)-Ballistics.van(launch_tick,level.start_x)
 
 # Resolve contact at the bumper instead of allowing a frame of penetration.
 func advance_to(at:float)->bool:
 	frame=at
-	if crashed():return false
+	if crashed() or grade>0:return false
 	var wall:=wall_x(at)
 	if center(at)+NOSE<wall:return false
 	impact_speed=maxf(0,speed(at)-LevelSpec.speed(level.bus,course(at)/60.0))

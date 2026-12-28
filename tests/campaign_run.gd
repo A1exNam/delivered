@@ -118,53 +118,26 @@ func check_locks()->void:
 	shoot(150)
 	require(f.session.recommended=="02" and not f.session.can_play("03"),"Replay preserves progression")
 
-# Sweep real input frames rather than assuming a reference tick always takes
-# 1/60 s. Additional routes (for example a direct duck shot) still count.
 func check_zones()->void:
 	var last:={}
-	var total:={}
-	var longest:=0
+	var totals:={}
 	var most:=0
+	var longest:=0
 	var width:=INF
-	var duration:=INF
-	var previous_id:=""
-	var neighbors:Array=Book.LEVELS.keys().filter(func(id):return id.begins_with("R"))
-	neighbors.sort()
-	for id in Coast.STOPS+neighbors:
+	for id in Coast.STOPS:
 		var z:=BrakeZone.tour(Book.LEVELS[id])
+		var wide:=BrakeZone.tour(Book.LEVELS[id],8)
 		var streaks:={}
-		var marked:=0
-		var aim:=TourGoals.grade(Book.LEVELS[id],ShotSim.simulate(id,z.aim))
-		require(aim.stars==3,"Center reaches 5/5 "+id)
-		require(z.right-z.left<width and z.half_time<duration,"Tighter than "+previous_id+" on "+id)
-		previous_id=id
-		duration=z.half_time
+		require(z.right-z.left<width,"Width "+id)
 		width=z.right-z.left
-		require(z.initial>0 and z.initial<z.cruise and z.entry>40,"Readable run-up "+id)
-		require(is_equal_approx(z.center(z.middle)+BrakeZone.AXLE,z.focus),"Wheel alignment "+id)
-		require(is_equal_approx(z.center(z.entry-.00001)+BrakeZone.AXLE,z.left),"Continuous approach "+id)
-		var prev_x:=z.origin-1
-		var prev_n:=-1.0
-		var bands:Array=TourWindows.BANDS[id] if id in Coast.STOPS else Hints.WINDOWS[id]
-		for t in 265:
-			var x:=z.center(t)
-			var n:=z.course(t)
-			require(x>prev_x and n>prev_n and z.speed(t)>0,"Forward motion "+id)
-			prev_x=x
-			prev_n=n
-			var tick:=roundi(n)
-			var hit:bool=bands[0].any(func(b):return tick>=b[0] and tick<=b[1])
-			if z.strength(t)>0:
-				marked+=1
-				require(hit,"Strip outside delivery interval "+id+" / "+str(t))
-			if z.bullseye(t):
-				require(bands[1].any(func(b):return tick>=b[0] and tick<=b[1]),"Center precision "+id)
-			if not hit or not id in Coast.STOPS:continue
+		require(z.initial>0 and z.initial<z.cruise and z.entry>15,"Readable run-up "+id)
+		for t in range(z.middle+ceili(z.half_time)+1):
+			require(is_equal_approx(z.center(t),wide.center(t)) and z.center(t+1)>z.center(t),"Unchanged approach "+id)
+			if not z.stars(t):continue
 			streaks[t]=last.get(t,0)+1
-			total[t]=total.get(t,0)+1
+			totals[t]=totals.get(t,0)+1
 			longest=maxi(longest,streaks[t])
-			most=maxi(most,total[t])
-		require(marked>=7 and absf(marked-2*z.half_time)<=1,"Visible time "+id)
+			most=maxi(most,totals[t])
 		last=streaks
 	print("Tap timing: fixed consecutive=",longest," total=",most)
 	require(longest<=3 and most<=19,"One rhythm should not clear the route")
@@ -173,27 +146,27 @@ func check_brake_inputs()->void:
 	var tour:=GameFlow.new()
 	tour.session.coast=true
 	for id in Book.LEVELS:
-		tour.prepare(id,true)
-		var z:=tour.road.zone
-		var distance:=floori(z.half_time)
-		for delta in [-distance,0,distance]:
+		for offset in [-.50001,-.5,-.35,-.15,0.0,.151,.351,.5,.50001]:
 			tour.prepare(id,true)
-			var press:int=z.middle+delta
-			for i in press:tour.advance(false)
-			var x:=tour.road.center(press)+BrakeRun.RACK_X
-			tour.advance(true)
+			var z:=tour.road.zone
+			var press:float=z.middle+2*z.half_time*offset
+			for i in floori(press):tour.advance(false)
+			var x:=tour.road.center(press)+BrakeRun.RACK_X+BrakeRun.road_offset(tour.level)
+			tour.advance(true,press)
 			require(tour.phase=="FLIGHT" and tour.road.pressed_at==press,"Immediate brake "+id)
-			require(is_equal_approx(tour.sim.core.x+tour.road.launch_offset(),x),"Rack continuity "+id)
-			require(tour.sim.n==roundi(z.course(press)),"Raw press "+id)
+			require(is_equal_approx(tour.sim.core.x,x),"Rack continuity "+id)
 			for i in 460:
 				if tour.phase=="RESULT":break
 				tour.advance(i==12)
 			var shot:=tour.result
-			require(tour.phase=="RESULT" and not shot.invalid and tour.goal_met(),"Marked sample "+id)
-			require(shot.hash==ShotSim.simulate(id,shot.n).hash,"Extra tap changed flight "+id)
-			if delta==0:require(shot.stars==3 and tour.road.perfect,"Brightest spot "+id)
+			var grade:=DeliveryRules.grade(offset)
+			var tag:="%s @%.5f"%[id,offset]
+			require(tour.phase=="RESULT" and not shot.invalid and shot.stars==grade and shot.score[0]==grade,"Colour "+tag)
+			require((tour.sim.result.stars>0)==(grade>0),"Physical arrival "+tag)
+			require(is_equal_approx(tour.road.center(press),tour.road.center(press+12)),"Axle stays put "+tag)
+			require(tour.road.perfect==(grade==3),"Green only "+tag)
 		tour.prepare(id,true)
-		for i in 400:
+		for i in 500:
 			if tour.phase=="RESULT":break
 			tour.advance(false)
 		require(tour.result.reason=="crash" and tour.road.crashed() and not tour.goal_met(),"Unbraked crash "+id)
@@ -210,7 +183,8 @@ func check_crashes()->void:
 			if f.phase=="RESULT":break
 			f.advance(false)
 		var r:=f.result
-		require(f.road.hit_at>r.brake_tick and r.reason=="crash","Crash after launch")
+		if mode=="tour":require(not f.road.crashed() and r.reason=="outside","Stopped outside strip")
+		else:require(f.road.hit_at>r.brake_tick and r.reason=="crash","Crash after launch")
 		require(not f.goal_met() and r.score[0]==0 and f.receipt_checks()==[false,false,false],"Crash overrides delivery "+mode)
 		require(r.photos.is_empty() and r.reply=="" and f.session.replies.is_empty() and f.session.main_sum==0,"No rewards for crash")
 		if mode=="series":require(f.series.shots[0].size()==1 and f.series.best(0).stars==0,"Crash costs exactly one turn")
@@ -228,22 +202,19 @@ func check_tour_goals()->void:
 	require(not f.assisted(),"First melody has no timing cue")
 	for n in [94,167]:
 		var failed:=shoot(n)
-		require(failed.reason=="melody" and not f.goal_met() and not f.session.can_play("05"),"Bypassing a note must not unlock #05")
-		require(f.sim.result.stars==3 and failed.stars==0 and failed.score[0]==0,"Keep physical score separate")
+		require(failed.reason=="outside" and not f.goal_met() and not f.session.can_play("05"),"Outside strip")
 		f.primary()
 		require(f.assisted()==(n==167),"Escalating timing assistance")
 	require(shoot(81).stars==3,"Pad, awning, window")
 	f.primary()
 	require(not f.assisted(),"The next stop has no extra help")
-	require(shoot(150).reason=="tiers" and not f.session.can_play("36"),"Partial cake blocks #06")
-	f.primary()
-	require(shoot(132).stars==3 and f.session.can_play("36"),"All three floors open #06")
-	for sample in [["36",120,"off_target"],["07",163,"saucer"],["20",155,"lift"],["24",195,"hatch"],["49",170,"late_cup"],["50",160,"finale"]]:
-		f.prepare(sample[0])
-		var failed:=shoot(sample[1])
-		require(f.sim.result.stars>0 and failed.reason==sample[2] and not f.goal_met(),"Wrong delivery "+sample[0])
-		f.retry()
-		require(shoot(Coast.ideal(sample[0])).stars>0,"Complete contract "+sample[0])
+	require(shoot(132).stars==3 and f.session.can_play("36"),"Only the strip unlocks next level")
+	for id in ["35","05","07","20","24","49","50"]:
+		f.prepare(id,true)
+		var z:=f.road.zone
+		f.advance(true,z.middle+.92*z.half_time)
+		var no_contacts:=f.grade_order({"score":[0,0,0,0],"stars":0,"facts":{},"photos":[]})
+		require(no_contacts.stars==1 and no_contacts.score[0]==1,"No event veto "+id)
 
 func check_tour_guidance()->void:
 	var tour:=GameFlow.new()
@@ -275,7 +246,7 @@ func check_coast()->void:
 	f.prepare("01")
 	for slot in range(1,51):
 		var id:=f.level.id
-		var n:=Coast.ideal(id)
+		var n:=f.road.zone.aim
 		require(f.session.number(id)=="%02d"%slot and f.session.recommended==id,"Stop "+id)
 		var r:=shoot(n)
 		var expected:=int(slot>=5)+int(slot>=15)+int(slot>=30)

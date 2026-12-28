@@ -61,7 +61,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	s=spec
 	faces.clear()
 	elapsed=flight
-	var course:=road.course(tick) if road!=null else tick
+	var course:=road.course(road.pressed_at if road.grade>=0 else tick) if road!=null else tick
 	physical=course/60.0+maxf(0,flight)
 	release_shift=road.launch_offset() if road!=null else 0.0
 	gate=s.gate_x(physical)
@@ -283,8 +283,12 @@ const BRAKE_COLORS:=[Color.TRANSPARENT,Color("#ff7124"),Color("#ffe52e"),Color("
 
 static func brake_colors(road:BrakeRun,special:bool)->Image:
 	var z:=road.zone
-	var mode:="tour"
-	if z.classic:mode="special" if special else "classic"
+	if not z.classic:
+		# Twenty equal texels put all four cuts exactly on their colour boundary.
+		var colors:=Image.create(20,1,false,Image.FORMAT_RGBA8)
+		for j in 20:colors.set_pixel(j,0,BRAKE_COLORS[DeliveryRules.grade((j+.5)/20.0-.5)])
+		return colors
+	var mode:="special" if special else "classic"
 	var runs:Array=BrakeRatings.RUNS[mode+"/"+road.level.id]
 	var span:=z.right-z.left
 	# Eight texels per road pixel keep the boundary within 1/16 px even

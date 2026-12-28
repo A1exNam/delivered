@@ -19,7 +19,7 @@ func check_braking()->void:
 		var last_x:=road.center(tick)
 		for frame in range(tick+1,tick+BrakeRun.STOP+1):
 			road.advance_to(frame)
-			expect(road.speed(frame)<last_speed and road.center(frame)>last_x,"Skid "+id)
+			expect(road.speed(frame)==last_speed and last_speed==0 and road.center(frame)==last_x,"Locked axle "+id)
 			last_x=road.center(frame)
 			last_speed=road.speed(frame)
 		expect(not road.crashed() and road.stopped() and last_speed==0 and last_x==road.center(400),"Safe stop "+id)

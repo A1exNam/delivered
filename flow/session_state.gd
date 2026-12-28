@@ -101,6 +101,7 @@ func import_data(data:String)->void:
 		var mark:={"id":id,"stars":int(points[0]),"score":points,"invalid":false,"reply":""}
 		apply(mark,last_id+1,[])
 	last_id=-1
+	brake_rank=0
 	var rank=raw.get("strip",0)
 	if (rank is float or rank is int) and is_finite(rank):
 		brake_rank=clampi(int(rank),0,mini(DeliveryRules.MAX_RANK,floori(coins()/float(DeliveryRules.PRICE))))
