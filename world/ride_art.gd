@@ -189,16 +189,39 @@ func blower(x:float,y:float,w:float,age:float)->void:
 		draw_arc(Vector2(dx+dir*7,ty),7,PI if dir==1 else 0.0,TAU if dir==1 else -PI,12,c,5,true)
 
 func concert(x:float,y:float,w:float,drum:bool,age:float)->void:
-	var bottom:=y+w*.52
-	var riser:=minf(FLOOR,bottom+78)
-	if riser<FLOOR:pedestal(x,riser-5,w)
-	for side in [-1,1]:
-		var pos:float=x+side*w*.32
-		line(pos,y+w*.39,x+side*w*.18,riser-7,12,INK)
-		dot(x+side*w*.18,riser-7,7,GOLD)
 	if drum:
+		# A telescoping snare stand, with the three feet below its collar.
+		var collar:=lerpf(y+w*.56,FLOOR,.55)
+		line(x,y+w*.5,x,FLOOR-10,15,INK)
+		line(x-2,y+w*.5,x-2,collar,6,LIGHT)
+		for side in [-1,1]:
+			var foot:float=x+side*w*.36
+			line(x,collar,foot,FLOOR-10,10,INK)
+			line(x,collar-1,foot,FLOOR-12,4,LIGHT)
+			bar(foot-11,FLOOR-10,22,10,INK)
+			line(x,y+w*.74,x+side*w*.29,y+w*.52,9,INK)
+		bar(x-14,collar-4,28,11,GOLD)
 		tile(Tile.DRUM,x,y,w)
+		# The sticks flick up off the rim after contact.
+		var strike:=sin(PI*clampf(age/.30,0,1))
+		for side in [-1,1]:
+			var pivot:=Vector2(x+side*w*.43,y+w*.40)
+			var tip:=pivot+Vector2(-side*.19,-.36).rotated(side*.9*strike)*w
+			draw_line(pivot,tip,INK,8,true)
+			draw_line(pivot,tip,GOLD,4,true)
+			dot(tip.x,tip.y,7,BUTTER)
+			dot(pivot.x,pivot.y,7,ROSE)
+			dot(pivot.x,pivot.y,4,CREAM)
 	else:
+		var shoulder:=y+w*.32
+		var pivot:=lerpf(shoulder,FLOOR-7,.5)
+		for side in [-1,1]:
+			var foot:float=x+side*w*.35
+			line(x-side*w*.35,shoulder,foot,FLOOR-7,13,INK)
+			line(x-side*w*.35,shoulder,foot,FLOOR-7,5,LIGHT)
+			bar(foot-15,FLOOR-11,30,11,INK)
+		dot(x,pivot,13,INK)
+		dot(x,pivot,7,GOLD)
 		tile(Tile.PIANO,x,y,w)
 		bar(x-w*.5,y,w,38,INK)
 		var step:=(w-14)/11
@@ -223,17 +246,45 @@ func spring(x:float,y:float,w:float,bend:float,age:float)->void:
 	var recoil:=sin(PI*clampf(age/.24,0,1))
 	tile(Tile.GLOVE,x,y-14*recoil,size,1-bend*.013+recoil*.18)
 
+func cannon(x:float,y:float,w:float,recoil:float,age:float)->void:
+	# The muzzle is the contact surface. Keep the carriage on the ground.
+	var radius:=w*.31
+	var axle:=FLOOR-radius
+	var size:=minf(w*1.22,FLOOR-y)
+	var angle:=.21-.11*recoil
+	var rise:=axle-y-9*recoil
+	var center:=x-rise*tan(angle)
+	tile(Tile.CANNON,x,y+9*recoil,size,rise/(size*.76*cos(angle)),angle)
+	draw_set_transform(Vector2(x,y+9*recoil+3),angle,Vector2(1,.17))
+	dot(0,0,size*.41,CORAL)
+	dot(0,0,size*.34,INK)
+	draw_set_transform(Vector2.ZERO)
+	bar(center-42,axle-24,98,31,INK)
+	bar(center-37,axle-20,88,11,GOLD)
+	for side in [-1,1]:
+		var hub:float=center+side*w*.27+13
+		dot(hub,axle,radius,INK)
+		dot(hub,axle,radius-6,CORAL)
+		dot(hub,axle,radius-12,ROSE)
+		for j in 6:
+			var end:=Vector2(hub,axle)+Vector2.from_angle(j*TAU/6+recoil*.35)*(radius-10)
+			line(hub,axle,end.x,end.y,5,GOLD)
+		dot(hub,axle,12,INK)
+		dot(hub,axle,7,BUTTER)
+	if age>=0 and age<.52:
+		var t:=age/.52
+		for i in 5:
+			var spread:=(i-2)*(10+26*t)
+			var lift:=t*(98-14*absi(i-2))
+			var d:=(27+11*(i%2))*(1+t)
+			image("fx/puff",x+spread+lift*.2,y-lift,d,d,17*i,1-t*t)
+
 func launch_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 	var u:=smoothstep(0,.15,age)
 	var bounce:=sin(PI*clampf(age/.22,0,1))
 	var dir:=1 if kind=="sling" else -1
 	if kind=="vault":
-		var size:=minf(w,(FLOOR-y)*.91)
-		pedestal(x,y+size*.65,w*.96)
-		tile(Tile.CANNON,x,y,size,1-bounce*.13,.09)
-		dot(x,y+size*.69,size*.21,INK)
-		dot(x,y+size*.69,size*.15,CORAL)
-		dot(x,y+size*.69,size*.06,BUTTER)
+		cannon(x,y,w,bounce,age)
 		return
 	if kind=="sling":
 		# The fork telescopes out of the pavement once the return stroke starts.
@@ -255,7 +306,9 @@ func launch_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 	var hinge:=x-dir*w*.32
 	line(hinge,y+12,hinge,FLOOR-19,16,INK)
 	line(hinge,y+12,hinge,FLOOR-19,8,BLUE)
-	pedestal(hinge,FLOOR-58,79)
+	bar(hinge-24,FLOOR-42,48,32,BLUE)
+	bar(hinge-30,FLOOR-20,60,20,INK)
+	for i in 3:dot(hinge-12+12*i,FLOOR-29,4,BUTTER if u>0 else CORAL)
 	var tip:=x+dir*w*.44
 	line(hinge,y+18,tip,y+3+10*(1-u)-37*bounce,27,CORAL)
 	dot(hinge,y+18,24,ROSE)
@@ -359,28 +412,64 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 		"switch","lever","domino":trigger_pad(kind,x,y,w,age)
 		_:assert(false,"Unknown obstacle "+kind)
 
+# The gate and its trigger share the same stop / go signal.
+func signal_lamp(x:float,y:float,open:bool)->void:
+	dot(x,y,19,INK)
+	dot(x,y,14,TEAL if open else CORAL)
+	if open:
+		line(x-7,y,x-2,y+5,4,CREAM)
+		line(x-4,y+5,x+7,y-6,4,CREAM)
+	else:bar(x-9,y-3,18,6,CREAM)
+
 func trigger_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 	var fired:=smoothstep(0,.1,age)
-	var color:=TEAL if fired>.5 else CORAL
+	var open:=smoothstep(0,RelayLayout.GATE_OPEN_TIME,age)>.9
+	var color:=TEAL if open else CORAL
 	var h:=FLOOR-y
 	match kind:
 		"switch":
 			var r:=w*.38
 			var base:=y+39
-			pedestal(x,base,w)
+			# A push button on a striped crossing bollard.
+			line(x,base,x,FLOOR-16,42,INK)
+			for i in range(ceili((h-62)/22)):
+				var v:=base+20+i*22
+				line(x-15,v,x+15,v-9,11,GOLD)
+			bar(x-32,FLOOR-25,64,15,BLUE)
+			bar(x-42,FLOOR-14,84,14,INK)
 			draw_set_transform(Vector2(x,base),0,Vector2(1,(39-19*fired)/r))
 			dot(0,0,r,color)
 			draw_arc(Vector2.ZERO,r*.76,-2.61,-1.7,16,CREAM,7,true)
 			draw_set_transform(Vector2.ZERO)
 			bar(x-w*.48,base-6,w*.96,14,INK)
+			signal_lamp(x,lerpf(base,FLOOR-18,.5),open)
 		"lever":
-			var pivot:=y+29
-			draw_colored_polygon(PackedVector2Array([Vector2(x-8,pivot),Vector2(x+8,pivot),Vector2(x+w*.39,FLOOR),Vector2(x-w*.39,FLOOR)]),BLUE)
-			image("mech/beam",x,y+18,w,18,13-25*fired)
-			image("mech/hinge",x,y+23,31,31)
-			dot(x+w*.39,y+19-19*fired,13,color)
+			# Open A-frame and two seats let the player see the seesaw tip.
+			var pivot:=y+24
+			var angle:=deg_to_rad(13-26*fired)
+			for side in [-1,1]:
+				var foot:float=x+side*w*.36
+				line(x,pivot,foot,FLOOR-8,16,INK)
+				line(x,pivot,foot,FLOOR-8,7,TEAL)
+				bar(foot-14,FLOOR-11,28,11,INK)
+			image("mech/beam",x,pivot-1,w,18,rad_to_deg(angle))
+			for side in [-1,1]:
+				var seat:float=x+side*w*.37
+				var v:float=pivot-17+side*w*.37*sin(angle)
+				bar(seat-w*.13,v,w*.26,13,color)
+				bar(seat-w*.1,v+2,w*.2,4,CREAM)
+			signal_lamp(x,pivot,open)
 		"domino":
-			pedestal(x,y+44,w)
+			var ledge:=y+44
+			for side in [-1,1]:
+				var leg:float=x+side*w*.34
+				line(leg,ledge,leg,FLOOR,13,Color("904357"))
+				line(leg-3,ledge,leg-3,FLOOR,5,Color("d7794c"))
+				line(leg,ledge+62,x,ledge,9,Color("904357"))
+				bar(leg-12,FLOOR-10,24,10,INK)
+			bar(x-w*.5,ledge,w,22,Color("904357"))
+			bar(x-w*.5,ledge,w,9,GOLD)
+			signal_lamp(x,ledge+13,open)
 			for j in 5:
 				var f:=smoothstep(.028*j,.028*j+.074,age)
 				draw_set_transform(Vector2(x+w*(j*.168-.415),y+44),1.39*f)
@@ -390,7 +479,3 @@ func trigger_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 				dot(0,-34,3,ROSE)
 				for k in 2:dot(-3+k*6,-16+k*9,2.4,INK)
 				draw_set_transform(Vector2.ZERO)
-	var lamp_y:=FLOOR-minf(45,h*.26)
-	dot(x,lamp_y,13,INK)
-	dot(x,lamp_y,9,color)
-	dot(x-3,lamp_y-4,3,CREAM)

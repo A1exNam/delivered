@@ -95,9 +95,7 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 			var v:=lower-13-j*15
 			line(x-16,v,x+16,v-8,8,GOLD)
 		bar(x-26,lower-8,52,10,TEAL if open>.9 else CORAL)
-		dot(x,lower-49,19,INK)
-		dot(x,lower-49,13,LIGHT if open>.9 else CORAL)
-		if open<.9:bar(x-9,lower-52,18,6,CREAM)
+		signal_lamp(x,lower-49,open>.9)
 		return
 	if kind=="bell":
 		line(x,0,x,y-27,3,BLUE)
