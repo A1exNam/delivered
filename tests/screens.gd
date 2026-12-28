@@ -16,6 +16,8 @@ func render()->void:
 	var g:GameFlow=app.game
 	var labels:Array=app.hud.labels.slice(0,app.hud.written)
 	check_wheel_hint(g,labels)
+	if g.phase in ["READY","DRIVE"] and not g.level.relay.is_empty():
+		check_target_clearance(g,labels)
 	for room in g.level.rooms:
 		for label in labels:
 			if room[0] in label.text.split(" ") or (room[0]+".") in label.text.split(" "):
@@ -59,6 +61,21 @@ func render()->void:
 	if app.input.items.is_empty():
 		issue+=1
 		push_error("Empty screen "+app.game.phase)
+
+func check_target_clearance(g:GameFlow,labels:Array)->void:
+	var edge:=0.0
+	for i in app.hud.used:
+		var panel:NinePatchRect=app.hud.patches[i]
+		if panel.texture==ArtLayer.texture_for("ui/button_primary"):
+			edge=maxf(edge,panel.get_rect().end.x)
+	for label in labels:
+		if label.position.x<160:edge=maxf(edge,label.get_rect().end.x)
+	for leg in g.level.relay.stages:
+		if leg.obstacle=="":continue
+		var x:float=leg.prop_x+leg.lead-BrakeRun.road_offset(g.level)-WorldView.CAMERA_X
+		if edge>=x-RelayLayout.PROP_HALF[leg.obstacle].x:
+			push_error("Hint covers "+leg.obstacle+" on "+g.level.id+" in "+g.phase)
+			issue+=1
 
 func check_wheel_hint(g:GameFlow,labels:Array)->void:
 	var first_five:=["01","27","42","35","05"] if g.session.coast else ["01","02","03","04","05"]

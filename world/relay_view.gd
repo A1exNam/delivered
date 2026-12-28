@@ -113,9 +113,14 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 		signal_lamp(x,lower-49,open>.9)
 		return
 	if kind=="bell":
-		line(x,0,x,y-27,3,BLUE)
-		dot(x,y-27,7,ROSE)
 		music(x,y,age)
+		# The outward bell hangs over the folded sling. Reel it in before
+		# the fork rises into the return arc.
+		if leg.kind=="turn":
+			y=lerpf(y,-42,smoothstep(.24,.70,age))
+			if y<=-40:return
+		if y>27:line(x,0,x,y-27,3,BLUE)
+		dot(x,y-27,7,ROSE)
 		var swing:=0.0 if age<0 else sin(26*age)*1.12*exp(-3.4*age)
 		draw_set_transform(Vector2(x,y-27),swing)
 		dot(0,47,9,ROSE)

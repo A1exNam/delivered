@@ -114,8 +114,22 @@ func street()->void:
 		"DRIVE":drive_prompt()
 		"RESULT":result_strip()
 
+# The first hanging target can be much closer than the first landing.
+# Keep its silhouette and cable clear even before the van starts moving.
+func prompt_right()->float:
+	var s:=flow.level
+	if s.relay.is_empty():return 1280.0
+	var edge:=1280.0
+	for leg in s.relay.stages:
+		if leg.obstacle!="":
+			edge=minf(edge,leg.prop_x+leg.lead-RelayLayout.PROP_HALF[leg.obstacle].x)
+		if leg.kind=="crane":
+			edge=minf(edge,leg.x-RelayLayout.TRAVEL.crane-leg.span*.5)
+	return edge-BrakeRun.road_offset(s)-WorldView.CAMERA_X-16
+
 func street_line(value:String,x:float,y:float,width:float,fs:int,heading_text:=false)->Label:
 	var night:=Coast.hour(flow.level.id)==2
+	width=minf(width,prompt_right()-x)
 	return text_at(value,x+width*.5,y,width,fs,night,false,true,DISPLAY if heading_text else UI_FONT)
 
 func ready_tour()->void:
@@ -141,9 +155,11 @@ func brake_instructions(y:float,cue:=false)->void:
 	# The map and the classic campaign use different orders for the same addresses.
 	var number:=flow.session.number(flow.level.id)
 	var teach_wheel:=flow.mode=="campaign" and number.is_valid_int() and int(number)<=5
-	paper(257,y,456,104 if driving else 84,"button_primary")
-	text_at("Brake now!" if cue else prompt,257,y-18,426,35 if driving else 30,true,true)
-	text_at("Aim for green" if teach_wheel else "Front wheel on green",257,y+20,426,24,true)
+	var width:=minf(456,prompt_right()-29)
+	var x:=29+width*.5
+	paper(x,y,width,104 if driving else 84,"button_primary")
+	text_at("Brake now!" if cue else prompt,x,y-18,width-30,35 if driving else 30,true,true)
+	text_at("Aim for green" if teach_wheel else "Front wheel on green",x,y+20,width-30,24,true)
 	if teach_wheel:wheel_hint()
 
 func wheel_hint()->void:

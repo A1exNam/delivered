@@ -732,6 +732,20 @@ func check_coffee(view:WorldView)->void:
 		view.paint(s,r.n,r.time,original,r,2)
 		check_tray(view,original,sample[2])
 
+func check_return(view:WorldView,s:LevelSpec)->void:
+	var zone:=BrakeZone.tour(s,DeliveryRules.MAX_RANK)
+	for side in [-1,0,1]:
+		var road:=BrakeRun.new(s,zone)
+		road.brake(zone.middle+zone.half_time*side)
+		var model:=LaunchPlan.throw_at(road)
+		while not model.facts.has("sling") and model.result.is_empty():model.step()
+		var data:={"facts":model.facts,"events":model.events}
+		view.paint(s,road.pressed_at,model.t,model.snapshot()[1],data,model.t,road)
+		var left:=model.core.x+view.position.x-model.core.rx()
+		if not model.facts.has("sling") or left<80:
+			push_error("Return throw too close to the left edge on "+s.id)
+			failures+=1
+
 func _init()->void:
 	call_deferred("test")
 
@@ -776,6 +790,7 @@ func test()->void:
 		if view.pan!=0:
 			push_error("Camera moved during approach "+id)
 			failures+=1
+		if s.relay.stages[0].kind=="turn":check_return(view,s)
 		road.brake(road.zone.middle)
 		var shot:=LaunchPlan.throw_at(road).run()
 		view.paint(s,road.pressed_at,shot.time,shot.parts,shot,2,road)
