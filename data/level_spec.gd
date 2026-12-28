@@ -35,6 +35,10 @@ var relay:Dictionary={}
 @export var difficulty: int
 @export var backstop := 254.0
 
+# Extra world space beyond the original street, including on missed throws.
+func pier_extension() -> float:
+	return float(relay.get("scroll",0.0))
+
 func gate_x(t: float) -> float:
 	return x + offset(bus, t)
 

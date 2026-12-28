@@ -15,7 +15,11 @@ static func throw_at(road:BrakeRun)->ShotSim:
 		if absf(z.offset(at))<.95:
 			var candidate:=RelayShot.new(road)
 			var miss:=candidate.run()
-			if miss.stars==0 and not miss.invalid and miss.time<2.6 and not miss.facts.has("cups") and not miss.facts.has("entry0"):
+			# Limit time to the first landing, not the subsequent slide or
+			# the time a loose part needs to come to rest.
+			var quick_drop:=candidate.core.support=="ground" and candidate.core.caught_at<2.6
+			if (quick_drop and miss.stars==0 and not miss.invalid and not miss.facts.has("timeout")
+					and not miss.facts.has("cups") and not miss.facts.has("entry0")):
 				return RelayShot.new(road)
 	var model:=ShotSim.new(spec,z.aim)
 	model.start=road.course(at)/BrakeZone.HZ

@@ -120,7 +120,7 @@ func receipt_shot(id:String,tick:int)->void:
 func sound_frame(at:float,clip:="")->void:
 	var director:AudioDirector=app.audio
 	var voice:=director.next
-	app.age=at
+	app.age=at if g.goal_met() else at+DeliveryHUD.MISS_HOLD
 	app.refresh()
 	if clip=="":
 		expect(voice==director.next,"Unexpected audio at "+str(at))
@@ -150,6 +150,9 @@ func check_receipt_audio()->void:
 	# A miss earns no stamps even for multi-stage deliveries.
 	for sample in [["35",104,["click","click","click"]],["05",150,["click","click","click"]]]:
 		receipt_shot(sample[0],sample[1])
+		sound_frame(.59)
+		expect(app.age>=1.2 and app.hud.written==0,"Unobstructed miss before the receipt")
+		sound_frame(.61,"paper")
 		sound_frame(1.06,"keys")
 		for j in 3:sound_frame(2.01+.45*j,sample[2][j])
 

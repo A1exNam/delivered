@@ -56,7 +56,7 @@ var pan:=0.0
 # The centre of the wheel stays fixed relative to the strip throughout
 # the approach. A short reversal stays in the same frame as the flipper.
 func pier_pan(center:float,poses:Array)->float:
-	var distance:=float(s.relay.get("scroll",0.0))
+	var distance:=s.pier_extension()
 	if distance<=0:return 0
 	var focus:=center+BrakeRun.RACK_X
 	if elapsed>=0 and not poses.is_empty() and not facts.has("crash"):
@@ -153,7 +153,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	van(center,time,braking,moving,false,elapsed,impact,road,brake_mark)
 	# Both the impact rays and the two flying shards belong behind the chick.
 	var hatched:=facts.has("hatch")
-	if hatched:finish_effects(age if state.has("hash") else 0.0)
+	if hatched:finish_effects()
 	if impact>=0 and road.pressed_at<0:
 		# Unreleased cargo jolts against the end stop, never a free throw.
 		var c:=s.cargo
@@ -933,10 +933,11 @@ func fixture(f:Array)->void:
 const STREAMERS:=["ff2858","ffde21","18f6d8","fffdf3","9462ff","85f642","ff812d"]
 const CONFETTI_DURATION:=1.85
 
-func finish_effects(result_time:=0.0)->void:
+func finish_effects()->void:
 	if celebrating and age<CONFETTI_DURATION:
 		celebrate()
-	# A quick landing can stop the simulation before the shell has faded.
+	# Don't freeze shell fragments or impact rays when physics comes to rest.
+	var result_time:=age if state.has("hash") else 0.0
 	for ev in state.get("events",[]):
 		var dt:float=elapsed+result_time-ev[0]
 		if dt<0 or dt>.38 or ev[1]=="crash":continue

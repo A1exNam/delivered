@@ -45,6 +45,9 @@ func _init()->void:
 			if game.phase!="RESULT" or on_strip!=delivered or on_strip!=(game.sim.result.stars>0) or zone.stars(press)!=game.result.stars:
 				push_error("Unexpected result on %s at %d / %s"%[id,press,game.result.get("reason",game.phase)])
 				errors+=1
+			if not on_strip and (game.sim.core.lost or not game.sim.core.resting or game.sim.facts.has("timeout")):
+				push_error("Miss ended before landing on %s at %d"%[id,press])
+				errors+=1
 			if on_strip and game.phase=="RESULT":
 				var wheel:=zone.center(press)+BrakeZone.AXLE
 				var column:=floori(colors.get_width()*(wheel-zone.left)/(zone.right-zone.left))

@@ -758,6 +758,39 @@ func check_relay_cups(view:WorldView,s:LevelSpec,shot:Dictionary)->void:
 			push_error("Tilted or floating coffee on "+s.id)
 			failures+=1
 
+func check_missed_loads(view:WorldView)->void:
+	for id in Coast.STOPS:
+		var s:=Book.campaign(id)
+		var road:=BrakeRun.new(s,BrakeZone.tour(s))
+		# The final possible press may already be beyond the old screen.
+		var stop:=0
+		while not road.advance_to(stop):stop+=1
+		road=BrakeRun.new(s,road.zone)
+		road.brake(stop-1)
+		var drop:=LaunchPlan.throw_at(road)
+		var shot:=drop.run()
+		view.paint(s,stop-1,shot.time,shot.parts,shot,2,road)
+		var b:=drop.core
+		var screen_x:=b.x+view.position.x
+		if (b.lost or not b.resting or shot.facts.has("timeout")
+				or screen_x<b.rx() or screen_x>1280-b.rx() or b.y+b.ry()>720):
+			push_error("Late miss disappeared before settling on "+id)
+			failures+=1
+	# Glancing misses must show the consequences of hitting the pavement.
+	for sample in [["23",81,"hatch"],["08",82,"loose_cup"]]:
+		var s:=Book.campaign(sample[0])
+		var road:=BrakeRun.new(s,BrakeZone.tour(s))
+		road.brake(sample[1])
+		var drop:=LaunchPlan.throw_at(road)
+		var shot:=drop.run()
+		if not drop is RelayShot or not shot.facts.has(sample[2]) or shot.stars!=0:
+			push_error("Missing ground reaction on "+s.id)
+			failures+=1
+		for body in drop.bodies:
+			if body.lost or not body.resting or body.vy!=0 or body.vx!=0:
+				push_error("Miss cut short on "+s.id+" / "+body.kind)
+				failures+=1
+
 func _init()->void:
 	call_deferred("test")
 
@@ -781,6 +814,7 @@ func test()->void:
 	check_crossings(view)
 	check_landings(view)
 	check_hatching(view)
+	check_missed_loads(view)
 	for id in Coast.STOPS:
 		var s:=Book.campaign(id)
 		var road:=BrakeRun.new(s,BrakeZone.tour(s))

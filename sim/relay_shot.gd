@@ -125,6 +125,11 @@ func release_tray()->void:
 
 func step()->void:
 	if not result.is_empty():return
+	# After a missed chain hits the street the load and any loose parts
+	# must finish sliding and settling just like an ordinary short throw.
+	if spilled and core.support=="ground":
+		super.step()
+		return
 	var remain:=H
 	var b:=core
 	# The blower fills the pool upwards, keeping its underside on the
@@ -138,11 +143,6 @@ func step()->void:
 			if b.x+b.rx()>=edge and b.vx>0:
 				b.vx=-b.vx*.36
 				emit("wall",b,absf(b.vx))
-			if b.y+b.ry()>=612:
-				b.y=612-b.ry()
-				b.support="ground"
-				b.resting=true
-				emit("ground",b,b.vy)
 			t+=remain
 			break
 		if settled:
@@ -208,6 +208,11 @@ func step()->void:
 		else:
 			cup_step(child,minf(H,t-tipped))
 			if not child.lost and not child.resting:ready=false
+	# The impact can release a door, cushion or cup. Let the street
+	# solver take those bodies on the next step, outside the tray logic.
+	if spilled and b.y+b.ry()>=612:
+		b.y=612-b.ry()
+		stop_on(b,"ground",612,0)
 	step_count+=1
 	if recording and step_count%4==0:frames.append(snapshot())
 	closest=minf(closest,absf(b.x-spec.target(start+t)))

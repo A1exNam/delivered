@@ -156,6 +156,6 @@ func fly(b: BodyState, dt:float) -> void:
 				emit("exit",b)
 			"edge":b.x+=EPS*2
 	if remain>EPS and b.support!="":slide(b,remain)
-	if b.x < -b.w or b.x>1400+b.w or b.y>760+b.h:
+	if b.x < -b.w or b.x>1400+spec.pier_extension()+b.w or b.y>760+b.h:
 		b.lost=true
 		emit("lost",b)

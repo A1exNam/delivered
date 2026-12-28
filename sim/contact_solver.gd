@@ -53,7 +53,7 @@ func slide(b: BodyState, dt:float) -> void:
 	var cfg:Array=Mechanisms.MATERIALS.get(b.support,Mechanisms.MATERIALS.cloth)
 	var sx:=0.0
 	var left:=-300.0
-	var right:=1450.0
+	var right:=1450.0+spec.pier_extension()
 	var sy:=b.y+b.ry()
 	if b.support=="bridge":
 		b.x+=b.vx*dt

@@ -1,7 +1,8 @@
 class_name DeliveryHUD
 extends Paper
 
-# Seconds from the committed landing, shared by every result and input method.
+# Seconds on the receipt clock. A miss first gets a clear view of the damage.
+const MISS_HOLD:=.65
 const VERDICT_AT:=.60
 const CARD_FADE:=.36
 const NOTE_AT:=1.05
