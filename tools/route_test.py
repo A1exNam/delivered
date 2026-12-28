@@ -52,7 +52,7 @@ def tap(page, device, primary=False):
 
 def route(browser, device, destination, special_orders):
     # Drive ticks at the bright spot, starting at the first moving frame.
-    centers = [143,95,124,68,102,177,143]
+    centers = [127,71,104,43,89,154,129]
     if special_orders:
         centers = [150,170,112,143,132,145,151]
     page = browser.new_page(viewport={"width":800,"height":450}, has_touch=device=="touch")
@@ -109,7 +109,7 @@ def route(browser, device, destination, special_orders):
             assert snapshot is not None, (device, "Missing Coast progress")
             saved = sorted(snapshot["marks"])
             assert saved == sorted(["01", "27", "42", "35", "05", "36", "07"]), (device, saved)
-            assert snapshot["marks"]["07"][0] == 3, (device, "Missing saucer delivery")
+            assert snapshot["marks"]["07"][0] == 3, (device, "Green centre missed")
         page.reload(wait_until="domcontentloaded")
         page.wait_for_function('document.querySelector("#message")?.textContent==="" && !document.querySelector("progress")',timeout=90000)
         page.wait_for_timeout(1500)

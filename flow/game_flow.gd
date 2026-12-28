@@ -9,7 +9,7 @@ signal impact(event:Array)
 signal result_committed(shot:Dictionary)
 signal route_finished(route:int)
 
-# Export-only experiment. Local competitive play uses the original scoring.
+# The separate Web Orders (B) export keeps its legacy contracts.
 const ORDER_EVENTS:={"03":"F03","05":"F04","07":"F06"}
 var special_orders:=OS.has_feature("special_orders")
 var session_id:=Time.get_ticks_usec()

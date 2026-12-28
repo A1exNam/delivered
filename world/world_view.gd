@@ -39,6 +39,7 @@ var age:=0.0
 var release_shift:=0.0
 var relay_view:RelayView
 var brake_mark:Sprite2D
+var detail:BrakeDetail
 var marked_zone:BrakeZone
 var celebrating:=false
 var faces:Array[Vector2]=[]
@@ -94,7 +95,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	position=Vector2(-CAMERA_X-road_offset,0)+shake
 	group.origin=-position
 	backdrop()
-	paint_brake_mark(road,braking)
+	paint_brake_mark(road,braking,drive_frame)
 	group=Transform2D.IDENTITY
 	building(facade_left,facade_right)
 	group.origin.y=-elevation
@@ -322,7 +323,8 @@ static func brake_colors(road:BrakeRun,special:bool)->Image:
 
 # Screen-space strip on the street plane, fixed relative to the starting
 # point even on a scrolling bus route. Reuse the same material every frame.
-func paint_brake_mark(road:BrakeRun,braking:float)->void:
+func paint_brake_mark(road:BrakeRun,braking:float,drive_frame:float)->void:
+	if detail!=null:detail.hide()
 	if road==null or road.crashed() or (elapsed>=0 and (braking<0 or road.precision<=0 or braking>=.22)):
 		if brake_mark!=null:brake_mark.hide()
 		return
@@ -350,6 +352,15 @@ func paint_brake_mark(road:BrakeRun,braking:float)->void:
 	brake_mark.show()
 	brake_mark.position=Vector2(z.left+road_offset,ROAD_TOP)
 	brake_mark.scale=Vector2(span/brake_mark.texture.get_width(),height)
+	if not z.classic and span<BrakeDetail.LIMIT and height>.1:
+		if detail==null:
+			detail=BrakeDetail.new()
+			add_child(detail)
+		detail.show()
+		detail.position=Vector2(z.focus+road_offset,ROAD_TOP+height)
+		detail.scale.y=minf(1,height/STRIP_HEIGHT)
+		detail.z_index=order+1
+		detail.track(z,road.pressed_at if braking>=0 else drive_frame,BRAKE_COLORS)
 
 func backdrop()->void:
 	var hour:=Coast.hour(s.id)

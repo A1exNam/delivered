@@ -340,17 +340,18 @@ func result_buttons(r:Dictionary,won:bool,series:bool,elapsed:float)->void:
 	if flow.session.coast and not series:
 		var income:int=r.get("coins",0)
 		var total:=flow.session.coins()
-		var gain:="+%d coins   •   %d total"%[income,total] if income>0 else "%d coins"%total
-		if total>=DeliveryRules.PRICE and flow.session.brake_rank<DeliveryRules.MAX_RANK:
-			text_at(gain,505,569,228,21,true,true)
-			button_base("buy_strip",505,637,224,88)
-			pic("ui/speed",428,637,37,37)
-			text_at("Wider strip",526,622,154,25,false,true)
-			text_at("100 coins",526,651,146,21)
-		elif income>0:
-			coin(427,631,41)
-			text_at("+%d coins"%income,520,617,152,26,true,true)
-			text_at("%d total"%total,520,647,152,21,true)
+		var can_widen:=total>=DeliveryRules.PRICE and flow.session.brake_rank<DeliveryRules.MAX_RANK
+		if income>0 or can_widen:
+			coin(422,642,40)
+			if income>0:
+				text_at("+%d coins"%income,516,629,141,25,true,true)
+				text_at("%d total"%total,516,656,141,21,true)
+			else:text_at("%d coins"%total,516,640,141,24,true,true)
+		if can_widen:
+			var height:=108 if won and r.ending=="" and not flow.level.id.begins_with("R") else 88
+			button_base("buy_strip",723,632,238,height)
+			text_at("Widen strip",723,616,209,29,false,true)
+			text_at("%d coins"%DeliveryRules.PRICE,723,649,209,23)
 	if elapsed<BUTTON_TIME:
 		var progress:=elapsed/BUTTON_TIME
 		var remaining:=pow(1-progress,3)
@@ -464,7 +465,7 @@ func route_map()->void:
 			pic("world/lane_mark",514+29*i,668,23,17).modulate=Color("008984" if filled else "bdcccf")
 		text_at("%d / 8"%ss.brake_rank,797,668,81,26,false,true)
 		if ss.brake_rank==DeliveryRules.MAX_RANK:text_at("Fully upgraded",1046,668,315,27,false,true)
-		elif ss.coins()>=DeliveryRules.PRICE:btn("buy_strip",1046,668,344,66,true,"Widen  •  100 coins","",24)
+		elif ss.coins()>=DeliveryRules.PRICE:btn("buy_strip",1046,668,344,66,true,"Widen  •  %d coins"%DeliveryRules.PRICE,"",24)
 		else:text_at("%d more coins to widen"%(DeliveryRules.PRICE-ss.coins()),1046,668,356,24)
 	else:text_at(storage_note(),640,666,974,24)
 

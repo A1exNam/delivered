@@ -759,6 +759,16 @@ func test()->void:
 		var s:=Book.campaign(id)
 		var road:=BrakeRun.new(s,BrakeZone.tour(s))
 		view.paint(s,0,-1,[],{},1,road)
+		var zoomed:=road.zone.right-road.zone.left<BrakeDetail.LIMIT
+		if (view.detail!=null and view.detail.visible)!=zoomed:
+			push_error("Unexpected close-up on "+id)
+			failures+=1
+		if zoomed:
+			for ratio in [-.5,-.35,-.15,0,.15,.35,.5]:
+				view.paint(s,road.zone.middle+ratio*2*road.zone.half_time,-1,[],{},1,road)
+				if absf(view.detail.offset-ratio)>.00001 or absf(view.detail.position.x+view.position.x-road.zone.focus+WorldView.CAMERA_X)>.01:
+					push_error("Zoomed tyre and strip disagree on "+id)
+					failures+=1
 		if (view.relay_view!=null and view.relay_view.visible)==s.relay.is_empty():
 			push_error("Wrong obstacle layer on "+id)
 			failures+=1

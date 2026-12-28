@@ -283,6 +283,7 @@ static func fact(r:Dictionary,details:=false)->String:
 	var c:String=r.parts[0][0]
 	if r.stars==0:return FAILURE[r.reason]
 	if c=="CF":
+		if details and r.cups[2]==4:return "All four cups made it!"
 		if details and r.cups[2]>0:return "%d on the tray + %d caught = %d cups"%[r.cups[0],r.cups[2],r.count]
 		return "All four cups" if r.count==4 else "%d of 4 cups"%r.count
 	if c=="CA":return "%d of 3 tiers"%r.count
