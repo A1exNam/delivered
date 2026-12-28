@@ -162,16 +162,19 @@ func impact(b: BodyState, surface: String, j: float, side:=false) -> void:
 		"PO":
 			if j>=370:b.damage=1
 
-func update_shape(b: BodyState) -> void:
-	if b.kind!="PO" or b.stage==4:return
-	if t+0.00001 < spec.timer + b.stage*.045:return
+func inflate_ring(b:BodyState,keep_base:bool)->void:
 	b.stage+=1
 	if b.stage==1:emit("hiss",b)
 	b.w+=17
 	b.h+=11.5
-	if b.support!="": b.y-=5.75
+	if keep_base:b.y-=5.75
 	b.quiet=0
 	b.resting=false
+
+func update_shape(b: BodyState) -> void:
+	if b.kind!="PO" or b.stage==4:return
+	if t+0.00001 < spec.timer + b.stage*.045:return
+	inflate_ring(b,b.support!="")
 	var x := spec.gate_x(start+t)
 	var edge:=spec.edges(start+t)
 	if absf(b.x-x)<b.w*.5 and (b.y-b.ry()<edge.x or b.y+b.ry()>edge.y):

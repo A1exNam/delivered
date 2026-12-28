@@ -746,6 +746,18 @@ func check_return(view:WorldView,s:LevelSpec)->void:
 			push_error("Return throw too close to the left edge on "+s.id)
 			failures+=1
 
+func check_relay_cups(view:WorldView,s:LevelSpec,shot:Dictionary)->void:
+	check_tray(view,shot.parts,3 if s.id=="49" else 0)
+	for i in view.next:
+		var item:=view.sprites[i]
+		if item.texture!=ArtLayer.texture_for("cargo/coffee/cup"):continue
+		var bounds:=item.transform*item.get_rect()
+		var on_saucer:=s.id=="49" and bounds.get_center().x>s.x+175
+		var surface:=s.floor_y+(WorldView.CART_DROP if on_saucer else -20.0)
+		if absf(bounds.end.y-surface)>.01 or absf(item.rotation)>.001:
+			push_error("Tilted or floating coffee on "+s.id)
+			failures+=1
+
 func _init()->void:
 	call_deferred("test")
 
@@ -794,6 +806,7 @@ func test()->void:
 		road.brake(road.zone.middle)
 		var shot:=LaunchPlan.throw_at(road).run()
 		view.paint(s,road.pressed_at,shot.time,shot.parts,shot,2,road)
+		if shot.facts.has("cups"):check_relay_cups(view,s,shot)
 		if not is_equal_approx(view.pan,s.relay.scroll):
 			push_error("Camera missed the delivery "+id)
 			failures+=1

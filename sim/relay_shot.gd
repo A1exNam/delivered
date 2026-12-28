@@ -7,11 +7,16 @@ var legs:Array
 var index:=0
 var prop_hit:=false
 var lifting:=false
-var loose_tray:=false
 var tipped:=0.0
 var end_time:=0.0
-var slide_speed:=0.0
 var spilled:=false
+const FRICTION:=530.0
+const CUP_SIZE:=Vector2(30,48)
+const CUP_Y:=-10.0
+const CUP_SPACING:=31.0
+const TRAY_DEPTH:=20.0
+const LAST_SAUCER_X:=214.0
+const SAUCER_DROP:=32.0
 
 func _init(road:BrakeRun)->void:
 	super(road.level,road.launch_tick)
@@ -51,6 +56,9 @@ func strike_prop(leg:Dictionary)->void:
 		var ball:=spawn(core,"beach_ball",leg.lead,leg.prop_y-core.y,58,58,force*1.36,-224.0)
 		ball.spin=330
 
+func slide_velocity(at:float)->float:
+	return (core.vx-LevelSpec.speed(spec.bus,at)-LevelSpec.speed(spec.tray,at))*.41
+
 func land(leg:Dictionary)->void:
 	var clock:float=start+t
 	var x:=RelayLayout.surface_x(leg,clock)
@@ -64,8 +72,7 @@ func land(leg:Dictionary)->void:
 		core.caught_at=t
 		core.support=spec.surface if spec.tray.is_empty() else "tray"
 		core.vy=0
-		slide_speed=LevelSpec.speed(spec.bus,clock)+LevelSpec.speed(spec.tray,clock)
-		core.vx=(core.vx-slide_speed)*.41
+		core.vx=slide_velocity(clock)
 		core.spin=0
 		settled=true
 		emit(core.support,core,absf(core.vx))
@@ -89,34 +96,41 @@ func land(leg:Dictionary)->void:
 	prop_hit=false
 
 func release_tray()->void:
-	# The seal flips the tray. On Last Call only the outer cup tips,
-	# spending a little longer in the air than the three on the trolley.
-	loose_tray=true
+	# Launch from the four visible slots. The seal flicks one end first,
+	# so the cups fan out above the tray and come down one at a time.
 	tipped=t
-	if spec.id=="49":
-		secured=3
-		core.units=3
-		loose=1
-		var flight:float=legs.back().duration
-		var dt:=flight+.28
-		var vx:float=(core.vx*flight+96.5)/dt
-		var vy:float=(spec.floor_y+32-core.y-core.h*.5)/dt-.5*G*cargo.kg*dt
-		var last_cup:=spawn(core,"cup",46.5,core.h*.5-22,24,44,vx,vy)
-		last_cup.spin=16
-		emit("loose_cup",last_cup)
-		return
-	secured=0
-	core.units=0
-	for j in 4:
-		var dx:=float(j)-1.5
-		var cup:=spawn(core,"cup",dx*31,core.h*.5-23,24,44,core.vx+dx*3,core.vy-6+dx*3)
-		cup.spin=dx*11
-	loose=4
+	var saucer:=spec.id=="49"
+	secured=3 if saucer else 0
+	core.units=secured
+	loose=4-secured
+	var flight:float=legs.back().duration
+	var arrival:=start+t+flight
+	var skid_speed:=slide_velocity(arrival)
+	for j in range(secured,4):
+		var slot:=float(j)-1.5
+		var dx:=slot*CUP_SPACING
+		var delay:=.28 if saucer else .22-.04*j
+		var dt:=flight+delay
+		# Account for the tray's short skid at launch. In flight each
+		# cup is a free body, including the late one on Last Call.
+		var skid:=minf(delay,absf(skid_speed)/FRICTION)
+		var drift:=(skid_speed+move_toward(skid_speed,0,FRICTION*skid))*.5*skid
+		drift+=spec.target(arrival+delay)-spec.target(arrival)
+		var reach:=spec.x+LAST_SAUCER_X-core.x-dx if saucer else core.vx*flight+drift
+		var drop:=cup_floor()-core.y-CUP_Y-CUP_SIZE.y*.5
+		var vy:=drop/dt-.5*G*cargo.kg*dt
+		var cup:=spawn(core,"cup",dx,CUP_Y,CUP_SIZE.x,CUP_SIZE.y,reach/dt,vy)
+		cup.spin=slot*10
+		if saucer:emit("loose_cup",cup)
 
 func step()->void:
 	if not result.is_empty():return
 	var remain:=H
 	var b:=core
+	# The blower fills the pool upwards, keeping its underside on the
+	# same ballistic arc through the next target and into the window.
+	if b.kind=="PO" and b.stage<4 and facts.has("fan") and t-facts.fan>=b.stage*.10:
+		inflate_ring(b,true)
 	while remain>1e-8:
 		if spilled:
 			advance_arc(b,remain,G*cargo.kg)
@@ -132,7 +146,7 @@ func step()->void:
 			t+=remain
 			break
 		if settled:
-			var end:=move_toward(b.vx,0,530*remain)
+			var end:=move_toward(b.vx,0,FRICTION*remain)
 			b.x+=(b.vx+end)*.5*remain+spec.target(start+t+remain)-spec.target(start+t)
 			b.angle=move_toward(b.angle,0,85*remain)
 			b.vx=end
@@ -185,40 +199,50 @@ func step()->void:
 					b.vx=-absf(b.vx)*.31
 					spilled=true
 					emit("wall",b)
+	var ready:=b.resting
 	for child in bodies:
 		if child==core or child.resting or child.lost:continue
 		if child.kind=="beach_ball":
 			advance_arc(child,H,G)
 			if child.y>650:child.lost=true
-		else:cup_step(child,minf(H,t-tipped))
+		else:
+			cup_step(child,minf(H,t-tipped))
+			if not child.lost and not child.resting:ready=false
 	step_count+=1
 	if recording and step_count%4==0:frames.append(snapshot())
 	closest=minf(closest,absf(b.x-spec.target(start+t)))
-	if (b.resting and loose==0) or step_count>=720:
-		if not b.resting:invalid=true
+	if ready or step_count>=720:
+		if not ready or loose!=0:invalid=true
 		finish()
+
+func cup_floor()->float:
+	return spec.floor_y+(SAUCER_DROP if spec.id=="49" else -TRAY_DEPTH)
 
 func cup_step(b:BodyState,dt:float)->void:
 	if b.room==0:
-		if b.support!="saucer":b.x+=spec.target(start+t)-spec.target(start+t-dt)
-		b.angle=move_toward(b.angle,0,140*dt)
-		if core.resting:b.resting=true
+		if b.support=="tray":b.x=core.x+b.local
+		b.angle=move_toward(b.angle,0,180*dt)
+		b.resting=core.resting and b.angle==0
 		return
-	advance_arc(b,dt,G*cargo.kg)
 	var saucer:=spec.id=="49"
-	var floor_y:=spec.floor_y+(32 if saucer else 0)
-	if b.vy<=0 or b.y+b.h*.5<floor_y:return
+	var floor_y:=cup_floor()
+	var hit:=Ballistics.crossing(floor_y-b.y-b.h*.5,b.vy,G*cargo.kg)
+	advance_arc(b,minf(dt,hit),G*cargo.kg)
+	if hit>dt:return
 	b.y=floor_y-b.h*.5
 	b.vy=0
 	b.vx=0
+	b.spin=0
 	loose-=1
 	var local:=b.x-spec.gate_x(start+t)
-	if local< -24 or local>252 or (saucer and absf(local-214)>25):
+	b.local=b.x-core.x
+	var missed:=absf(local-LAST_SAUCER_X)>25 if saucer else absf(b.local)>core.w*.5
+	if local< -24 or local>252 or missed:
 		b.lost=true
 		lost_cups+=1
 		return
 	b.room=0
-	b.support="saucer" if saucer else "cloth"
-	b.caught_at=t
+	b.support="saucer" if saucer else "tray"
+	b.caught_at=t-dt+hit
 	recovered+=1
 	emit("save",b)

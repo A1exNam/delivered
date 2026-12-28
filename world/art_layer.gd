@@ -91,7 +91,8 @@ func coffee_cup(x:float,y:float,w:float,h:float)->void:
 
 func coffee_tray(units:int)->void:
 	# The rightmost cup can fly off. Recovered cups stay on the saucer.
-	for slot in units:coffee_cup(-46.5+slot*31,-10,30,48)
+	for slot in units:
+		coffee_cup((slot-1.5)*RelayShot.CUP_SPACING,RelayShot.CUP_Y,RelayShot.CUP_SIZE.x,RelayShot.CUP_SIZE.y)
 	part("coffee/tray",0,0,126,68)
 
 func cargo_pose(p:Array, clock:=0.0) -> void:
@@ -114,7 +115,10 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 		"bottom","middle":part("cake/tier_"+kind,0,0,w,h)
 		"CF":
 			coffee_tray(units)
-		"cup":coffee_cup(0,-6,29,36)
+		"cup":
+			# Relay cups keep their full size as they leave the tray.
+			if h==RelayShot.CUP_SIZE.y:coffee_cup(0,0,w,h)
+			else:coffee_cup(0,-6,29,36)
 		"TV":
 			if units==2:part("tv/stand",0,29,60,19)
 			part("tv/body",0,-3,w,h-4)

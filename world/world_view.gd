@@ -4,7 +4,7 @@ extends ArtLayer
 const THEMES=["suburbs","downtown","hills","construction","chaos"]
 const PEOPLE=["bride","barista","chef","mover","waiter","guest","conductor","worker","passenger","bride"]
 const SERVING_X:=81.0
-const SAUCERS:={"07":ContactSolver.SAUCER_X,"49":214.0,"R02":202.0}
+const SAUCERS:={"07":ContactSolver.SAUCER_X,"49":RelayShot.LAST_SAUCER_X,"R02":202.0}
 const WINDOW_RIGHT:=BrakeRun.WINDOW_RIGHT
 const CAMERA_X:=BrakeRun.CAMERA_X
 const CROSSING_TIME:=.38
