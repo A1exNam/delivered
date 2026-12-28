@@ -4,23 +4,55 @@ extends RefCounted
 # Design-time inverse ballistics. The duration of each nominal arc and
 # the choice of material set the placement of the supports and their
 # spring preload. The flight solver only sees geometry and coefficients.
-const GRIP:={"roof":.96,"shade":.97,"net":.92,"belt":1.17,"steel":.98,"fan":1.03,
-	"turn":-.74,"sling":-1.42,"truck":1.08,"vault":1.3,"lever":1.12}
-const RESTITUTION:={"ball":.86,"net":.52,"steel":.72,"drum":.8,"keys":.58,
-	"roof":.51,"shade":.69,"turn":.64,"cups":.55,"belt":.39}
+const GRIP:={"roof":.96,"shade":.97,"net":.92,"steel":.98,"belt":1.27,"fan":1.18,
+	"turn":-.74,"sling":-1.42,"truck":1.22,"vault":1.3,"lever":1.27,
+	"board":1.17,"cart":1.19,"crane":1.18,"keys":1.17,"drum":1.21,"cups":1.11,
+	"ball":1.08,"spring":1.23,"switch":1.24,"domino":1.18,"lift":1.21}
+const RESTITUTION:={"ball":.86,"drum":.8,"keys":.58,"turn":.64,"cups":.55,"belt":.39}
 const RESISTANCE:={"glass":.84,"paper":.94,"balloon":.86,"bell":.95,"gate":1.0}
+const PASSIVE:={"roof":.91,"shade":.94,"net":.96,"steel":.92}
+const MIN_VERTICAL:=80.0
+const LIFT_RISE:=48.0
+const TRAVEL:={"cart":23.0,"truck":23.0,"crane":17.0}
+
+# A passive surface cannot supply kinetic energy. Solve from the landing
+# back to the rack. Raise the preceding launcher to get enough fall, then
+# lengthen the incoming arc if a higher platform would obscure the skyline.
+static func balance_arcs(stages:Array,rack_y:float)->void:
+	var rebound:=0.0
+	for i in range(stages.size()-1,-1,-1):
+		var leg:Dictionary=stages[i]
+		var g:float=leg.gravity
+		var dt:float=leg.duration
+		var start:=rack_y
+		var limit:=1.65 if leg.kind in ["spring","vault","sling"] else 1.36
+		var needed:=rebound/float(PASSIVE.get(leg.kind,limit))
+		if i>0:
+			var prior:Dictionary=stages[i-1]
+			var rise:=LIFT_RISE if prior.kind=="lift" else 0.0
+			if needed>0 and prior.kind not in ["turn","sling","vault"]:
+				var ceiling:float=leg.y-dt*(needed-.5*g*dt)
+				prior.y=minf(prior.y,maxf(275,ceiling)+rise)
+			start=prior.y-rise
+		var dy:float=leg.y-start
+		# Keep both ends of a short hop clear of the apex.
+		dt=maxf(dt,(MIN_VERTICAL+sqrt(MIN_VERTICAL*MIN_VERTICAL+2*g*absf(dy)))/g)
+		# Incoming speed = dy/dt + g*dt/2. Use the descending root.
+		if dy/dt+.5*g*dt<needed-1e-6:
+			dt=(needed+sqrt(needed*needed-2*g*dy))/g
+		leg.duration=dt
+		leg.from=start
+		leg.vy=dy/dt-.5*g*dt
+		leg.incoming=leg.vy+g*dt
+		rebound=-leg.vy
 
 static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 	var aim:=78+posmod(slot*37+floori(slot/5.0)*11,58)
 	if route.size()>=3:aim=67+posmod(slot*29,39)
 	if slot==100:aim=63
 	var rack:=Ballistics.van(aim)+BrakeRun.RACK_X
-	var y:=spec.ramp_y
 	var g:=Ballistics.G*spec.cargo.kg
 	var stages:=[]
-	var elapsed:=0.0
-	var gain:=1.0
-	var reach:=0.0
 	var last:=""
 	for j in route.size()+1:
 		var end:=j==route.size()
@@ -34,53 +66,50 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 		if kind=="vault":h=405
 		if last=="vault":h=309
 		if kind=="cups":h=409
-		var duration:=.68+.043*posmod(slot*3+j*5,6)
-		if j==0:duration+=.18
-		if end:duration=.78
+		var duration:=.53+.026*posmod(slot*3+j*5,6)
+		if j==0:duration+=.135
+		if end:duration=.94 if route.size()>2 else .81
 		if kind=="sling":duration=.83
+		if kind=="turn":duration=.96
 		if last=="sling":duration=.95
-		if last=="fan":duration+=.18
-		if last=="vault":duration=1.16
+		if last=="fan":duration+=.10
+		if last=="vault":duration=1.08
 		var gravity:=g*(.64 if last=="fan" else 1.0)
-		var vy:=(h-y)/duration-.5*gravity*duration
-		var incoming:=vy+gravity*duration
-		var hit_ratio:=float(RESISTANCE.get(obstacle,1.0))
-		var split:=.48 if j>0 else .60
-		var length:=gain*duration*(split+(1-split)*hit_ratio)
-		if j>0:
-			var prev:Dictionary=stages.back()
-			var restitution:=minf(float(RESTITUTION.get(last,.64)),-vy/prev.incoming)
-			prev.elasticity=restitution
-			prev.preload_speed=maxf(0,-vy-prev.incoming*restitution)
-		var stage:={"kind":kind,"y":h,"gravity":gravity,"incoming":incoming,"vy":vy,
-			"grip":float(GRIP.get(kind,.97)),"obstacle":obstacle,"resistance":hit_ratio,
-			"length":length,"span":float(162 if route.size()<3 else 120),"arrival":elapsed+duration,
-			"split":duration*split,"gain":gain,"duration":duration,"from":y}
-		stages.append(stage)
-		gain*=hit_ratio*stage.grip
-		elapsed+=duration
-		reach+=length
-		y=h
-		if kind=="lift":
-			elapsed+=.42
-			y-=48
+		stages.append({"kind":kind,"y":h,"gravity":gravity,"duration":duration,
+			"grip":float(GRIP.get(kind,.97)),"obstacle":obstacle,
+			"resistance":float(RESISTANCE.get(obstacle,1.0)),
+			"span":float(162 if route.size()<3 else 120)})
 		last=kind
+
+	# All horizontal gains belong to the material or mechanism. Fit the
+	# launch speed to the whole sequence, keeping the final surface ordinary.
+	balance_arcs(stages,spec.ramp_y)
+	var elapsed:=0.0
+	var gain:=1.0
+	var reach:=0.0
+	for j in stages.size():
+		var leg:Dictionary=stages[j]
+		var split:=.48 if j>0 else .60
+		leg.split=leg.duration*split
+		leg.length=gain*leg.duration*(split+(1-split)*leg.resistance)
+		leg.gain=gain
+		if j>0:
+			var prev:Dictionary=stages[j-1]
+			if prev.kind in PASSIVE:
+				prev.elasticity=-leg.vy/prev.incoming
+				prev.preload_speed=0.0
+			else:
+				prev.elasticity=minf(float(RESTITUTION.get(prev.kind,.64)),-leg.vy/prev.incoming)
+				prev.preload_speed=maxf(0,-leg.vy-prev.incoming*prev.elasticity)
+		gain*=leg.resistance*leg.grip
+		elapsed+=leg.duration
+		leg.arrival=elapsed
+		reach+=leg.length
+		if leg.kind=="lift":elapsed+=.42
 
 	# A pane attenuates horizontal momentum when it is crossed. Propagate
 	# the two derivatives of final x wrt. rack position and launch speed.
-	# Keep the last launcher clear of the masonry, including moving buses.
-	# Tune the exit roller once here, never in the live trajectory.
-	var finale:Dictionary=stages.back()
 	var travel:=spec.tx-18-rack
-	var clearance:=249.0 if spec.bus.is_empty() else 266.0
-	if travel*finale.length/reach<clearance:
-		var before:float=reach-finale.length
-		var required:=clearance*before/(travel-clearance)
-		var ratio:float=required/finale.length
-		stages[-2].grip*=ratio
-		finale.gain*=ratio
-		finale.length=required
-		reach=before+required
 	var speed:=travel/reach
 	var x:=rack
 	var d_position:=1.0
@@ -97,18 +126,25 @@ static func plan(spec:LevelSpec,route:PackedStringArray,slot:int)->Dictionary:
 		leg.x=x
 		d_position*=leg.resistance
 		d_speed=(d_speed+leg.duration*leg.gain)*leg.resistance
+	# The point of impact need not be the centre of the platform. Keep
+	# its full range of motion outside the opening, even on a passing bus.
+	var support:Dictionary=stages[-2]
+	var travel_x:float=TRAVEL.get(support.kind,0.0)
+	var bus_travel:float=0.0 if spec.bus.is_empty() else absf(spec.bus[0])
+	var edge_x:=spec.x+BrakeRun.window_left(spec)-bus_travel-6.0
+	support.x=minf(support.x,edge_x-travel_x-support.span*.5)
 	return {"stages":stages,"aim":aim,"rack":rack,"speed":speed,"duration":elapsed,
 		"d_position":d_position,"d_speed":d_speed}
 
 static func surface_x(stage:Dictionary,clock:float)->float:
 	var x:float=stage.x
-	match stage.kind:
-		"cart","truck":return x+23.0*sin(clock*2.7)
-		"crane":return x+17.0*sin(clock*3.4)
+	if stage.kind in TRAVEL:
+		var rate:=3.4 if stage.kind=="crane" else 2.7
+		return x+TRAVEL[stage.kind]*sin(clock*rate)
 	return x
 
 static func surface_y(stage:Dictionary,clock:float)->float:
-	return float(stage.y)-48.0*smoothstep(0,.42,clock) if stage.kind=="lift" else float(stage.y)
+	return float(stage.y)-LIFT_RISE*smoothstep(0,.42,clock) if stage.kind=="lift" else float(stage.y)
 
 static func sling_height(stage:Dictionary,turn_age:float)->float:
 	return lerpf(526,stage.y,smoothstep(.02,.49,turn_age))

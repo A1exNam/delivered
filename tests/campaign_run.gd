@@ -118,6 +118,24 @@ func check_locks()->void:
 	shoot(150)
 	require(f.session.recommended=="02" and not f.session.can_play("03"),"Replay preserves progression")
 
+func check_bounces(s:LevelSpec)->void:
+	if s.relay.is_empty():return
+	var stages:Array=s.relay.stages
+	for i in stages.size()-1:
+		var leg:Dictionary=stages[i]
+		var next_arc:Dictionary=stages[i+1]
+		var label:="%s/%s on %s"%[leg.kind,i,s.id]
+		var outgoing:float=leg.incoming*leg.elasticity+leg.preload_speed
+		require(leg.incoming>0 and outgoing>0 and is_equal_approx(outgoing,-next_arc.vy),"Broken arc "+label)
+		require(absf(leg.grip)<=(1.42 if leg.kind=="sling" else 1.3),"Excess horizontal boost "+label)
+		if leg.kind in ["roof","shade","net","steel"]:
+			require(leg.grip<=1 and outgoing<=leg.incoming and leg.preload_speed==0,"Passive boost "+label)
+	# Leave room between the last platform and the window, including a moving bus.
+	var last:Dictionary=stages[-2]
+	var travel:float=0.0 if s.bus.is_empty() else absf(s.bus[0])
+	var furthest:float=last.x+last.span*.5+RelayLayout.TRAVEL.get(last.kind,0.0)
+	require(furthest<s.x-travel+BrakeRun.window_left(s),"Platform covers window "+s.id)
+
 func check_zones()->void:
 	var last:={}
 	var totals:={}
@@ -125,6 +143,7 @@ func check_zones()->void:
 	var longest:=0
 	var width:=INF
 	for id in Coast.STOPS:
+		check_bounces(Book.campaign(id))
 		var z:=BrakeZone.tour(Book.campaign(id))
 		var wide:=BrakeZone.tour(Book.campaign(id),8)
 		var streaks:={}
