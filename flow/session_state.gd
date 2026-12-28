@@ -18,6 +18,19 @@ var misses:={}
 var day_records:={}
 var last_id:=-1
 var main_count:=0
+var brake_rank:=0
+
+# Every cleared campaign stop earns 8 + 2 per best star. The balance
+# follows from the records, so loading a v1 save also credits past wins.
+func coins()->int:
+	return 8*main_count+2*main_sum-brake_rank*DeliveryRules.PRICE
+
+func buy_strip()->bool:
+	if not coast or brake_rank>=DeliveryRules.MAX_RANK or coins()<DeliveryRules.PRICE:return false
+	brake_rank+=1
+	save_local()
+	return true
+
 var main_sum:=0
 var reply_sum:=0
 var endings:={}
@@ -64,7 +77,7 @@ func export_data()->String:
 	for id in best:
 		if best[id].stars>0:marks[id]=best[id].score
 	return JSON.stringify({"marks":marks,"replies":replies,"settings":settings,"driver":driver,
-		"pinned_skin":pinned_skin,"skin":van_skin})
+		"strip":brake_rank,"pinned_skin":pinned_skin,"skin":van_skin})
 
 func import_data(data:String)->void:
 	var raw=JSON.parse_string(data)
@@ -88,6 +101,9 @@ func import_data(data:String)->void:
 		var mark:={"id":id,"stars":int(points[0]),"score":points,"invalid":false,"reply":""}
 		apply(mark,last_id+1,[])
 	last_id=-1
+	var rank=raw.get("strip",0)
+	if (rank is float or rank is int) and is_finite(rank):
+		brake_rank=clampi(int(rank),0,mini(DeliveryRules.MAX_RANK,floori(coins()/float(DeliveryRules.PRICE))))
 	# Replaying marks earns the highest available van, including for v1
 	# saves. Honour a pinned classic, but never treat a paint ID as a skin.
 	var selected=raw.get("skin")
@@ -169,8 +185,10 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 	misses[id]=0 if r.stars>0 else misses.get(id,0)+1
 	var previous:int=best[id].stars if best.has(id) else 0
 	var gain:=maxi(0,r.stars-previous)
+	r.coins=0
 	var before:=main_count
 	if s.order<=50:
+		if coast and gain>0:r.coins=DeliveryRules.REWARDS[r.stars]-DeliveryRules.REWARDS[previous]
 		main_sum+=gain
 		if previous==0 and gain>0:main_count+=1
 	elif r.stars>0:

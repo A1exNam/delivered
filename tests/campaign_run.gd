@@ -313,6 +313,7 @@ func check_coast()->void:
 	f=GameFlow.new()
 
 func _init()->void:
+	preload("res://tests/economy.gd").run(require)
 	check_coast()
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://reports/regression_cases.json"))
 	for z in data.cases:
