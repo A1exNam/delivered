@@ -8,6 +8,7 @@ static func throw_at(road:BrakeRun)->ShotSim:
 	var z:=road.zone
 	var at:=road.pressed_at
 	var x:=z.center(at)+BrakeRun.RACK_X+BrakeRun.road_offset(spec)
+	if not spec.relay.is_empty() and road.grade>0:return RelayShot.new(road)
 	var model:=ShotSim.new(spec,z.aim)
 	model.start=road.course(at)/BrakeZone.HZ
 	model.n=road.launch_tick

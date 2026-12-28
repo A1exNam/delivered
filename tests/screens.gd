@@ -80,7 +80,7 @@ func check_next_button()->void:
 	var hud:DeliveryHUD=app.hud
 	for id in Coast.STOPS:
 		hud.reset_page()
-		hud.next_button(Book.LEVELS[id])
+		hud.next_button(Book.campaign(id))
 		hud.done()
 		var target:Rect2=app.input.items[0][1]
 		var tile:Rect2=hud.patches[hud.used-1].get_rect()
@@ -109,12 +109,12 @@ func release_load(g:GameFlow,n:int)->void:
 	g.advance(true)
 
 func render_tour(g:GameFlow)->void:
-	for id in Coast.STOPS:
+	for id in (Coast.STOPS if g.session.coast else Coast.ORIGINAL):
 		g.prepare(id)
 		render()
 		g.drive()
 		render()
-		release_load(g,Coast.ideal(id))
+		release_load(g,g.road.zone.aim)
 		render()
 		for j in 410:
 			if g.phase=="RESULT":break

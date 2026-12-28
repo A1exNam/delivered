@@ -63,6 +63,26 @@ const LEVELS := {
 	"R09": preload("res://content/levels/R09.tres"),
 	"R10": preload("res://content/levels/R10.tres"),
 }
+# Keep the original resources available for historical replay and the
+# experimental export. The normal campaign adds authored relay layouts.
+static var stages:Dictionary={}
+
+static func campaign(id:String)->LevelSpec:
+	if stages.has(id):return stages[id]
+	var slot:=Coast.STOPS.find(id)+1
+	if slot<=50 and not RelayRoutes.REMIX.has(slot):return LEVELS[id]
+	var base:LevelSpec=LEVELS.get(id)
+	var cargo:CargoSpec=null
+	if slot>50:
+		var key:String=RelayRoutes.NEW[slot-51][1]
+		for level in LEVELS.values():
+			if level.cargo.id==key:
+				cargo=level.cargo
+				break
+	var spec:=RelayRoutes.build(slot,base,cargo)
+	stages[id]=spec
+	return spec
+
 const ROUTES := ["Wedding Run", "Morning Rush", "Dinner & TV", "Moving In", "Handle With Care", "Pool Party", "Heavy Notes", "Up in the Air", "In Transit", "The Penthouse"]
 const DISTRICTS := ["Happy Suburbs", "Downtown", "Rich Hills", "Construction Site", "Absolute Chaos"]
 const SPECIAL := {"F01": ["Fish Cake", "01", "Give the fish a taste."], "F02": ["Wrong Wedding", "02", "Find the other couple."], "F03": ["Calculated", "03", "Bounce off the awning."], "F04": ["Everybody Gets Cake", "05", "One tier on every plate."], "F05": ["One Short", "07", "Lose just one cup."], "F06": ["Nothing Happened", "07", "Catch the last cup."], "F07": ["Dinner for One", "12", "Send one box downstairs."], "F08": ["Still Works", "14", "Crack the screen and deliver."], "F09": ["Open House", "17", "Leave the door outside."], "F10": ["Lampshade", "19", "Cover the lamp upside down."], "F11": ["Taking the Lift", "20", "Ride the lift into the room."], "F12": ["Outdoor Seating", "21", "Park on the umbrella."], "F13": ["Self Delivery", "24", "Hatch before the nest."], "F14": ["King of the Pool", "27", "Keep the crown downstairs."], "F15": ["No More Balcony", "29", "Inflate against the arch."], "F16": ["On the Beat", "35", "Play three different notes."], "F17": ["One String Left", "38", "Land with one bunch."], "F18": ["Catch That Bus", "42", "Catch a bus moving away."], "F19": ["Last Call", "49", "Send the last cup late."], "F20": ["Professional", "50", "Perfect. No detours."]}

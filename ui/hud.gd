@@ -331,8 +331,8 @@ func result_buttons(r:Dictionary,won:bool,series:bool,elapsed:float)->void:
 		var turn:String=English.COPY.results if flow.series.finished else (English.PASS if pass_turn else English.COPY.turn)
 		btn("primary",201,632,342,88,true,turn,"",33)
 		btn("stop",494,632,214,86)
-	elif won and r.ending=="" and flow.level.order<=50:
-		next_button(Book.LEVELS[flow.next_order()])
+	elif won and r.ending=="" and not flow.level.id.begins_with("R"):
+		next_button(flow.session.level_for(flow.next_order()))
 	else:
 		var primary:String=English.COPY.back if won else English.COPY.retry
 		if r.ending!="":primary=English.COPY.summary
@@ -417,7 +417,7 @@ func route_map()->void:
 	var archive:=flow.tab==1
 	var p:=flow.page
 	var ss:=flow.session
-	pages=1 if archive else 5
+	pages=1 if archive else int(ss.stop_count()/10.0)
 	heading(English.COPY.neighbors if archive else English.COPY.routes)
 	text_at(English.RETURN_DELIVERIES if archive else English.MAP_PROGRESS,640,111,590,24)
 	if archive or ss.replies:btn("main" if archive else "neighbors",1130,64,226)
@@ -435,7 +435,7 @@ func route_map()->void:
 				text_at(English.LOCKED if archive else English.FINISH_LEVEL%(int(display)-1),x,y+26,189,22)
 				continue
 			var action:="choose_"+id
-			var item:LevelSpec=Book.LEVELS[id]
+			var item:LevelSpec=flow.session.level_for(id)
 			var selected:=id==ss.recommended or (archive and id in ss.replies and not id in ss.solved)
 			paper(x,y,215,140,"button_secondary",1,.83 if over==action or active==action else 1.0)
 			if selected:paper(x,y,217,144,"frame")
@@ -532,8 +532,11 @@ func finale()->void:
 	pages=keys.size()
 	var key:String=keys[flow.page]
 	var r:Dictionary=ss.endings[key]
-	heading(English.FINALE[key],English.TOTALS%[ss.main_count,ss.main_sum+ss.reply_sum])
-	cargo_icon(Book.LEVELS[r.id].cargo,640,351,264)
+	var count:=ss.stop_count()
+	var total:=count*3+30
+	var title:="All %d delivered!"%count if key=="campaign" else "%d stars • Legend"%total
+	heading(title,"%d/%d deliveries    ·    %d/%d stars"%[ss.main_count,count,ss.main_sum+ss.reply_sum,total])
+	cargo_icon(flow.session.level_for(r.id).cargo,640,351,264)
 	paper(640,351,700,390,"frame_ribbon")
 	if pages>1:
 		btn("prev_page",177,355,90,79,false,"","arrow_left")
@@ -546,7 +549,7 @@ func challenge_menu()->void:
 	var day:=Challenges.utc()
 	var daily:=Challenges.daily(day)
 	var address:String=selected_key
-	var lvl:LevelSpec=Book.LEVELS[address]
+	var lvl:LevelSpec=flow.session.level_for(address)
 	heading(English.COPY.challenge,English.SERIES_RULES)
 	paper(401,356,701,414)
 	btn("solo",237,211,297,82,not duo)
@@ -559,7 +562,7 @@ func challenge_menu()->void:
 	paper(1006,356,443,414)
 	text_at(English.DAILY_DELIVERY if day>=0 else English.FALLBACK,1006,204,406,34,false,true)
 	var daily_id:String=daily
-	var dl:LevelSpec=Book.LEVELS[daily_id]
+	var dl:LevelSpec=flow.session.level_for(daily_id)
 	text_at(dl.title,1006,260,404,26)
 	cargo_icon(dl.cargo,1006,348,104)
 	if day in flow.session.day_records:
@@ -567,7 +570,7 @@ func challenge_menu()->void:
 		text_at(English.DAY_RECORD%[record[0].stars,record[1].stars],1006,438,396,24)
 	elif day>=0:
 		var tomorrow:=Challenges.daily(day+1)
-		var next_lvl:LevelSpec=Book.LEVELS[tomorrow]
+		var next_lvl:LevelSpec=flow.session.level_for(tomorrow)
 		text_at(English.TOMORROW,970,438,190,24)
 		cargo_icon(next_lvl.cargo,1107,438,46)
 	if flow.session.can_play(daily):
@@ -577,13 +580,15 @@ func challenge_menu()->void:
 
 func pick_challenge()->void:
 	heading(English.CHOOSE_A_CHALLENGE,English.CHOOSE_ANY)
-	var unlocked:=Book.LEVELS.keys().filter(flow.session.can_play)
+	var choices:=Book.LEVELS.keys()
+	if flow.session.coast:choices=Coast.STOPS+flow.session.replies.keys()
+	var unlocked:=choices.filter(flow.session.can_play)
 	pages=ceili(float(unlocked.size())/8)
 	for k in 8:
 		var index:=flow.page*8+k
 		if index>=unlocked.size():break
 		var id:String=unlocked[index]
-		var lvl:LevelSpec=Book.LEVELS[id]
+		var lvl:LevelSpec=flow.session.level_for(id)
 		var name_text:=lvl.title
 		var x:=340+600*(k%2)
 		var y:=206+110*floori(k/2.0)

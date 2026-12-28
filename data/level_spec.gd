@@ -1,6 +1,7 @@
 class_name LevelSpec
 extends Resource
 
+var relay:Dictionary={}
 @export var id: String
 @export var order: int
 @export var route: int

@@ -35,3 +35,18 @@ static func run(test:Callable)->void:
 	old.coast=true
 	old.import_data(JSON.stringify(legacy))
 	test.call(old.coins()==140 and old.brake_rank==0,"Credit legacy best results")
+	for stars in [1,2,3]:
+		var expected:int=[0,80,67,58][stars]
+		var profile:=SessionState.new()
+		profile.coast=true
+		for i in range(1,101):
+			var id:=profile.address(i)
+			var mark:={"id":id,"stars":stars,"score":[stars,0,0,0],"reply":"","invalid":false}
+			profile.apply(mark,i,[])
+			profile.buy_strip()
+			test.call((profile.brake_rank==DeliveryRules.MAX_RANK)==(i>=expected),"Affordable rank on stop %d for %d stars"%[i,stars])
+		test.call(not profile.buy_strip() and profile.coins()==100*DeliveryRules.REWARDS[stars]-800,"Cap at eight")
+		var restored:=SessionState.new()
+		restored.coast=true
+		restored.import_data(profile.export_data())
+		test.call(restored.main_count==100 and restored.main_sum==100*stars and restored.coins()==profile.coins() and restored.brake_rank==8,"Full campaign restored")

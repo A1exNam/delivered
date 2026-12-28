@@ -176,7 +176,7 @@ func check_pools(view:WorldView)->void:
 			failures+=1
 
 func check_landing_spots(view:WorldView)->void:
-	for id in Coast.STOPS:
+	for id in Coast.ORIGINAL:
 		var spec:LevelSpec=Book.LEVELS[id]
 		view.tour_task=TourGoals.task(id)
 		var precise:=view.tour_task in ["target","bank"] and spec.surface!="water"
@@ -486,7 +486,7 @@ func check_passengers(view:WorldView,spec:LevelSpec)->void:
 
 func check_route_interiors(view:WorldView)->void:
 	var previous:Texture2D=null
-	for id in Coast.STOPS:
+	for id in Coast.ORIGINAL:
 		view.paint(Book.LEVELS[id],0,-1,[],{},0)
 		var first:Texture2D=null
 		for i in view.next:
@@ -755,6 +755,18 @@ func test()->void:
 	check_crossings(view)
 	check_landings(view)
 	check_hatching(view)
+	for id in Coast.STOPS:
+		var s:=Book.campaign(id)
+		var road:=BrakeRun.new(s,BrakeZone.tour(s))
+		view.paint(s,0,-1,[],{},1,road)
+		if (view.relay_view!=null and view.relay_view.visible)==s.relay.is_empty():
+			push_error("Wrong obstacle layer on "+id)
+			failures+=1
+		if s.relay.is_empty():continue
+		road.brake(road.zone.middle)
+		var shot:=LaunchPlan.throw_at(road).run()
+		view.paint(s,road.pressed_at,shot.time,shot.parts,shot,2,road)
+		check_rooms(view)
 	var count:=0
 	for k in Book.LEVELS:
 		var s:LevelSpec=Book.LEVELS[k]

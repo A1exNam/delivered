@@ -150,7 +150,7 @@ func dispatch(action:String)->void:
 			else:g.back()
 		"order":g.push("ORDER")
 		"settings":g.push("SETTINGS")
-		"routes":g.push("MAP",g.session.page_for(g.level),int(g.level.order>50))
+		"routes":g.push("MAP",g.session.page_for(g.level),int(g.level.id.begins_with("R")))
 		"garage":g.push("GARAGE")
 		"buy_strip":
 			if g.phase in ["MAP","RESULT"] and g.mode=="campaign" and g.session.buy_strip():

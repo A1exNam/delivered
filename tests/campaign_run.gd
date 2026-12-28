@@ -125,8 +125,8 @@ func check_zones()->void:
 	var longest:=0
 	var width:=INF
 	for id in Coast.STOPS:
-		var z:=BrakeZone.tour(Book.LEVELS[id])
-		var wide:=BrakeZone.tour(Book.LEVELS[id],8)
+		var z:=BrakeZone.tour(Book.campaign(id))
+		var wide:=BrakeZone.tour(Book.campaign(id),8)
 		var streaks:={}
 		require(z.right-z.left<width,"Width "+id)
 		width=z.right-z.left
@@ -142,10 +142,13 @@ func check_zones()->void:
 	print("Tap timing: fixed consecutive=",longest," total=",most)
 	require(longest<=3 and most<=19,"One rhythm should not clear the route")
 
+func neighbors()->Array:
+	return Book.LEVELS.keys().filter(func(id):return id.begins_with("R"))
+
 func check_brake_inputs()->void:
 	var tour:=GameFlow.new()
 	tour.session.coast=true
-	for id in Book.LEVELS:
+	for id in Coast.STOPS+neighbors():
 		for offset in [-.50001,-.5,-.35,-.15,0.0,.151,.351,.5,.50001]:
 			tour.prepare(id,true)
 			var z:=tour.road.zone
@@ -223,7 +226,7 @@ func check_tour_guidance()->void:
 		tour.prepare(id,true)
 		tour.guide=1
 		var cues:=0
-		for i in tour.road.zone.middle:
+		for i in tour.road.zone.middle+1:
 			if tour.brake_cue():cues+=1
 			tour.advance(false)
 		require(cues>0 and tour.road.pressed_at==-1 and tour.sim==null,"Hint never applies the brake "+id)
@@ -244,7 +247,7 @@ func check_coast()->void:
 	f=GameFlow.new()
 	f.session.coast=true
 	f.prepare("01")
-	for slot in range(1,51):
+	for slot in range(1,101):
 		var id:=f.level.id
 		var n:=f.road.zone.aim
 		require(f.session.number(id)=="%02d"%slot and f.session.recommended==id,"Stop "+id)
@@ -255,14 +258,19 @@ func check_coast()->void:
 		require(r.new_skin==(SessionState.SKINS[expected] if slot in [5,15,30] else ""),"Reward once "+id)
 		f.session.choose_skin(expected+1)
 		require(not f.session.pinned_skin,"Locked selection ignored")
-		if slot<50:f.primary()
-	require(f.session.completed.size()==10 and f.session.main_count>=SessionState.DRIVER_LEVELS[-1] and f.session.van_skin==3,"Tour rewards")
+		if slot<100:f.primary()
+	require(f.session.completed.size()==20 and f.session.main_count>=SessionState.DRIVER_LEVELS[-1] and f.session.van_skin==3,"Tour rewards")
 	var restored:=SessionState.new()
 	restored.coast=true
 	f.session.choose_driver(4)
 	f.session.choose_skin(2)
 	restored.import_data(f.session.export_data())
-	require(restored.main_sum==f.session.main_sum and restored.main_count==50 and restored.driver==4 and restored.van_skin==2 and restored.pinned_skin,"Local progress")
+	require(restored.main_sum==f.session.main_sum and restored.main_count==100 and restored.driver==4 and restored.van_skin==2 and restored.pinned_skin,"Local progress")
+	require(f.session.main_sum==300 and f.result.ending=="campaign","300 stars in the main game")
+	for id in neighbors():
+		f.prepare(id)
+		shoot(f.road.zone.aim)
+	require(f.session.reply_sum==30 and f.result.ending=="perfect" and f.session.coins()==1400,"All 330 stars, no side income")
 	var old:Dictionary=JSON.parse_string(f.session.export_data())
 	require(not old.has("stars") and not old.has("paint"),"Retire flight collectibles")
 	old.erase("skin")
@@ -273,7 +281,7 @@ func check_coast()->void:
 		migrated.coast=true
 		old.paint=paint_id
 		migrated.import_data(JSON.stringify(old))
-		require(migrated.main_count==50 and migrated.driver==4 and migrated.van_skin==(3 if paint_id else 0),"Migrate old van")
+		require(migrated.main_count==100 and migrated.driver==4 and migrated.van_skin==(3 if paint_id else 0),"Migrate old van")
 	f=GameFlow.new()
 	f.session.coast=true
 	f.session.choose_skin(0)

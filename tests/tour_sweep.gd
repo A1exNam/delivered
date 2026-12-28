@@ -15,7 +15,7 @@ func _init()->void:
 	var rows:=PackedStringArray()
 	var count:=0
 	var errors:=0
-	for id in Coast.STOPS:
+	for id in Coast.ORIGINAL:
 		game.prepare(id)
 		var pass_bands:=[]
 		var perfect:=[]

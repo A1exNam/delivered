@@ -261,7 +261,7 @@ static func comment(r:Dictionary)->Array:
 	return [reaction(r),rating_points(r)]
 
 static func reaction(r:Dictionary)->String:
-	var level:LevelSpec=Book.LEVELS[r.id]
+	var level:LevelSpec=Book.LEVELS[r.id] if r.id in Book.LEVELS else Book.campaign(r.id)
 	var cargo:=level.cargo.id
 	if r.photos:return REVIEWS[r.photos[0]]
 	if r.reason=="roof":return "Still on the roof."

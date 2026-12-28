@@ -37,6 +37,7 @@ var tour_task:=""
 var decor:={}
 var age:=0.0
 var release_shift:=0.0
+var relay_view:RelayView
 var brake_mark:Sprite2D
 var marked_zone:BrakeZone
 var celebrating:=false
@@ -100,7 +101,17 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	for index in s.rooms.size():room(index)
 	window_trim()
 	for f in s.fixtures:fixture(f)
-	if elapsed<0:
+	if not s.relay.is_empty():
+		if relay_view==null:
+			relay_view=RelayView.new()
+			add_child(relay_view)
+		order+=1
+		relay_view.z_index=order
+		relay_view.position=Vector2(0,-elevation)
+		relay_view.show()
+		relay_view.paint(s,physical,elapsed,facts,poses)
+	elif relay_view!=null:relay_view.hide()
+	if elapsed<0 and s.relay.is_empty():
 		if highlight_order or tour_task!="":order_markers()
 		if s.id=="27":
 			pic("ui/heart_plate",807,366,42,42)
@@ -141,7 +152,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		contact_shadows(poses)
 		for k in range(poses.size()-1,-1,-1):
 			var p:Array=poses[k]
-			if p[13] or p[0]=="cup":continue
+			if p[13] or p[0] in ["cup","beach_ball"]:continue
 			if p[0]=="DU" and p[7]=="water":
 				var water_pose:Array=p.duplicate()
 				var seconds:float=elapsed-facts.get("water",elapsed)
@@ -156,7 +167,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			else:cargo_pose(p,clock)
 			if p[0]=="AQ" and p[14] and absf(p[5])>150 and s.order==19:
 				pic("room/lamp",s.tx,s.floor_y-26,33,53)
-			if p[0]=="AQ" and s.order in [19,20,51] and state.get("stars",0)==3:
+			if p[0]=="AQ" and (s.order in [19,20,51] or not s.relay.is_empty()) and state.get("stars",0)==3:
 				pic("room/fish",p[1]+24,p[2]-5,42,28)
 			if p[0]=="TV" and p[14] and p[9]>0:
 				pic("cargo/tv/screen_on",p[1]-26,p[2]-6,39,28,0,.8)
@@ -401,7 +412,7 @@ func paint_wall(left:float,right:float)->void:
 		var strip:=minf(24,592-top-8)
 		if strip>4:pic("mural/tiles",(left+right)*.5,top+strip*.5+3,right-left-44,strip)
 		return
-	var variant:=maxi(0,Coast.STOPS.find(s.id)) if s.order<=50 else s.order
+	var variant:=maxi(0,Coast.STOPS.find(s.id)) if not s.id.begins_with("R") else s.order
 	var key:String=PierArt.MURALS[variant%PierArt.MURALS.size()]
 	if s.id=="23":key="groves"
 	elif s.id in ["14","29"]:key="sunset"
@@ -509,7 +520,7 @@ static func residents(spec:LevelSpec,k:int)->Array:
 		if spec.cargo.id=="CA":return ["bride","groom"]
 		if spec.id in SINGLE_DECKERS:return SINGLE_DECKERS[spec.id].riders
 		if spec.id in WORKSHOPS:return [WORKSHOPS[spec.id]]
-		return [PEOPLE[spec.route] if spec.order<=50 else "neighbor"]
+		return [PEOPLE[spec.route] if not spec.id.begins_with("R") else "neighbor"]
 	match spec.id:
 		"02":return ["guest","waiter"]
 		"05":return ["guest" if k==1 else "chef"]
@@ -538,7 +549,7 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 		return
 	# The shelf is part of the background. Draw memorabilia behind the
 	# residents and leave the delivery area free, even after a return visit.
-	var link:=s.reply if s.order<=50 else s.id
+	var link:=s.reply if not s.id.begins_with("R") else s.id
 	var resolved:bool=decor.get(link,false) or (s.id==link and state.get("stars",0)>0)
 	var display_room:=k==1 or s.rooms.size()==1
 	var shelf_y:=cy-h*.5+h*104.0/205.0
@@ -546,7 +557,7 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 		pic("pier/gallery_rose",x,cy,window_width,h)
 		wedding_photo(gate+74,shelf_y)
 		return
-	if s.order>50 or (display_room and resolved and s.rooms[k][3]!="tank"):
+	if s.id.begins_with("R") or (display_room and resolved and s.rooms[k][3]!="tank"):
 		pic("pier/"+DISPLAY_WALLS[link],x,cy,window_width,h)
 		souvenir(link,gate+74,shelf_y,resolved)
 		return
@@ -626,7 +637,7 @@ func landing_spot(venue:String,aim:float,y:float)->void:
 		dish(aim,y,104 if s.id=="07" else 132)
 	else:
 		pic("pier/mat",aim,y+1,132,14)
-	if tour_task in ["target","bank"]:
+	if s.relay.is_empty() and tour_task in ["target","bank"]:
 		var size:=2*TourGoals.radius(s)
 		var inlay_h:=clampf(size*.19,9,15) if porcelain else 9.0
 		pic("pier/inlay",aim,y-(6 if porcelain else 3),size,inlay_h)
@@ -696,7 +707,7 @@ func room(k:int) -> void:
 			pic("room/bowl",gate+181,floor_y-25,64,51)
 			var fish_x:=gate+181
 			if response!=3:pic("room/fish",fish_x,floor_y-23,35,23)
-			if s.id=="19" and not "flip" in facts:pic("room/lamp",s.tx,floor_y-32,40,64)
+			if s.id=="19" and s.relay.is_empty() and not "flip" in facts:pic("room/lamp",s.tx,floor_y-32,40,64)
 		var is_moving:bool=k==0 and not s.tray.is_empty()
 		# The surface starts at the simulation contact, even on the shallowest sill.
 		var depth:=bottom-floor_y

@@ -7,7 +7,7 @@ func _init():
 	var g:=GameFlow.new()
 	g.session.coast=true
 	var routes:={}
-	for id in Coast.STOPS:
+	for id in Coast.ORIGINAL:
 		g.prepare(id)
 		g.guide=0
 		var bands:=g.goal_bands()

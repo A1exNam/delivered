@@ -41,6 +41,12 @@ var persistent:=false
 var browser_store:JavaScriptObject
 const FILE:="user://coast-v1.json"
 
+func stop_count()->int:
+	return Coast.STOPS.size() if coast else 50
+
+func level_for(id:String)->LevelSpec:
+	return Book.campaign(id) if coast else Book.LEVELS[id]
+
 func address(slot:int)->String:
 	return Coast.STOPS[slot-1] if coast else "%02d"%slot
 
@@ -49,11 +55,11 @@ func number(id:String)->String:
 	return "%02d"%(Coast.STOPS.find(id)+1)
 
 func block(s:LevelSpec)->int:
-	if s.order>50 or not coast:return s.route
+	if s.id.begins_with("R") or not coast:return s.route
 	return floori((int(number(s.id))-1)/5.0)
 
 func page_for(s:LevelSpec)->int:
-	if s.order>50:return 0
+	if s.id.begins_with("R"):return 0
 	return block(s)>>1
 
 func route_name(index:int)->String:
@@ -152,7 +158,7 @@ func save_local()->void:
 	output.close()
 
 func can_play(id:String)->bool:
-	if id not in Book.LEVELS:return false
+	if id not in Book.LEVELS and not (coast and id in Coast.STOPS):return false
 	if id.begins_with("R"):return id in replies
 	return id==recommended or best.get(id,{}).get("stars",0)>0
 
@@ -181,14 +187,14 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 	if attempt<=last_id or r.invalid:return false
 	last_id=attempt
 	var id:String=r.id
-	var s:LevelSpec=Book.LEVELS[id]
+	var s:=level_for(id)
 	ghosts[id]=trace.duplicate(true)
 	misses[id]=0 if r.stars>0 else misses.get(id,0)+1
 	var previous:int=best[id].stars if best.has(id) else 0
 	var gain:=maxi(0,r.stars-previous)
 	r.coins=0
 	var before:=main_count
-	if s.order<=50:
+	if not id.begins_with("R"):
 		if coast and gain>0:r.coins=DeliveryRules.REWARDS[r.stars]-DeliveryRules.REWARDS[previous]
 		main_sum+=gain
 		if previous==0 and gain>0:main_count+=1
@@ -199,11 +205,11 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 		replies[r.reply]=id
 	if compare(r,best.get(id,{}))>0:best[id]=r
 	var route_index:=block(s)
-	if s.order<=50 and not completed.has(route_index) and route_progress(route_index)==5:
+	if not id.begins_with("R") and not completed.has(route_index) and route_progress(route_index)==5:
 		completed[route_index]=true
 		r.route_done=true
 		var target:="R%02d"%(route_index+1)
-		if not replies.has(target):replies[target]=""
+		if route_index<10 and not replies.has(target):replies[target]=""
 	r.reward=main_count>before and main_count in DRIVER_LEVELS
 	r.new_skin=""
 	if main_count>before and main_count in SKIN_LEVELS:
@@ -211,12 +217,12 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 		r.new_skin=SKINS[unlocked]
 		if not pinned_skin:van_skin=unlocked
 	r.ending=""
-	for condition in [[main_count==50,"campaign"],[main_sum+reply_sum==180,"perfect"]]:
+	for condition in [[main_count==stop_count(),"campaign"],[main_sum+reply_sum==stop_count()*3+30,"perfect"]]:
 		if condition[0] and not endings.has(condition[1]):
 			endings[condition[1]]=r
 			r.ending=condition[1]
 	recommended="01"
-	for k in range(1,51):
+	for k in range(1,stop_count()+1):
 		if best.get(address(k),{}).get("stars",0)<1:
 			recommended=address(k)
 			break

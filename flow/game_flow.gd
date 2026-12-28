@@ -48,7 +48,7 @@ func prepare(id:String,immediate:=false)->void:
 	run_id+=1
 	phase="READY"
 	stack.clear()
-	level=Book.LEVELS[id]
+	level=session.level_for(id)
 	intro=0
 	sim=null
 	result={}
@@ -62,8 +62,8 @@ func prepare(id:String,immediate:=false)->void:
 	var teach_order:bool=not on_tour() and special_order() and session.best.get(id,{}).get("stars",0)==0
 	guide=int(teach_order and mode!="series")
 	var zone:BrakeZone
-	if session.coast and mode=="campaign":
-		zone=BrakeZone.tour(level,session.brake_rank)
+	if session.coast:
+		zone=BrakeZone.tour(level,session.brake_rank if mode=="campaign" else 0)
 	else:
 		zone=BrakeZone.new(level,goal_bands(),goal_bands(true),Coast.ideal(id))
 	road=BrakeRun.new(level,zone)
@@ -74,7 +74,7 @@ func refresh_width()->void:
 		road.zone=BrakeZone.tour(level,session.brake_rank)
 
 func on_tour()->bool:
-	return session.coast and mode=="campaign" and level.order<=50
+	return session.coast and mode=="campaign" and not level.id.begins_with("R")
 
 func assisted()->bool:
 	if mode=="series":return false
@@ -229,7 +229,7 @@ func primary()->void:
 		ending=result.ending
 		push("SUMMARY",session.endings.keys().find(ending))
 	elif not goal_met():retry()
-	elif level.order<=50:prepare(next_order(),true)
+	elif not level.id.begins_with("R"):prepare(next_order(),true)
 	elif not last_story.is_empty():restore(last_story)
 	else:
 		prepare(session.recommended)
@@ -237,7 +237,7 @@ func primary()->void:
 
 func next_order()->String:
 	var slot:=int(session.number(level.id))
-	return session.address(slot+1) if slot<50 else session.recommended
+	return session.address(slot+1) if slot<session.stop_count() else session.recommended
 
 func push(screen:String,p:=0,category:=0)->void:
 	stack.append([phase,page,tab,selection])
@@ -277,7 +277,7 @@ func restore(saved:Dictionary)->void:
 	if phase in ["MAP","PAUSED"] and stack.is_empty():phase="READY"
 
 func choose(id:String)->void:
-	if id not in Book.LEVELS or not session.can_play(id):return
+	if not session.can_play(id):return
 	last_story=bookmark() if id.begins_with("R") else {}
 	mode="campaign"
 	prepare(id)
@@ -296,7 +296,10 @@ func end_series()->void:
 	backup={}
 
 func goal_bands(perfect:=false)->Array:
-	if on_tour():return TourWindows.BANDS[level.id][1 if perfect or guide==2 else 0]
+	if session.coast:
+		var z:=road.zone
+		var distance:=z.peak_time if perfect else z.half_time
+		return [[z.middle-distance,z.middle+distance]]
 	if special_order():
 		var event_bands:Array=Hints.PHOTO_WINDOWS[ORDER_EVENTS[level.id]]
 		if level.id=="03":

@@ -35,6 +35,9 @@ var classic:bool
 # springboard rather than the direct path into the second swimming pool.
 static func tour(spec:LevelSpec,rank:=0)->BrakeZone:
 	var slot:=Coast.STOPS.find(spec.id)
+	if not spec.relay.is_empty():
+		var ideal:int=spec.relay.aim
+		return BrakeZone.new(spec,[[ideal-12,ideal+12]],[[ideal-3,ideal+3]],ideal,slot,rank)
 	var bands:Array=TourWindows.BANDS[spec.id] if slot>=0 else Hints.WINDOWS[spec.id]
 	if slot<0:slot=49+int(spec.id.substr(1))
 	return BrakeZone.new(spec,bands[0],bands[1],Coast.ideal(spec.id),slot,rank)
@@ -74,6 +77,12 @@ func _init(spec:LevelSpec,passes:Array,perfect:Array,preferred:int,slot:=-1,rank
 	var reach:=DeliveryRules.width(slot+1,DeliveryRules.MAX_RANK)*.5
 	var distance:=focus-reach-AXLE-origin
 	var average:=cruise*(ramp.x+(1-ramp.x)/(1+exponent))
+	if not spec.relay.is_empty():
+		# Give even short launches a readable approach. Vary acceleration,
+		# not the final speed or the physical width of the window.
+		var desired:=63.0+posmod(slot*20+floori(slot/7.0)*30,74)
+		average=clampf(distance*HZ/(desired-reach*HZ/cruise),.235*cruise,.74*cruise)
+		exponent=maxf(1,1.42*cruise/average-1)
 	middle=roundi(distance*HZ/average+reach*HZ/cruise)
 	cruise_at=middle-reach*HZ/cruise
 	entry=middle-half_time
