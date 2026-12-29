@@ -833,13 +833,49 @@ func check_ride_sheet(view:WorldView,spec:LevelSpec)->void:
 			push_error("Wrong obstacle region on "+spec.id+" / "+key)
 			failures+=1
 
+# The map and Next draw without the street atlases. Require the exact
+# local pieces on both surfaces, including every detachable unit.
+func check_parcel_icon(icon:ArtLayer,spec:LevelSpec,seen:Dictionary,chapter:int)->void:
+	var art:=icon.travel
+	art.select(chapter,TravelArt.SetType.ICON,spec.id)
+	icon.begin()
+	icon.cargo_icon(spec.cargo,0,0,96)
+	icon.end()
+	var expected:={
+		"PZ":{"cargo/pizza/bundle":5},
+		"CA":{"cargo/cake/tier_top":1,"cargo/cake/tier_middle":1,"cargo/cake/tier_bottom":1},
+		"CF":{"cargo/coffee/cup":4,"cargo/coffee/tray":1},
+		"EG":{"cargo/egg/whole":1},"PO":{"cargo/pool/folded":1,"cargo/pool/valve":1},
+		"TV":{"cargo/tv/body":1,"cargo/tv/glass":1},
+		"FR":{"cargo/fridge/body":1,"cargo/fridge/door":1},
+		"PN":{"cargo/piano/body":1,"cargo/piano/keys":1,"cargo/piano/lid":1,"cargo/piano/leg":2},
+		"AQ":{"room/fish_tank":1,"room/fish":1},
+		"SO":{"cargo/sofa/body":1,"cargo/sofa/cushion":1,"cargo/sofa/companion":1},
+		"BA":{"cargo/balloons/local0":1,"cargo/balloons/local1":1,"cargo/balloons/local2":1},
+		"DU":{"cargo/duck/body":1,"cargo/duck/crown":1}
+	}
+	var counts:={}
+	for i in icon.next:
+		var texture:=icon.sprites[i].texture
+		if texture==ArtLayer.texture_for("cargo/duck/beak") and chapter in [5,6,7]:
+			push_error("Unexpected beak in preview on "+spec.id)
+			failures+=1
+		var key:Variant=art.textures.find_key(texture)
+		if key!=null:counts[key]=counts.get(key,0)+1
+	for key:String in expected[spec.cargo.id]:
+		var local_key:=art.parcel_key(key)
+		if not seen.has(local_key) or counts.get(local_key,0)!=expected[spec.cargo.id][key]:
+			push_error("Wrong parcel on "+spec.id+" / "+key)
+			failures+=1
+
 # Run the 100-stop visuals alongside the original order and letter checks.
 func check_chapters(view:WorldView)->void:
 	var art:=view.travel
+	var icon:=ArtLayer.new()
 	for slot in range(1,101):
 		var id:String=Coast.STOPS[slot-1]
 		var spec:=Book.campaign(id)
-		art.select(TravelArt.chapter(id))
+		art.select(TravelArt.chapter(id),TravelArt.SetType.STREET,id)
 		if art.number!=floori((slot-1)/10.0):
 			push_error("Wrong chapter at stop "+str(slot))
 			failures+=1
@@ -865,6 +901,7 @@ func check_chapters(view:WorldView)->void:
 			if name_key==null:continue
 			seen[name_key]=item.transform*item.get_rect()
 		check_tour_van(view,spec,road,seen)
+		check_parcel_icon(icon,spec,seen,art.number)
 		var surface:="travel/counter" if spec.tray.is_empty() else "ride/deck"
 		if spec.rooms[0][3]=="nest":surface="travel/basket"
 		if not seen.has(surface) or not seen.has("travel/shelf"+str((slot-1)%3)):
@@ -891,6 +928,7 @@ func check_chapters(view:WorldView)->void:
 		if count!=WorldView.residents(spec,0).size():
 			push_error("Missing or repeated resident on "+id)
 			failures+=1
+	icon.free()
 	view.driver_skin=0
 	view.van_skin=0
 	for usage in [TravelArt.SetType.ICON,TravelArt.SetType.GARAGE]:

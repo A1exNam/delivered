@@ -85,7 +85,7 @@ func words(value:String,x:float,y:float,width:float,fs:int,light:=false) -> void
 	txt.position=group*Vector2(x,y)-txt.size*.5
 
 func part(key:String,x:float,y:float,w:float,h:float,angle:=0.0)->void:
-	pic("cargo/"+key,x,y,w,h,angle)
+	pic(travel.parcel_key("cargo/"+key),x,y,w,h,angle)
 
 func coffee_cup(x:float,y:float,w:float,h:float)->void:
 	part("coffee/cup",x,y,w,h)
@@ -139,6 +139,7 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 		"door":part("fridge/door",0,0,w,h)
 		"AQ":
 			pic("room/fish_tank",0,0,w,h)
+			if travel.number:pic(travel.parcel_key("room/fish"),5+7*sin(clock*2.7),1+2*cos(clock*4),42,28)
 			if damage:part("tank/crack",0,-2,w*.85,h*.8)
 		"PN":
 			if stage==0:part("piano/lid",0,-34,w,27)
@@ -150,7 +151,7 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 		"SO":
 			part("sofa/body",0,0,w,h)
 			if units>=2:part("sofa/cushion",23,-12,43,38,7)
-			if units==3:part("sofa/cushion",-22,-12,42,38,-8)
+			if units==3:part("sofa/companion" if travel.number else "sofa/cushion",-22,-12,42,38,-8)
 		"cushion":part("sofa/cushion",0,0,w,h)
 		"BA":
 			for j in units:
@@ -173,7 +174,7 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 				if damage:part("egg/crack",0,0,w*.74,h*.84)
 		"DU":
 			part("duck/body",0,0,w,h)
-			part("duck/beak",45,-8,24,16)
+			if travel.number not in [5,6,7]:part("duck/beak",45,-8,24,16)
 			if units==2:part("duck/crown",16,-36,31,20)
 		"crown":part("duck/crown",0,0,w,h)
 		"PO":

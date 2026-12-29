@@ -195,9 +195,9 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 			else:cargo_pose(p,clock)
 			if p[0]=="AQ" and p[14] and absf(p[5])>150 and s.order==19:
 				pic("room/lamp",s.tx,s.floor_y-26,33,53)
-			if p[0]=="AQ" and (s.order in [19,20,51] or not s.relay.is_empty()) and state.get("stars",0)==3:
+			if not self.travel.number and p[0]=="AQ" and (s.order in [19,20,51] or not s.relay.is_empty()) and state.get("stars",0)==3:
 				pic("room/fish",p[1]+24,p[2]-5,42,28)
-			if p[0]=="TV" and p[14] and p[9]>0:
+			if not self.travel.number and p[0]=="TV" and p[14] and p[9]>0:
 				pic("cargo/tv/screen_on",p[1]-26,p[2]-6,39,28,0,.8)
 			if p[2]<0 and k==0:pic("ui/arrow_right",p[1],36,36,36,-90)
 		# A detached cup is in front of the tray, including at the saucer.

@@ -151,7 +151,7 @@ func goods_name(spec:LevelSpec)->String:
 
 func parcel_icon(spec:LevelSpec,x:float,y:float,extent:float)->void:
 	# Next and the route map may preview a different world than the street.
-	self.travel.select(TravelArt.chapter(spec.id) if flow.session.coast else 0,TravelArt.SetType.ICON)
+	self.travel.select(TravelArt.chapter(spec.id) if flow.session.coast else 0,TravelArt.SetType.ICON,spec.id)
 	cargo_icon(spec.cargo,x,y,extent)
 
 func ready_tour()->void:
@@ -277,7 +277,8 @@ func result_title(r:Dictionary,won:bool)->void:
 		reveal(card,0,smoothstep(0,CARD_FADE,elapsed))
 
 func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
-	var note:="“"+comment+"”"
+	var quote:String=TravelNames.REPLIES.get(r.id,comment) if flow.session.coast and won and r.stars>=2 else comment
+	var note:="“"+quote+"”"
 	if r.get("new_skin","")!="":
 		note=r.new_skin+(" and a new driver unlocked!" if r.reward else " unlocked in Garage!")
 	elif r.get("reward",false):note="New driver in Garage!"
