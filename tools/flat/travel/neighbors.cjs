@@ -1,4 +1,4 @@
-const {path:p,rect:r,oval:o,dot:d,line:l,at,group:g,many,glint,milk,white}=require("../draw.cjs")
+const {path:p,rect:r,oval:o,dot:d,line:l,at,group:g,milk,white}=require("../draw.cjs")
 const {seal,blossom}=require("./motifs.cjs")
 const ink="2b2034"
 function palette(n,v){
@@ -14,17 +14,18 @@ function palette(n,v){
         ["ff654c","bd89ed","ff9161","ed5268"]
     ][n-1][v%4]
 }
-function head(t,v,expr){
+function head(t,v,expr,uniform=false){
     const {n,main,light,trim,accent,deep,shade}=t
     const joy=expr==="joy",shock=expr==="surprise",blink=expr==="blink"
     const c=palette(n,v),eye=n===5?"7fffe2":ink
     const hair=n===8?["f2a344","4b262b","ffcf65","693939"][v%4]:n===9?deep:ink
     const fur=["ad5932","452f39","cc7b3b","88412f"][v%4]
     const human=[1,2,8,9].includes(n)
+    const wrap=n===2&&v%2===1&&(!uniform||v===5)
     if(human){
         if(n===8){
             for(const x of [38,106])o(x,80,24,39,hair)
-            o(72,12,39,9,null,trim,7);o(72,12,39,9,null,white,3)
+            o(72,12,39,9,null,main,7)
         }
         if(n===9){
             for(const side of [-1,1])g("translate(72 0) scale("+side+" 1)",()=>{
@@ -33,15 +34,22 @@ function head(t,v,expr){
             })
         }
         if(n===1){
-            if(v%2===0)for(const x of [34,110]){
+            if(v%4===0)for(const x of [34,110]){
                 d(x,29,21,hair);r(x-18,33,36,9,main,4)
+            }
+            else if(v===2){
+                r(18,33,108,81,hair,32)
+                r(51,8,42,26,hair,13);r(52,25,40,8,main,4)
             }
             else r(26,21,92,91,hair,32)
         }
         if(n===2){
-            if(v%2===0){
+            if(v%4===0){
                 for(const [x,y,size] of [[30,72,22],[113,72,22],[72,28,26],[40,41,26],[103,41,26]])d(x,y,size,hair)
-            }else{
+            }else if(v===2){
+                d(41,26,24,hair);d(100,26,24,hair)
+                r(23,34,100,11,trim,5)
+            }else if(wrap){
                 o(72,49,53,43,accent)
                 p("20 43Q54 37 115 12Q135 38 114 60H20Z",main)
                 l("27 42L111 21M52 53L121 34",trim,6)
@@ -53,21 +61,21 @@ function head(t,v,expr){
             if(v%2===0||n===2)d(x,96,n===2?7:4,trim)
         }
         r(29,43,86,80,c,37)
-        if(n===2&&v%2===1){
+        if(wrap){
             p("19 61L24 40Q72 26 120 40L125 61Q72 45 19 61",accent)
             l("31 48Q72 36 113 48",trim,5)
         }else if(v%2===0){
             p("24 75Q16 24 72 24Q127 24 120 72Q103 61 97 42Q75 66 40 56L24 75",hair)
-            if(n===1)blossom(110,45,.69)
+            if(n===1&&v%4===0)blossom(110,45,.69)
         }else{
             p("24 72Q15 34 47 28Q65 9 105 27L120 17Q129 50 91 55Q72 58 47 48L24 72",hair)
         }
     }else if(n===5){
         l("72 48V18",deep,7);d(72,14,10,trim);d(69,11,4,white)
-        r(8,60,128,40,deep,12);r(17,30,110,93,main,27)
-        r(17,27,110,89,c,27)
-        r(26,47,92,59,deep,23)
-        l("40 39H71",white,5)
+        const corner=[29,13,44,20][v%4]
+        r(8,60,128,40,accent,12)
+        r(17,27,110,96,c,corner)
+        r(21,46,102,58,deep,corner*.77)
     }else{
         if(n===3){
             for(const side of [-1,1])g("translate(72 0) scale("+side+" 1)",()=>{
@@ -100,7 +108,8 @@ function head(t,v,expr){
             o(72,102,37,22,milk)
         }
         if(n===4){
-            for(let j=-1;j<2;j++)r(67+16*j,36,10,j===0?19:13,ink+"60",5)
+            if(v%2===0)for(let j=-1;j<2;j++)p((63+16*j)+" 35h17l-9 "+(j===0?24:15)+"Z",ink+"60")
+            else p("43 122Q72 108 72 66Q72 107 103 122Z",milk)
             for(const side of [-1,1])g("translate(72 0) scale("+side+" 1)",()=>{
                 l("40 91l24 -5M41 99l22 4",ink,3)
             })
@@ -115,12 +124,14 @@ function head(t,v,expr){
         if(shock)l((x-6)+" "+(ey-16)+"q6 -5 12 0",ink,3)
         if(joy||blink)l((x-8)+" "+ey+(joy?"q8 -12 16 0":"h16"),eye,5)
         else{
-            if(n!==5&&(shock||n===3))o(x,ey,12,14,milk)
+            if(n!==5&&(shock||n===3||n===2))o(x,ey,12,14,milk)
             o(x-2,ey,n===7?11:7,n===7?14:10,eye)
             if(n!==5)d(x,ey-4,2.7,white)
         }
     }
-    if(v===3 && human)l("37 76Q39 62 57 67Q70 72 65 84Q53 100 39 84Z M65 78H79M79 78Q78 64 96 66Q113 68 106 84Q93 100 80 85Z",deep,3)
+    if(v===3&&human){
+        l("35 74Q37 94 53 94Q68 94 69 77H75Q78 94 91 94Q107 94 109 74",n===2?trim:deep,4)
+    }
     if(n===3||n===4){
         p("61 89Q72 85 83 89Q85 93 72 99Q59 93 61 89",n===3?ink:"ac4859")
         if(n===3&&!shock)r(68,102,13,16,"eb6176",7)
@@ -140,11 +151,12 @@ function resident(t,v,expr){
     const coat=[main,accent,deep,main][v],skin=palette(n,v)
     const top=[0,v%2?17:8,v%2?6:2,v%2?33:12.5,12,4,6,7,0,4][n]
     const zoom=81/(123-top)
-    if(n===8)for(const x of [30,114])o(x,122,21,39,milk)
+    if(n===8)for(const side of [-1,1])g("translate(72 0) scale("+side+" 1)",()=>{
+        p("26 144Q8 102 70 76Q72 97 60 108L69 106Q68 125 55 130L62 131Q54 149 26 144",milk)
+    })
     p("35 146H109L113 184H31Z",n===8?milk:deep)
     p("31 155V113Q30 84 54 81L72 77L91 81Q113 84 113 113L110 155Z",coat)
-    p("33 124Q66 155 111 128V149H33Z",deep+"33")
-    r(34,146,76,10,n===5?light:shade,3);r(61,145,22,12,trim,3)
+    if(n===1||n===2||n===9)r(32,146,80,10,n===2?accent:shade,3)
     r(60,66,23,26,skin,8)
     if(n===1){
         l("87 84Q85 97 60 100V145 M60 113H77 M60 129H77",trim,4)
@@ -154,14 +166,24 @@ function resident(t,v,expr){
         l("45 85L71 126L98 85",accent,8);d(71,128,7,light)
     }else if(n===3||n===4){
         p("36 88L72 124L108 88",v%2?light:trim);d(72,118,9,deep);d(72,118,5,trim)
-    }else at(72,117,.42,()=>seal(t,n===8?milk:trim))
+    }else if(n===5){
+        r(52,99,40,29,deep,6)
+        l("59 113H68L73 106L78 119L84 113",light,4)
+    }else if(n===6){
+        p("48 86Q72 92 96 86Q119 160 72 159Q25 160 48 86","e5eea0")
+    }else if(n===7){
+        p("29 95Q72 122 115 95L112 108Q72 137 32 108Z",trim)
+    }else if(n===8){
+        p("29 94L91 151H111L47 82Z",trim)
+    }else at(72,117,.42,()=>seal(t,trim))
     for(const side of [-1,1])g("translate(72 0) scale("+side+" 1)",()=>{
         const [x,y]=expr==="joy"?[59,66]:expr==="surprise"?[54,98]:[24,136]
-        const elbow=expr==="joy"?113:134
-        l("31 100L48 "+elbow,coat,24)
+        const elbow=expr==="joy"?107:134
+        const sleeve=n===6?skin:coat
+        l("29 99L48 "+elbow,sleeve,24)
         l("48 "+elbow+"L"+x+" "+y,skin,17)
-        d(x,y,11,skin);d(x-8,y+1,5,skin)
-        l("40 "+(elbow-10)+"l13 -6",trim,5)
+        d(x,y,12,skin)
+        if([1,2,8,9].includes(n))d(x-8,y-5,6,skin)
     })
     at(72-72*zoom,-top*zoom,zoom,()=>head(t,v,expr))
 }
