@@ -133,25 +133,37 @@ function head(t,v,expr){
     }else if([3,4].includes(n))l("57 100q6 10 15 0q8 10 15 0",eye,3)
     else l("62 "+y+"q10 10 20 0",eye,4)
 }
+// The courier portraits use the full head. In a room the head, shoulders
+// and waist follow the original waterfront cast's 144 by 184 frame.
 function resident(t,v,expr){
-    const {main,trim,accent,light,deep,n}=t
+    const {main,trim,accent,light,deep,n,shade}=t
     const coat=[main,accent,deep,main][v],skin=palette(n,v)
-    if(n===8)for(const x of [32,112])o(x,142,26,39,milk)
-    r(22,109,100,111,coat,39)
-    if(n===1)l("85 119Q87 135 57 138V184 M57 152H78 M57 165H78",trim,5)
-    else if(n===2){
-        p("33 119L68 177L109 118",trim)
-        l("42 122L69 159L99 122",accent,9);d(69,166,8,light)
+    const top=[0,v%2?17:8,v%2?6:2,v%2?33:12.5,12,4,6,7,0,4][n]
+    const zoom=81/(123-top)
+    if(n===8)for(const x of [30,114])o(x,122,21,39,milk)
+    p("35 146H109L113 184H31Z",n===8?milk:deep)
+    p("31 155V113Q30 84 54 81L72 77L91 81Q113 84 113 113L110 155Z",coat)
+    p("33 124Q66 155 111 128V149H33Z",deep+"33")
+    r(34,146,76,10,n===5?light:shade,3);r(61,145,22,12,trim,3)
+    r(60,66,23,26,skin,8)
+    if(n===1){
+        l("87 84Q85 97 60 100V145 M60 113H77 M60 129H77",trim,4)
+        for(const y of [113,129])d(78,y,3,light)
+    }else if(n===2){
+        p("39 87L71 141L104 87",trim)
+        l("45 85L71 126L98 85",accent,8);d(71,128,7,light)
     }else if(n===3||n===4){
-        p("32 117L70 157L116 117",v%2?light:trim);d(71,149,10,deep);d(71,148,6,trim)
-    }else at(72,151,.47,()=>seal(t,n===8?main:trim))
+        p("36 88L72 124L108 88",v%2?light:trim);d(72,118,9,deep);d(72,118,5,trim)
+    }else at(72,117,.42,()=>seal(t,n===8?milk:trim))
     for(const side of [-1,1])g("translate(72 0) scale("+side+" 1)",()=>{
-        const x=expr==="calm"?31:55,y=expr==="joy"?93:expr==="calm"?172:129
-        l("31 141L45 164L"+x+" "+y,coat,26)
-        l("44 158L"+x+" "+y,skin,19)
-        d(x,y,13,skin);d(x-9,y+3,6,skin)
+        const [x,y]=expr==="joy"?[59,66]:expr==="surprise"?[54,98]:[24,136]
+        const elbow=expr==="joy"?113:134
+        l("31 100L48 "+elbow,coat,24)
+        l("48 "+elbow+"L"+x+" "+y,skin,17)
+        d(x,y,11,skin);d(x-8,y+1,5,skin)
+        l("40 "+(elbow-10)+"l13 -6",trim,5)
     })
-    head(t,v,expr)
+    at(72-72*zoom,-top*zoom,zoom,()=>head(t,v,expr))
 }
 module.exports=(t,add)=>{
     for(let i=0;i<4;i++)for(const pose of ["calm","surprise","joy"])

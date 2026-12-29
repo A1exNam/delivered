@@ -16,7 +16,6 @@ func check_rooms(view:WorldView)->void:
 	var openings:=[]
 	var rooms:=[]
 	var people:=[]
-	var height:=0.0
 	var figures:=0
 	var sills:Array[Rect2]=[]
 	for i in view.next:
@@ -58,8 +57,7 @@ func check_rooms(view:WorldView)->void:
 		if sprite.texture is AtlasTexture and sprite.texture.atlas in PierArt.FACES.values() and bounds.size.y>70:
 			var pane:Rect2=openings.back()
 			figures+=1
-			if height==0:height=bounds.size.y
-			if absf(bounds.size.y-height)>.01 or bounds.position.y<pane.position.y+7 or absf(bounds.end.y-pane.end.y-1)>.01:
+			if not is_equal_approx(bounds.size.y,WorldView.RESIDENT_HEIGHT) or bounds.position.y<pane.position.y+7 or absf(bounds.end.y-pane.end.y-1)>.01:
 				push_error("Inconsistent resident scale or baseline "+view.s.id)
 				failures+=1
 		if sprite.texture==Art.ITEMS["room/address_plate"][0]:
@@ -887,7 +885,7 @@ func check_chapters(view:WorldView)->void:
 			if seen.has("travel/"+key):
 				count+=1
 				var person:Rect2=seen["travel/"+key]
-				if not room.grow(2).encloses(person) or absf(person.end.y-room.end.y-1)>.01:
+				if not is_equal_approx(person.size.y,WorldView.RESIDENT_HEIGHT) or not room.grow(2).encloses(person) or absf(person.end.y-room.end.y-1)>.01:
 					push_error("Resident outside room on "+id)
 					failures+=1
 		if count!=WorldView.residents(spec,0).size():

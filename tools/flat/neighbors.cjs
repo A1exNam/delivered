@@ -215,9 +215,15 @@ function resident([name,skin,hair,shirt],mood){
         path("36 63Q24 55 16 69Q12 70 10 65Q13 80 36 68Q54 79 62 66Q54 70 49 63Q41 58 36 63",hair)
     }
 }
+// Register the top of each hat or hairstyle at y=0, feet at the sill.
+const crown=[2,1.5,3,0,0,4,4,0,6,2,3,5.5]
+function seated(actor,i,mood){
+    const scale=184/(184-crown[i])
+    group("translate(0 184) scale(1 "+scale+") translate(0 -184)",()=>portrait(actor,mood))
+}
 for(const [mood,title] of ["town","shock","laugh"].entries()){
     art("pier/"+title,1024,900,()=>{
-        cast.forEach((actor,i)=>cell((i%4)*256+8,Math.floor(i/4)*300+8,240,284,144,184,()=>portrait(actor,mood)))
+        cast.forEach((actor,i)=>cell((i%4)*256+8,Math.floor(i/4)*300+8,240,284,144,184,()=>seated(actor,i,mood)))
     },[1024,900])
     for(const actor of cast.slice(0,-1)){
         art("people/"+actor[0]+"/"+["calm","surprise","joy"][mood],144,184,()=>portrait(actor,mood))

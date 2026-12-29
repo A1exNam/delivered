@@ -23,7 +23,7 @@ var window_left:float
 var window_width:float
 var facade_left:float
 var facade_right:float
-var resident_height:float
+const RESIDENT_HEIGHT:=120.0
 var window_height:float
 var first_sill:float
 var floor_pitch:float
@@ -525,7 +525,6 @@ func plan_storeys()->void:
 		if lower[3]=="tank":
 			# The tank and its cabinet share just over half a window.
 			tank_drop=maxf(0,bottom-lowest_contact-window_height*.54)
-	resident_height=minf(158,window_height-12)
 
 func sill_y(r:Array)->float:
 	var y:=first_sill
@@ -664,7 +663,7 @@ func wall_prop(key:String,local_x:float,y:float,width:float)->void:
 # Every pose shares the same hat-to-hip frame. Express position in local
 # coordinates so a moving cabin translates all of its passengers together.
 func people(who:String,seat:float,expression:String,bottom:float,mirror:=false)->void:
-	var height:=resident_height
+	var height:=RESIDENT_HEIGHT
 	var width:=height*144.0/184.0
 	var lean:=0.0
 	if s.bus.is_empty():
