@@ -1,4 +1,4 @@
-extends "res://world/ride_art.gd"
+extends "res://world/ride_actors.gd"
 
 # All coordinates are in the route's physical space. Only the body under
 # the landing edge is variable in height. Wheels, ornaments and actors use
@@ -170,6 +170,16 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 	var bend:=sin(PI*clampf(age/.18,0,1))*8.0
 	var top:=y+bend
 	var h:=FLOOR-top
+	if kind=="spring" or (kind=="lift" and self.district==3) or (kind=="fan" and self.district==8):
+		rising_actor(x,top,w,age)
+		return
+	if self.district==7 and kind=="ball":
+		juggle_planet(x,top,w,bend/8.0)
+		return
+	if self.district==6 and kind=="switch":
+		winding_neck(x,top,w,bend/8.0)
+		signal_lamp(x,FLOOR-22,smoothstep(0,RelayLayout.GATE_OPEN_TIME,age)>.9)
+		return
 	match kind:
 		"roof":booth(x,top,w)
 		"shade":
@@ -193,7 +203,9 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 			line(x-17*swing,-2,x,top+4,6,self.outline)
 			line(x-17*swing+1,-2,x+1,top+4,2,self.edge)
 			draw_arc(Vector2(x,top),10,0,TAU,22,self.outline,5,true)
-			part("weight",x,top,size,size*.86,swing*.06)
+			if self.district==7:
+				part("giant",x,top,size,size,swing*.13)
+			else:part("weight",x,top,size,size*.86,swing*.06)
 		"lift":
 			var rail:=top+w*.455
 			scissors(x,rail+8,FLOOR-11,w)
@@ -222,15 +234,6 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 			beach_ball(x,top+radius,radius,.15*sin(clock*2)+bend*.063)
 			spray(x,FLOOR-40,age)
 		"net":elastic(x,y,w,bend)
-		"spring":
-			var cap:=w*.61
-			var base:=FLOOR-24
-			var recoil:=sin(PI*clampf(age/.24,0,1))
-			var lip:=top-14*recoil
-			helix(x,lip+cap-8,base,w*.15,roundi((FLOOR-y)*.017))
-			footing(x,w*.87)
-			deck(x,base,w*.69)
-			part("strike",x,lip,w,cap)
 		"vault":turret(x,top,w,age)
 		"turn","sling":launch_pad(kind,x,top,w,age)
 		"belt":conveyor(x,top,w,age)

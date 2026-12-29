@@ -21,7 +21,6 @@ module.exports=(t,add)=>{
     tile("keys",machines.keys,144,72)
     tile("basin",machines.basin,144,56)
     tile("bubble",machines.pearl,128,128)
-    tile("strike",machines.strike,144,88)
     tile("stock",machines.stock,144,64)
     tile("bell",targets.chime,96,96)
     tile("paper",targets.paper,112,112)
@@ -29,4 +28,5 @@ module.exports=(t,add)=>{
     tile("gate",targets.shutter,72,156)
     tile("flipper",targets.flipper,144,52)
     tile("balancer",actors.balancer)
+    tile("giant",require("./giants.cjs").draw)
 }

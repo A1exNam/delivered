@@ -109,14 +109,14 @@ const RIDES:={
 	"keys":Rect2(312,616,288,144),
 	"basin":Rect2(616,616,288,112),
 	"bubble":Rect2(920,616,256,256),
-	"strike":Rect2(1192,616,288,176),
-	"stock":Rect2(1496,616,288,128),
-	"bell":Rect2(8,888,192,192),
-	"paper":Rect2(216,888,224,224),
-	"glass":Rect2(456,888,128,288),
-	"gate":Rect2(600,888,144,312),
-	"flipper":Rect2(760,888,288,104),
-	"balancer":Rect2(1064,888,288,288),
+	"stock":Rect2(1192,616,288,128),
+	"bell":Rect2(1496,616,192,192),
+	"paper":Rect2(8,888,224,224),
+	"glass":Rect2(248,888,128,288),
+	"gate":Rect2(392,888,144,312),
+	"flipper":Rect2(552,888,288,104),
+	"balancer":Rect2(856,888,288,288),
+	"giant":Rect2(1160,888,288,288),
 }
 
 const PALETTES:=[

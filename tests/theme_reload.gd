@@ -19,7 +19,7 @@ func _init()->void:
 			return
 		cached.append(base)
 	var ok:=true
-	for path in ["res://world/travel_rides.gd","res://ui/hud.gd","res://world/relay_view.gd","res://world/world_view.gd"]:
+	for path in ["res://world/ride_actors.gd","res://world/travel_rides.gd","res://ui/hud.gd","res://world/relay_view.gd","res://world/world_view.gd"]:
 		var child:GDScript=load(path)
 		if child==null or not child.can_instantiate():
 			push_error("Reload failed for "+path)

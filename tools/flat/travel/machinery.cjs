@@ -114,35 +114,6 @@ function pearl(t){
     glint(99,80,22);glint(89,96,10)
     g("translate(62 63) scale(.6)",()=>seal(t,white),.6)
 }
-function strike(t){
-    const {n,main,accent,deep,shade,trim,light}=t
-    if([3,4,6].includes(n)){
-        o(72,55,49,33,shade)
-        for(let i=0;i<4;i++){
-            const offset=Math.abs(i-1.5)
-            at(27+i*30,19+7*offset,1,()=>{
-                o(0,0,15,21,main,deep,3);o(0,0,8,12,light)
-                if(n===6)p("-7 -4L0 -21L7 -4Z",milk)
-            },(i-1.5)*16)
-        }
-        p("40 57Q72 12 104 57Q120 83 72 71Q24 83 40 57",n===6?trim:"ff997a")
-    }else if(n===5||n===7){
-        r(16,28,92,55,shade,16)
-        for(let i=0;i<4;i++){r(7+i*27,1,31,49,deep,10);r(10+i*27,0,25,39,i===0?accent:main,8);r(15+i*27,5,15,7,light,3)}
-        r(81,28,55,34,deep,14);r(85,31,48,25,light,12)
-        r(23,66,79,11,trim,5)
-    }else if(n===8){
-        sides(()=>at(0,21,1,()=>plume(t)))
-        d(72,38,38,main);star(72,37,56,milk)
-    }else if(n===9){
-        sides(()=>p("0 67Q60 82 66 3Q36 42 17 20Z",trim,deep,4))
-        at(72,41,.85,()=>seal(t,main))
-    }else{
-        at(72,40,.93,()=>seal(t,n===1?"ffa1a0":trim))
-        sides(()=>leaf(0,71,1,67,accent))
-    }
-    r(40,76,64,12,deep,5);r(46,76,52,5,trim,2)
-}
 // Goods behind a market stall's awning or on the back of a service truck.
 function stock(t){
     const {n,main,accent,deep,shade,trim,light}=t
@@ -170,4 +141,4 @@ function stock(t){
     r(4,43,136,18,deep,6);r(4,43,136,9,main,4)
     for(const x of [18,124])d(x,52,4,trim)
 }
-module.exports={rotor,drum,keys,basin,pearl,strike,stock}
+module.exports={rotor,drum,keys,basin,pearl,stock}

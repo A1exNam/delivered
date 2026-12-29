@@ -164,6 +164,19 @@ function lip(t){
 }
 function booth(t){
     const {n,deep,shade,main,trim,light,accent,wall}=t
+    if(n===3){
+        // Open kennel, with a round door cut through the planks.
+        r(4,0,108,140,"994036",6)
+        for(let i=0;i<5;i++)r(7+i*21,1,18,134,"ea6840",3)
+        p("20 140V85A38 38 0 0 1 96 85V140Z","ffe1ab")
+        p("28 140V86A30 30 0 0 1 88 86V140Z",deep)
+        o(55,125,23,7,shade);d(68,122,11,"cce73e")
+        l("64 114q6 5 1 16",milk,3)
+        r(2,0,112,13,deep,4);r(0,136,116,8,deep,3)
+        r(36,24,44,12,milk)
+        for(const x of [36,80])for(const y of [25,35])d(x,y,8,milk)
+        return
+    }
     r(8,0,100,142,deep,6);r(12,2,92,132,shade,5)
     r(15,9,86,74,n===8?main:deep,3);r(20,13,76,65,accent,6)
     r(24,16,68,58,deep,6)
@@ -178,6 +191,15 @@ function booth(t){
 }
 function chest(t){
     const {n,deep,main,light,shade,trim,accent}=t
+    if(n===4){
+        // Taped cardboard with a fish stamp and punched-out handles.
+        r(6,0,132,83,"b26242",6);r(8,2,128,75,"ec975a",4)
+        r(9,3,111,72,"ffb76a",4);r(57,0,22,25,"ffe0ad")
+        for(const x of [18,94])r(x,13,19,7,deep,3)
+        o(62,50,21,13,deep);p("76 50L93 36V65Z",deep)
+        d(52,47,3,milk);l("65 42q-6 7 0 15","ffba6c",3)
+        return
+    }
     r(8,5,128,77,deep,11);r(11,10,122,63,main,8);r(12,33,120,7,shade)
     r(4,0,136,18,shade,7);r(7,0,130,6,light,3)
     for(const x of [21,110]){r(x,6,13,70,deep,4);r(x+1,8,7,57,trim,3);d(x+7,68,3,light)}
