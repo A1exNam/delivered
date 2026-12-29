@@ -119,8 +119,15 @@ func pager(page:int,total:int,y:=568.0)->void:
 		btn("next_page",778,y,85,76,false,"","arrow_right")
 
 func stamp(r:Dictionary,j:int,x:float,y:float,size:float)->void:
-	var art:="stamp_"+str(j+1)
-	pic("ui/"+art,x,y,size,size,0,1.0 if r.get("stars",0)>j else .19)
+	var earned:bool=r.get("stars",0)>j
+	if flow.session.coast:
+		# Each star uses the threshold colour printed on the road. Keep
+		# empty slots neutral so they cannot be mistaken for earned stars.
+		var fill:Color=WorldView.BRAKE_COLORS[j+1] if earned else Color("dde5e8")
+		pic("ui/heart_plate",x,y,size,size).modulate=fill
+		pic("ui/star",x,y-size*.024,size*.72,size*.72).modulate=Color("193963") if earned else Color("19396330")
+		return
+	pic("ui/stamp_"+str(j+1),x,y,size,size,0,1.0 if earned else .19)
 
 func stamps(r:Dictionary,x:float,y:float,size:float)->void:
 	for j in 3:stamp(r,j,x+(j-1)*size*1.08,y,size)

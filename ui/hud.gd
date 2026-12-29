@@ -302,7 +302,7 @@ func result_rows(r:Dictionary)->void:
 	var panel:=cursor()
 	paper(313,256,536,203,"panel")
 	var steps:=flow.receipt_checks()
-	var caption:=English.STAMP_COUNT
+	var caption:=English.STAR_COUNT if flow.session.coast else English.STAMP_COUNT
 	var heading_text:=caption%steps.slice(0,rows).count(true)
 	text_at(heading_text,313,181,492,23,false,true,true)
 	if elapsed<.25:reveal(panel,0,smoothstep(0,.25,elapsed))
@@ -663,8 +663,12 @@ func scoreboard()->void:
 		var caption:=English.PLAYER%(j+1) if duel else English.TRY%(j+1)
 		if not duel and r.number==group_run.best(0).number:caption+=English.BEST_BADGE
 		text_at(caption,x,193,w-20,28,false,true)
-		text_at(English.STAMPS[r.stars],x,302,w-40,41,false,true)
-		text_at(English.fact(r),x,365,w-32,26)
+		if flow.session.coast:
+			text_at(English.ZONE_NAMES[r.stars],x,302,w-40,41,false,true)
+			text_at(English.STAR_COUNT%r.stars,x,365,w-32,26)
+		else:
+			text_at(English.STAMPS[r.stars],x,302,w-40,41,false,true)
+			text_at(English.fact(r),x,365,w-32,26)
 		stamps(r,x,465,52)
 	btn("rematch",431,634,371,90,true)
 	btn("exit_series",853,634,391,90,false,English.COPY.exit_series)

@@ -147,8 +147,19 @@ func check_strip_receipts(g:GameFlow)->void:
 			g.advance(false)
 		render()
 		var labels:Array=app.hud.labels.slice(0,app.hud.written)
-		if g.result.stars!=item[2] or not labels.any(func(label):return label.text==English.STAMP_COUNT%item[2]):
+		if g.result.stars!=item[2] or not labels.any(func(label):return label.text==English.STAR_COUNT%item[2]):
 			push_error("Wrong colour receipt "+str(item))
+			issue+=1
+		var stars:=0
+		for i in app.hud.next:
+			var sprite:Sprite2D=app.hud.sprites[i]
+			if sprite.texture!=ArtLayer.texture_for("ui/star") or sprite.position.x!=86:continue
+			if not app.hud.sprites[i-1].modulate.is_equal_approx(WorldView.BRAKE_COLORS[stars+1]):
+				push_error("Star colour differs from brake strip")
+				issue+=1
+			stars+=1
+		if stars!=item[2]:
+			push_error("Wrong number of star badges")
 			issue+=1
 
 func result_frame(t:float)->void:
@@ -195,7 +206,7 @@ func check_result_motion(g:GameFlow)->void:
 			issue+=1
 		for j in 3:
 			result_frame(2.10+.45*j)
-			var heading:=English.STAMP_COUNT%mini(g.result.stars,j+1)
+			var heading:=English.STAR_COUNT%mini(g.result.stars,j+1)
 			if hud.written!=5+2*j or hud.labels[2].text!=heading or note.visible_characters!=-1:
 				push_error("Unexpected stamp sequence at row "+str(j))
 				issue+=1
@@ -264,6 +275,12 @@ func test()->void:
 			push_error("Wrong visible floor "+pair[0])
 			issue+=1
 	check_next_button()
+	app.hud.reset_page()
+	app.hud.stamps({"stars":1},344,140,26)
+	if app.hud.sprites[1].modulate.a<1 or app.hud.sprites[3].modulate.a>.2 or app.hud.sprites[5].modulate.a>.2:
+		push_error("Uncollected map stars should be dim")
+		issue+=1
+	app.hud.done()
 	render()
 	var screens:=["MAP","PAUSED","SETTINGS","ORDER","GARAGE"]
 	for key in screens:

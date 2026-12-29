@@ -208,6 +208,8 @@ const PASS = "Pass"
 const PAUSED = "Paused"
 const SESSION = "This session only"
 
+const STAR_COUNT = "Delivery stars   %d of 3"
+const ZONE_NAMES = ["Missed","Orange zone","Yellow zone","Green zone"]
 const STAMP_COUNT = "Delivery stamps   %d of 3"
 const TRAY_GOAL = "Land upright on the moving tray."
 const RETURN_DELIVERIES = "10 return deliveries"
