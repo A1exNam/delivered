@@ -138,4 +138,69 @@ function orb(t){
         glint(-31,-31,17,white)
     })
 }
-module.exports={jump,orb,eye}
+// The balancing act often shares a scene with the jumper. It has a
+// separate pose, silhouette and costume, with the ball over the crown.
+function balancer(t){
+    const {n,deep,shade,main,accent,light,trim}=t
+    if(n===3||n===4){
+        const cat=n===4,fur=cat?"4b407a":"efac55"
+        l("72 115Q116 154 131 103Q139 84 127 72",fur,15)
+        if(cat)l("131 101Q139 84 127 72",milk,13)
+        o(71,106,38,34,fur);o(70,102,24,28,milk)
+        sides(()=>{
+            l("17 93Q31 103 43 75",fur,16);d(43,75,10,milk)
+            o(23,126,17,11,milk)
+            p(cat?"10 17L46 0Q52 0 49 15L46 41Z":"7 25Q36 1 54 7Q63 23 43 54Z",fur)
+            p(cat?"27 18L44 8L42 31Z":"25 23L48 11Q55 23 40 34Z","ff9182")
+        })
+        o(72,46,49,42,fur)
+        p("57 13Q72 -8 87 13Q73 29 99 52L57 59Q74 37 57 13Z",milk)
+        if(cat)l("45 27L58 29M84 29L98 27",light,4)
+        eye(t,49,40,7);eye(t,94,40,7)
+        o(72,60,32,19,milk)
+        p("61 51Q60 47 72 47Q84 47 83 51Q72 67 61 51",cat?"e97084":deep)
+        l("58 61q8 11 14 -1q6 12 14 1",deep,3)
+        if(cat)sides(()=>l("32 56L64 51 M34 60L64 69",deep,3))
+        else p("66 64Q72 61 79 65Q77 84 69 75",accent)
+        l("42 78Q72 95 102 78",accent,8);d(72,89,9,trim)
+    }else if(n===5||n===7){
+        const alien=n===7
+        for(const x of [51,93])r(x-9,88,18,53,deep,8)
+        sides(()=>{
+            l("14 110Q60 119 58 64",alien?trim:deep,14)
+            d(58,64,12,alien?accent:main)
+        })
+        r(39,77,66,46,alien?main:shade,19)
+        r(54,91,36,13,deep,6);r(61,95,22,5,trim,2)
+        if(alien){
+            sides(()=>p("13 32L70 20Q67 70 30 55Z",accent))
+            o(72,46,44,46,accent);o(72,39,30,31,white)
+            eye(t,72,37,18);l("58 72Q72 80 86 72",deep,4)
+        }else{
+            r(25,1,94,81,trim,24,deep,3);r(31,13,82,57,deep,21)
+            for(const x of [55,88])l(x-7+" 39q6 -17 14 0",light,6)
+            l("62 53q10 10 20 0",milk,4)
+            for(const x of [17,109])r(x,22,18,35,main,8)
+        }
+    }else if(n===8||n===9){
+        const sky=n===8,coat=sky?milk:"93499b"
+        o(72,98,35,38,coat,deep,4)
+        sides(()=>{
+            if(sky)at(0,70,1,()=>plume(t))
+            else p("16 82L69 54L59 75L68 95L53 92L40 111L17 103Z",shade,deep,4)
+            o(19,122,13,10,trim)
+            if(!sky)p("9 20Q44 25 39 1Q61 37 26 41Z",trim)
+        })
+        o(72,54,46,41,coat,deep,4)
+        if(sky){
+            o(72,10,36,8,null,main,5)
+            for(const x of [43,63,82,101])d(x,30,14,trim)
+        }else p("56 26L72 1L87 25Z",light)
+        eye(t,52,55);eye(t,92,55)
+        o(72,75,24,13,sky?trim:light)
+        if(sky)p("58 73H86L72 83Z",shade)
+        else for(const x of [64,80])d(x,72,3,deep)
+        star(72,106,22,sky?main:trim)
+    }else jump(t)
+}
+module.exports={jump,orb,eye,balancer}

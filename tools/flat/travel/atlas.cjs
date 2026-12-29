@@ -11,7 +11,7 @@ const colors=[
     "152b4c 13517b 008dbe 63f4e4 ffd33c d0f5ff ff695a bdf5ef e4ffd7 75c4d2 4497b7 21395b",
     "173d42 346749 75ae37 c1ec69 ffba2e ffe2a1 fb6742 a5e8e4 ffe197 73b899 24836d 334841",
     "27164c 5740be 8159fd ad94ff 6afde0 c9c5ff fd649e 292052 9058cc 6045a9 42267d 201e44",
-    "354680 a56735 efad46 ffe5a5 fff6ce fff9e7 57b3d4 a3dbfd fff3dc fde4db b9c6ed 536999",
+    "354680 a56735 efad46 ffe5a5 fff6ce fff9e7 57b3d4 a3dbfd fff3dc fde4db 979fd9 536999",
     "271733 592142 c63837 ff7335 ffbf32 885063 ff9951 521836 ff5629 b83239 78243b 32192c"
 ].map((s,i)=>{
     const [deep,shade,main,light,trim,wall,accent,sky,haze,far,land,road]=s.split(" ")

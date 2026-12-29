@@ -11,7 +11,9 @@ const PLACES:={
 	"shelf0":Rect2(564,1317,212,224),
 	"shelf1":Rect2(792,1317,212,224),
 	"shelf2":Rect2(1020,1317,212,224),
-	"road":Rect2(1248,1317,160,108),
+	"counter":Rect2(1248,1317,608,78),
+	"basket":Rect2(8,1557,460,92),
+	"road":Rect2(484,1557,160,108),
 }
 
 const NEIGHBORS:={
@@ -114,6 +116,7 @@ const RIDES:={
 	"glass":Rect2(456,888,128,288),
 	"gate":Rect2(600,888,144,312),
 	"flipper":Rect2(760,888,288,104),
+	"balancer":Rect2(1064,888,288,288),
 }
 
 const PALETTES:=[

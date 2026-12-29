@@ -139,14 +139,15 @@ function heaven(t){
         r(x-17,275,161,26,t.far,7)
         p((x-30)+" 278 l94 -61 94 61Z","fff7e2")
     }
-    for(let j=0;j<12;j++)cloud(j*132,412+37*Math.sin(j*3),1.54,white)
-    r(0,411,1460,203,white)
+    // Icy blue backlighting keeps white wings and haloes legible.
+    for(let j=0;j<12;j++)cloud(j*132,412+37*Math.sin(j*3),1.54,"83b3e3")
+    r(0,411,1460,203,"83b3e3")
     for(let j=0;j<9;j++)cloud(j*198,544+24*Math.sin(j*3.4),1.74,t.land)
     r(0,544,1460,72,t.land)
 }
 function horizon(t){
     const n=t.n
-    r(0,0,1460,612,t.sky)
+    r(0,0,1460,612,n===8?"79c4f1":t.sky)
     if([4,7,9].includes(n)){
         for(const [x,y,z] of [[74,37,8],[444,49,9],[216,268,16],[565,156,15],[673,51,9],[912,95,16],[1134,101,12],[1314,66,21],[358,300,9],[505,222,10]])glint(x,y,z,t.trim)
     }

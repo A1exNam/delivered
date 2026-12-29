@@ -28,4 +28,5 @@ module.exports=(t,add)=>{
     tile("glass",targets.pane,64,144)
     tile("gate",targets.shutter,72,156)
     tile("flipper",targets.flipper,144,52)
+    tile("balancer",actors.balancer)
 }

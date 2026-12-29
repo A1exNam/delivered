@@ -811,7 +811,10 @@ func check_tour_van(view:WorldView,spec:LevelSpec,road:BrakeRun,seen:Dictionary)
 	var wheels:=[]
 	for i in view.next:
 		var item:=view.sprites[i]
-		if item.texture==skin["travel/wheel"]:wheels.append(item.global_position)
+		# The moving facade and table now use the same local hub design.
+		if item.texture!=skin["travel/wheel"]:continue
+		if is_equal_approx(item.scale.y*item.get_rect().size.y,46.0 if view.van_skin==0 else 48.0):
+			wheels.append(item.global_position)
 	var front:=Vector2(road.center(0)+74-WorldView.CAMERA_X,589)
 	if wheels.size()!=2 or not wheels[1].is_equal_approx(front):
 		push_error("Changed front wheel on "+spec.id)
@@ -864,6 +867,11 @@ func check_chapters(view:WorldView)->void:
 			if name_key==null:continue
 			seen[name_key]=item.transform*item.get_rect()
 		check_tour_van(view,spec,road,seen)
+		var surface:="travel/counter" if spec.tray.is_empty() else "ride/deck"
+		if spec.rooms[0][3]=="nest":surface="travel/basket"
+		if not seen.has(surface) or not seen.has("travel/shelf"+str((slot-1)%3)):
+			push_error("Missing district furniture on "+id)
+			failures+=1
 		for key in ["travel/sky","travel/roof","travel/house","travel/room","travel/road","travel/crest"]:
 			if not seen.has(key):
 				push_error("Missing "+key+" on "+id)

@@ -1,12 +1,13 @@
 const {rect:r,oval:o,dot:d,path:p,line:l,at,group:g,milk,white}=require("../draw.cjs")
 const {seal,leaf,cloud,blossom}=require("./motifs.cjs")
 const horizon=require("./horizon.cjs")
+const furniture=require("./furniture.cjs")
 
 // A repeatable 360-unit verge with the contact line at the lower edge.
 function verge(t){
     const {n,deep,shade,main,trim,light,accent,land,road}=t
     if([1,3,4,5,8].includes(n)){
-        const c=[null,"b04740",null,"fff4cc","393168","217995",null,null,"fff8e4"][n]
+        const c=[null,"b04740",null,"fff4cc","393168","217995",null,null,"d7e3fc"][n]
         if(n===3){
             for(let i=0;i<9;i++)p((i*40+5)+" 136v-79l15 -17 15 17v79Z",c)
         }else for(let i=0;i<6;i++)r(i*60+17,58,12,83,c,5)
@@ -35,7 +36,7 @@ function verge(t){
             }
         })
     }
-    if(n===8)cloud(196,148,1.45,milk)
+    if(n===8)cloud(196,148,1.45,"d9ddfa")
     r(0,130,360,22,road)
     if([5,7,9].includes(n)){
         p("0 130H153L162 139H282L293 130H360V144H294L284 151H159L149 143H0Z",n===9?light:trim)
@@ -171,13 +172,25 @@ function interior(t){
     r(0,173,334,117,main)
     r(0,178,334,84,shade)
     // The light from the inner window frames a resident on the right.
-    r(158,14,146,176,deep,n===1?70:21)
-    r(165,21,132,162,sky,n===1?65:16)
+    const radius=[0,68,60,21,65,16,65,73,71,16][n]
+    r(158,14,146,176,deep,radius)
+    r(165,21,132,162,sky,radius-6)
     if(n===7){o(221,91,36,36,trim);o(221,91,45,11,null,accent,6)}
     else if(n===9)p("164 138L195 77L214 104L254 63L299 115V180H164Z",main)
-    else cloud(232,108,.57,white)
-    if(n!==7){
-        r(227,19,7,166,deep);r(162,96,137,6,deep)
+    else if(n===4){
+        d(238,78,32,trim);d(251,70,30,sky)
+        for(const x of [193,219,251])d(x,x===219?42:99,4,milk)
+    }else if(n===6){
+        for(const a of [-44,-18,15,41])leaf(231,153,1.34,a,a<0?shade:main)
+    }else if(n===5){
+        for(let i=0;i<4;i++)r(173+i*30,50+16*(i%3),24,71,accent,6)
+    }else cloud(232,108,.57,white)
+    if([1,3,5,8,9].includes(n)){
+        r(227,19,7,166,deep)
+        if(n===1)for(const y of [63,121])r(168,y,126,6,deep)
+        else r(162,96,137,6,deep)
+    }else if(n===2){
+        for(let i=0;i<6;i++)p((161+i*23)+" 99l11 -14 12 14 -12 14Z",i%2?accent:main)
     }
     r(147,171,166,14,deep,7)
     if([5,7,9].includes(n)){
@@ -192,32 +205,6 @@ function interior(t){
     }
     r(40,132,110,12,deep,4)
     for(const x of [47,127])p(x+" 142h15l-15 17",shade)
-}
-function display(t,i){
-    const {deep,shade,main,trim,accent}=t
-    if(i===0){
-        r(9,8,88,104,shade,4);r(14,14,78,92,milk,2)
-        r(19,19,68,82,deep)
-        d(41,42,13,trim)
-        p("19 86L59 41L87 77V101H19Z",main)
-        p("19 75Q47 67 87 88V101H19Z",accent)
-        l("29 93H52",milk,3)
-    }else if(i===1){
-        for(let j=0;j<3;j++){
-            const h=[48,59,36][j],x=12+j*13
-            r(x,111-h,12,h,[accent,shade,trim][j],2)
-            r(x,119-h,12,4,milk)
-        }
-        for(const a of [-49,0,53])leaf(76,80,.72,a,a===0?shade:main)
-        p("51 73H101L95 99Q94 111 86 111H66Q59 111 57 99Z",deep)
-        r(49,72,54,10,trim,4)
-    }else{
-        d(53,63,46,deep);d(53,63,39,milk)
-        l("53 31v4M53 91v4M21 63h4M81 63h4",main,5)
-        l("40 52L53 63L71 45",deep,6)
-        d(53,63,5,main)
-        l("25 109l12 -9M81 109l-12 -9",deep,6)
-    }
 }
 function crest(t){
     const {n,deep,trim,main,shade,accent}=t
@@ -241,7 +228,10 @@ module.exports=(t,add)=>{
     add("room",334,290,()=>interior(t),2)
     add("roof",528,90,()=>roof(t),1.24)
     add("crest",360,100,()=>crest(t),1.5)
-    for(let i=0;i<3;i++)add("shelf"+i,106,112,()=>display(t,i),2)
+    const display=[furniture.picture,furniture.curio,furniture.trophy]
+    display.forEach((draw,i)=>add("shelf"+i,106,112,()=>draw(t),2))
+    add("counter",304,39,()=>furniture.counter(t),2)
+    add("basket",230,46,()=>furniture.basket(t),2)
     add("road",160,108,()=>{
         r(0,0,160,108,t.road)
         r(0,95,160,14,t.deep)

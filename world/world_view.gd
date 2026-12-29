@@ -254,7 +254,7 @@ func window_trim()->void:
 			pic("mech/gate",gate+6,top+h*.5 if s.shutter[3] else low-h*.5,19,maxf(h,1))
 	if not s.bus.is_empty():
 		for x in [facade_left+58,facade_right-58]:
-			pic("mech/bus_wheel",x,569+elevation,87,87,rad_to_deg(gate/43))
+			pic("travel/wheel" if travel.number else "mech/bus_wheel",x,569+elevation,87,87,rad_to_deg(gate/43))
 
 # The two detached tiers collide with the street independently. Separate
 # their silhouettes on impact when they would otherwise cover one another.
@@ -597,7 +597,10 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 		pic("travel/room",x,cy,window_width,h)
 		var shelf:=Vector2(x-74,cy-h*.5+h*132/290)
 		if decor.get(s.reply,false):souvenir(s.reply,shelf.x,shelf.y,true)
-		else:pic("travel/shelf"+str(s.order%3),shelf.x,shelf.y-56,106,112)
+		else:
+			# Source order and map order differ. Vary keepsakes on consecutive stops.
+			var design:=Coast.STOPS.find(s.id)%3
+			pic("travel/shelf"+str(design),shelf.x,shelf.y-56,106,112)
 		return
 	if not s.bus.is_empty():
 		pic("room/interior",x,cy,window_width,h)
@@ -682,6 +685,7 @@ func people(who:String,seat:float,expression:String,bottom:float,mirror:=false)-
 const COUNTERS:=["room/table","pier/ledge","pier/cloth","pier/cafe_table","pier/worktop","pier/coach_table"]
 
 func counter_style(thickness:float)->String:
+	if travel.number:return "ride/deck" if thickness<14 else "travel/counter"
 	if thickness<14:return "pier/ledge"
 	if not s.bus.is_empty():return "pier/coach_table"
 	if thickness>=34:return "room/table"
@@ -711,7 +715,7 @@ func landing_spot(venue:String,aim:float,y:float)->void:
 
 func basket(x:float,y:float,width:float)->void:
 	var h:=width*46.0/230.0
-	pic("mech/nest",x,y+1,width,h)
+	pic("travel/basket" if travel.number else "mech/nest",x,y+1,width,h)
 
 func room(k:int) -> void:
 	var r:Array=s.rooms[k]
@@ -801,8 +805,9 @@ func room(k:int) -> void:
 			var thickness:=bottom-base_y
 			pic(counter_style(thickness),middle,(base_y+bottom)*.5,width,thickness)
 		if is_moving:
-			pic("mech/cart",aim,floor_y+10,154,20)
-			for dx in [-52,52]:pic("van/wheel",aim+dx,base_y-8,16,16)
+			pic("ride/deck" if travel.number else "mech/cart",aim,floor_y+10,154,20)
+			for dx in [-52,52]:
+				pic("travel/wheel" if travel.number else "van/wheel",aim+dx,base_y-8,16,16)
 		if k==0 and s.belt>0:
 			pic("mech/belt",middle,base_y+7,width,17)
 			var progress:=fposmod(physical*s.belt/(width-64),1)

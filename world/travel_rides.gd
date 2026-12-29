@@ -217,7 +217,7 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 		"cups":
 			var size:=minf(w,(h-34)*.73)
 			var radius:=(h-size-28)*.5
-			part("jumper",x,top+radius*2,size,size)
+			part("balancer",x,top+radius*2,size,size)
 			part("basin",x,FLOOR-w*.39,w,w*.39)
 			beach_ball(x,top+radius,radius,.15*sin(clock*2)+bend*.063)
 			spray(x,FLOOR-40,age)
