@@ -138,6 +138,44 @@ func render_tour(g:GameFlow)->void:
 			g.advance(false)
 		render()
 
+# The result previews the *next* district while the street still shows
+# the landing. The two renderers must never change one another's sheets.
+func check_world_transitions(g:GameFlow)->void:
+	var hud:DeliveryHUD=app.hud
+	var world:WorldView=app.world
+	for chapter in range(1,10):
+		var slot:=10*chapter
+		g.prepare(Coast.STOPS[slot-1],true)
+		g.advance(true,g.road.zone.middle)
+		for j in 450:
+			if g.phase=="RESULT":break
+			g.advance(false)
+		app.refresh()
+		render()
+		if g.phase!="RESULT" or not g.goal_met() or world.travel.number!=chapter-1 or hud.travel.number!=chapter:
+			push_error("Street and Next do not straddle stop "+str(slot))
+			issue+=1
+			continue
+		var preview:=false
+		for i in hud.next:
+			var frame:=hud.sprites[i].texture as AtlasTexture
+			if frame and frame.atlas.resource_path=="res://art/travel/goods%d.png"%chapter:
+				preview=true
+		if not preview or hud.travel.textures.has("ride/canopy"):
+			push_error("Wrong Next parcel at stop "+str(slot))
+			issue+=1
+		g.primary()
+		app.refresh()
+		if g.level.id!=Coast.STOPS[slot] or world.travel.number!=chapter or world.relay_view.district!=chapter:
+			push_error("Stale district after Next at stop "+str(slot))
+			issue+=1
+		g.push("GARAGE")
+		render()
+		if hud.travel.number!=chapter or not hud.travel.textures.has("travel/cab0") or hud.travel.textures.has("ride/canopy"):
+			push_error("Wrong garage at stop "+str(slot+1))
+			issue+=1
+		g.back()
+
 func check_strip_receipts(g:GameFlow)->void:
 	for item in [["35",.4,1],["05",.2,2],["07",0,3],["24",.6,0]]:
 		g.prepare(item[0],true)
@@ -290,6 +328,7 @@ func test()->void:
 	render_tour(g)
 	check_strip_receipts(g)
 	check_result_motion(g)
+	if g.session.coast:check_world_transitions(g)
 	g.session=SessionState.new()
 	for id in Book.LEVELS:
 		g.choose(id)
