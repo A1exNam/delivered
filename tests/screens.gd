@@ -171,7 +171,10 @@ func check_world_transitions(g:GameFlow)->void:
 			issue+=1
 		g.push("GARAGE")
 		render()
-		if hud.travel.number!=chapter or not hud.travel.textures.has("travel/cab0") or hud.travel.textures.has("ride/canopy"):
+		var chosen:=TravelArt.fleet(g.session.van_skin)
+		var visible:=[]
+		for i in hud.next:visible.append(hud.sprites[i].texture)
+		if visible.count(chosen.cab)!=2 or visible.count(chosen.driver)!=2 or not visible.has(chosen.rack) or hud.travel.textures.has("ride/canopy"):
 			push_error("Wrong garage at stop "+str(slot+1))
 			issue+=1
 		g.back()
@@ -384,11 +387,8 @@ func test()->void:
 	for skin in SessionState.SKINS.size():
 		g.session.choose_skin(skin)
 		render()
-	for i in SessionState.DRIVERS.size():
-		g.session.choose_driver(i)
-		render()
 		for item in app.input.items:
-			if item[0]!="back" and not item[0].begins_with("skin_") and not item[0].begins_with("driver_"):issue+=1
+			if item[0]!="back" and not item[0].begins_with("skin_"):issue+=1
 	g.back()
 	g.push("CHALLENGE")
 	render()

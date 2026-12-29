@@ -32,30 +32,12 @@ const NEIGHBORS:={
 }
 
 const FLEET:={
-	"cab0":Rect2(8,8,504,264),
-	"cab1":Rect2(528,8,504,264),
-	"cab2":Rect2(1048,8,504,264),
-	"cab3":Rect2(8,288,504,264),
-	"driver0":Rect2(528,288,161,143),
-	"driver_blink0":Rect2(705,288,161,143),
-	"driver_surprise0":Rect2(882,288,161,143),
-	"driver1":Rect2(1059,288,161,143),
-	"driver_blink1":Rect2(1236,288,161,143),
-	"driver_surprise1":Rect2(1413,288,161,143),
-	"driver2":Rect2(8,568,161,143),
-	"driver_blink2":Rect2(185,568,161,143),
-	"driver_surprise2":Rect2(362,568,161,143),
-	"driver3":Rect2(539,568,161,143),
-	"driver_blink3":Rect2(716,568,161,143),
-	"driver_surprise3":Rect2(893,568,161,143),
-	"driver4":Rect2(1070,568,161,143),
-	"driver_blink4":Rect2(1247,568,161,143),
-	"driver_surprise4":Rect2(1424,568,161,143),
-	"driver5":Rect2(8,727,161,143),
-	"driver_blink5":Rect2(185,727,161,143),
-	"driver_surprise5":Rect2(362,727,161,143),
-	"wheel":Rect2(539,727,144,144),
-	"rack":Rect2(699,727,366,88),
+	"cab":Rect2(8,8,504,264),
+	"driver":Rect2(528,8,161,143),
+	"driver_blink":Rect2(705,8,161,143),
+	"driver_surprise":Rect2(8,288,161,143),
+	"wheel":Rect2(185,288,144,144),
+	"rack":Rect2(345,288,366,88),
 }
 
 const GOODS:={
@@ -135,6 +117,8 @@ const RIDES:={
 	"carrier":Rect2(8,1216,288,224),
 	"stage":Rect2(312,1216,288,288),
 }
+
+const CAB_MODELS:=[0,0,2,1,0,0,2,3,3,2]
 
 const PALETTES:=[
 	[Color("412039"),Color("962843"),Color("de4037"),Color("ff9564"),Color("ffc348"),Color("217675"),Color("ffe3ad")],

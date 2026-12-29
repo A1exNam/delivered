@@ -4,7 +4,6 @@ extends RefCounted
 # Keep the original transparent sheets. Each sprite is a view into one of
 # them so the game can draw a detached tier without its neighbours.
 const FLEET:=preload("res://art/pier/fleet.png")
-const DRIVERS:=preload("res://art/pier/drivers.png")
 const WALL_ART:=preload("res://art/pier/murals.png")
 const MURALS:=["groves","sunset","coffee","shoal","sails","meadow"]
 const VENUES:=preload("res://art/pier/venues.png")
@@ -109,19 +108,10 @@ static func region(sheet:Texture2D,bounds:Rect2)->AtlasTexture:
 
 static func make_atlas()->Dictionary:
 	var result:={}
-	# Three rows in tools/flat/fleet.cjs, drawn at 4x.
-	for i in 3:
-		result["fleet/body%d"%(i+1)]=region(FLEET,Rect2(16,16+i*560,1008,528))
-		result["fleet/wheel%d"%(i+1)]=region(FLEET,Rect2(1056,16+i*560,192,192))
-	result["fleet/flame"]=region(FLEET,Rect2(1056,1376,208,104))
 	result["fleet/crumple"]=region(FLEET,Rect2(16,1696,256,256))
 	result["fleet/smoke"]=region(FLEET,Rect2(304,1696,320,304))
 	result["fleet/flash"]=region(FLEET,Rect2(656,1680,352,352))
 	result["fleet/nut"]=region(FLEET,Rect2(1056,1696,80,80))
-	for i in 5:
-		for mood in 3:
-			var face:String=["driver","driver_surprise","driver_blink"][mood]
-			result["pier/%s%d"%[face,i+1]]=region(DRIVERS,Rect2(i*220+10,mood*220+10,200,200))
 	for i in MURALS.size():
 		result["mural/"+MURALS[i]]=region(WALL_ART,Rect2(10+i%2*740,10+floori(i/2.0)*380,720,360))
 	result["mural/tiles"]=region(WALL_ART,Rect2(10,1150,1440,72))

@@ -118,7 +118,7 @@ function body(t,k){
         r(142,80,17,5,trim,2)
         at(74,49,1,()=>loadBox(t))
     }else if(k===1){
-        // Panoramic touring bus. The longboard is held by two straps.
+        // The dog park bus carries a giant biscuit on two straps.
         p("12 99L5 49Q4 14 46 14H183C219 14 230 58 242 82V102Z",milk)
         p("15 61Q60 57 98 67T237 69L243 101H12Z",base)
         p("147 76V24H181Q201 24 222 76Z",glass)
@@ -127,9 +127,9 @@ function body(t,k){
             p((x+12)+" 26h12l-15 32h-8Z",light+"88")
         }
         at(78,66,1,()=>{
-            p("-63 1L-56 -17Q-41 -17 -41 -7Q25 -18 65 0Q42 18 -63 10Z",main)
-            p("-60 1H62Q33 15 -60 10",trim)
-            for(const x of [-32,21])r(x,-14,7,28,deep,3)
+            for(const x of [-49,49])for(const y of [-7,7])d(x,y,10,trim)
+            r(-47,-9,94,18,trim)
+            for(const x of [-30,30])r(x,-14,7,28,deep,3)
         },-4)
         at(138,84,.27,()=>seal(t,n===8?deep:milk))
     }else if(k===2){
@@ -196,10 +196,13 @@ function driver(t,i,pose){
         d(102,34,8,t.trim)
     }
 }
+// One cab and its courier per district. Slot zero uses the original pier art.
+const crews=[[0,0],[0,0],[2,1],[1,0],[0,0],[0,4],[2,0],[3,1],[3,0],[2,2]]
 module.exports=(t,add)=>{
-    for(let i=0;i<4;i++)add("cab"+i,252,132,()=>body(t,i),2)
-    for(let i=0;i<6;i++)for(const pose of ["driver","driver_blink","driver_surprise"]){
-        add(pose+i,144,128,()=>driver(t,i,pose.slice(7)),1.12)
+    const [model,courier]=crews[t.n]
+    add("cab",252,132,()=>body(t,model),2)
+    for(const pose of ["driver","driver_blink","driver_surprise"]){
+        add(pose,144,128,()=>driver(t,courier,pose.slice(7)),1.12)
     }
     add("wheel",48,48,()=>{
         d(24,24,24,"1d2132")
@@ -215,3 +218,4 @@ module.exports=(t,add)=>{
         r(0,0,183,12,t.deep,6);r(0,0,183,7,t.trim,3)
     },2)
 }
+module.exports.models=crews.map(([model])=>model)

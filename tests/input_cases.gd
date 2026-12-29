@@ -301,7 +301,7 @@ func test()->void:
 	expect(g.phase=="DRIVE" and g.level.id=="42" and g.tick==0,"Fresh Space retries once")
 	mouse_brake(137)
 	frame(270)
-	expect(g.goal_met() and g.session.main_count==3,"Catch the bus without an extra input and unlock Puppy")
+	expect(g.goal_met() and g.session.main_count==3,"Catch the bus without an extra input")
 	g.prepare("27")
 	frame()
 	expect(g.assisted(),"The pool offers timing help")
@@ -381,19 +381,18 @@ func test()->void:
 	app.set_volume(100,true)
 	g.push("GARAGE")
 	frame()
-	expect(router.items.size()==4,"Only unlocked van and driver targets")
-	tap(669,284)
-	tap(746,477)
-	expect(g.session.van_skin==0 and g.session.driver==1 and g.session.pinned_skin,"Choose van and driver")
-	tap(821,284)
-	tap(1146,477)
-	expect(g.session.van_skin==0 and g.session.driver==1,"Locked driver and van")
-	g.session.main_count=30
+	expect(router.items.size()==2,"Only Back and Classic at the start")
+	tap(690,283)
+	expect(g.session.van_skin==0 and router.hit(Vector2(690,283))=="","Locked crew has no action")
+	g.session.main_count=90
 	app.dirty=true
 	frame()
-	for i in [3,2,1,0]:
-		tap(669+i*152,284)
-		expect(g.session.van_skin==i and app.hud.van_skin==i and g.session.driver==1,"Switch van independently "+str(i))
+	expect(router.items.size()==11,"Only ten pairs and Back")
+	for i in range(9,-1,-1):
+		tap(531+(i%5)*159,283+222*floori(i/5.0))
+		expect(g.session.van_skin==i and app.hud.van_skin==i,"Select crew "+str(i))
+		app.dispatch("driver_2")
+		expect(g.session.van_skin==i,"No independent courier action")
 	g.back()
 	router.reset(true)
 	g.session=SessionState.new()

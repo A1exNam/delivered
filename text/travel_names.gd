@@ -41,13 +41,7 @@ const REPLIES:={
 	"92":"One hot duck!","93":"Nice and toasty.","94":"A seat fit for a demon.",
 	"99":"My little firebird!"
 }
-const DRIVERS:=[
-	["Mei","Bo","Lin","Jun","Lan","Rui"],["Ama","Kito","Zuri","Tayo","Nia","Safi"],
-	["Scout","Bean","Pip","Toby","Rusty","Spot"],["Ginger","Ash","Pearl","Mochi","Miso","Socks"],
-	["Byte","Amp","Volt","Chip","Echo","Dash"],["Rex","Fern","Spike","Ruby","Roar","Pico"],
-	["Orbit","Vega","Nova","Io","Puck","Zig"],["Dawn","Sunny","Halo","Skye","Cloud","Ray"],
-	["Ember","Cinder","Ash","Flare","Coal","Spark"]
-]
+const COURIERS:=["Cat","Mei","Kito","Scout","Ginger","Echo","Rex","Vega","Dawn","Ash"]
 
 static func goods(spec:LevelSpec,coast:bool)->String:
 	var chapter:=TravelArt.chapter(spec.id) if coast else 0

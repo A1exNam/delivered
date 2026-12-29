@@ -151,7 +151,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		# A bus can still move towards the van while the parcel is in flight.
 		center=minf(center,facade_left-BrakeRun.NOSE)
 		center-=force*(9*smoothstep(0,.18,impact)+10*sin(15*impact)*exp(-5*impact))
-	van(center,time,braking,moving,false,elapsed,impact,road,brake_mark)
+	van(center,time,braking,moving,elapsed,impact,road,brake_mark)
 	# Both the impact rays and the two flying shards belong behind the chick.
 	var hatched:=facts.has("hatch")
 	if hatched:finish_effects()
@@ -166,6 +166,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		group=Transform2D.IDENTITY
 	elif elapsed<0 or poses.is_empty():
 		var c:=s.cargo
+		if elapsed<0:pic("coast/shadow",center+53,450,118,11,0,.59)
 		var load_x:=center+BrakeRun.RACK_X
 		cargo_pose([c.id,load_x,s.ramp_y-c.h*.5,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],clock)
 	else:

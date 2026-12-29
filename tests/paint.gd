@@ -209,30 +209,31 @@ func check_landing_spots(view:WorldView)->void:
 # Cosmetics must keep the actual launch and aiming geometry intact.
 func check_fleet(view:WorldView)->void:
 	var level:LevelSpec=Book.LEVELS["01"]
-	for model in SessionState.SKINS.size():
-		view.van_skin=model
-		var body:=ArtLayer.texture_for("van/truck_body" if model==0 else "fleet/body%d"%model)
-		var wheel:=ArtLayer.texture_for("van/wheel" if model==0 else "fleet/wheel%d"%model)
-		for index in SessionState.DRIVERS.size():
-			view.driver_skin=index
-			for n in [0,150]:
-				view.paint(level,n,-1,[],{},1)
-				var driver:=ArtLayer.texture_for(ArtLayer.driver_key(index))
-				var found:=[]
-				var wheels:=[]
-				for i in view.next:
-					var item:=view.sprites[i]
-					if item.texture==wheel:wheels.append(item.global_position)
-					if item.texture in [body,driver]:found.append(item.texture)
-					if item.texture==ArtLayer.texture_for("van/ramp"):
-						if absf(item.position.x+view.position.x+WorldView.CAMERA_X-Ballistics.van(n)-24)>.01:
-							push_error("Shifted lift on "+SessionState.SKINS[model])
-							failures+=1
-				var front:=Vector2(Ballistics.wheel(n)-WorldView.CAMERA_X,589)
-				if found!=[body,driver] or wheels.size()!=2 or not wheels[1].is_equal_approx(front) or not wheels[0].is_equal_approx(front-Vector2(148,0)):
-					push_error("Misaligned axles or cabin on "+SessionState.SKINS[model])
+	var bodies:=[]
+	var faces:=[]
+	for index in SessionState.SKINS.size():
+		view.van_skin=index
+		var art:=TravelArt.fleet(index)
+		bodies.append(art.cab)
+		faces.append(art.driver)
+		for n in [0,150]:
+			view.paint(level,n,-1,[],{},1)
+			var found:=[]
+			var wheels:=[]
+			for i in view.next:
+				var item:=view.sprites[i]
+				if item.texture==art.wheel:wheels.append(item.global_position)
+				if item.texture in [art.cab,art.driver,art.rack]:found.append(item.texture)
+				if item.texture==art.rack and absf(item.position.x+view.position.x+WorldView.CAMERA_X-Ballistics.van(n)-24)>.01:
+					push_error("Shifted lift on "+SessionState.SKINS[index])
 					failures+=1
-	view.driver_skin=0
+			var front:=Vector2(Ballistics.wheel(n)-WorldView.CAMERA_X,589)
+			if found!=[art.cab,art.driver,art.rack] or wheels.size()!=2 or not wheels[1].is_equal_approx(front) or not wheels[0].is_equal_approx(front-Vector2(148,0)):
+				push_error("Misaligned axles or cabin on "+SessionState.SKINS[index])
+				failures+=1
+	if bodies.size()!=10 or bodies.any(func(body):return bodies.count(body)>1) or faces.any(func(face):return faces.count(face)>1):
+		push_error("The garage must contain ten distinct pairs")
+		failures+=1
 	view.van_skin=0
 
 func check_braking(view:WorldView)->void:
@@ -286,7 +287,7 @@ func check_recoil(view:WorldView,zone:BrakeZone)->void:
 	var spec:LevelSpec=Book.LEVELS["01"]
 	for model in SessionState.SKINS.size():
 		view.van_skin=model
-		var wheel:=ArtLayer.texture_for("van/wheel" if model==0 else "fleet/wheel%d"%model)
+		var wheel:Texture2D=TravelArt.fleet(model).wheel
 		for press in [zone.middle,zone.middle-16]:
 			var road:=BrakeRun.new(spec,zone)
 			road.brake(press)
@@ -795,11 +796,8 @@ func check_missed_loads(view:WorldView)->void:
 				failures+=1
 
 func check_tour_van(view:WorldView,spec:LevelSpec,road:BrakeRun,seen:Dictionary)->void:
-	var skin:=view.travel.textures
-	var face:=view.courier(view.driver_skin)
-	if not seen.has(face) or not seen.has("travel/cab"+str(view.van_skin)) or not seen.has("travel/rack"):
-		push_error("Missing tour vehicle or courier on "+spec.id)
-		failures+=1
+	var crew:=TravelArt.fleet(view.van_skin)
+	var pieces:=[]
 	var cargo:=false
 	for key:String in TravelArt.Cuts.GOODS:
 		if seen.has(key):cargo=true
@@ -810,9 +808,13 @@ func check_tour_van(view:WorldView,spec:LevelSpec,road:BrakeRun,seen:Dictionary)
 	for i in view.next:
 		var item:=view.sprites[i]
 		# The moving facade and table now use the same local hub design.
-		if item.texture!=skin["travel/wheel"]:continue
-		if is_equal_approx(item.scale.y*item.get_rect().size.y,46.0 if view.van_skin==0 else 48.0):
+		if item.texture in [crew.cab,crew.driver,crew.rack]:pieces.append(item.texture)
+		if item.texture!=crew.wheel:continue
+		if is_equal_approx(item.scale.y*item.get_rect().size.y,46.0 if TravelArt.Cuts.CAB_MODELS[view.van_skin]==0 else 48.0):
 			wheels.append(item.global_position)
+	if pieces!=[crew.cab,crew.driver,crew.rack] or view.travel.textures["travel/wheel"]!=TravelArt.fleet(view.travel.number).wheel:
+		push_error("Crew changed with the street on "+spec.id)
+		failures+=1
 	var front:=Vector2(road.center(0)+74-WorldView.CAMERA_X,589)
 	if wheels.size()!=2 or not wheels[1].is_equal_approx(front):
 		push_error("Changed front wheel on "+spec.id)
@@ -886,7 +888,6 @@ func check_chapters(view:WorldView)->void:
 				check_ride_sheet(view,spec)
 			continue
 		view.van_skin=slot%SessionState.SKINS.size()
-		view.driver_skin=slot%SessionState.DRIVERS.size()
 		view.paint(spec,0,-1,[],{},1,road)
 		check_ride_sheet(view,spec)
 		# Flush the custom Node2D draw for this route before changing sheets.
@@ -936,13 +937,11 @@ func check_chapters(view:WorldView)->void:
 			push_error("Missing or repeated resident on "+id)
 			failures+=1
 	icon.free()
-	view.driver_skin=0
 	view.van_skin=0
-	for usage in [TravelArt.SetType.ICON,TravelArt.SetType.GARAGE]:
-		art.select(9,usage)
-		if art.textures.has("ride/canopy"):
-			push_error("Obstacle atlas in menu")
-			failures+=1
+	art.select(9,TravelArt.SetType.ICON)
+	if art.textures.has("ride/canopy"):
+		push_error("Obstacle atlas in menu")
+		failures+=1
 	art.select(TravelArt.chapter("R01"))
 	if art.number!=0 or not art.textures.is_empty():
 		push_error("Chapter carried over to a return delivery")

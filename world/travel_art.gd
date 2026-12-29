@@ -24,8 +24,28 @@ const ALTERNATES:={
 var delivery:=""
 var number:=0
 var textures:Dictionary={}
-enum SetType {STREET, ICON, GARAGE}
+enum SetType {STREET, ICON}
 var active_set:=SetType.STREET
+
+# Independent of the street. Garage previews and the active van share
+# the same small sheets without loading any other district's scenery.
+static var fleets:={}
+
+static func fleet(index:int)->Dictionary:
+	if not fleets.has(index):
+		var parts:={}
+		if index==0:
+			parts.cab=Art.ITEMS["van/truck_body"][0]
+			parts.wheel=Art.ITEMS["van/wheel"][0]
+			parts.rack=PierArt.TEXTURES["van/ramp"]
+			for pose in ["driver","driver_blink","driver_surprise"]:
+				parts[pose]=Art.ITEMS["van/"+pose][0]
+		else:
+			var sheet:Texture2D=load("res://art/travel/fleet%d.png"%index)
+			for key in Cuts.FLEET:
+				parts[key]=PierArt.region(sheet,Cuts.FLEET[key])
+		fleets[index]=parts
+	return fleets[index]
 
 func parcel_key(key:String)->String:
 	if number==0:return key
@@ -45,8 +65,9 @@ func select(index:int,usage:=SetType.STREET,address:="")->void:
 		add_sheet("places",Cuts.PLACES)
 		add_sheet("neighbors",Cuts.NEIGHBORS)
 		add_sheet("rides",Cuts.RIDES,"ride/")
-	if usage!=SetType.ICON:add_sheet("fleet",Cuts.FLEET)
-	if usage!=SetType.GARAGE:add_sheet("goods",Cuts.GOODS,"")
+		# Wheels on local obstacles, buses and tables belong to the street.
+		textures["travel/wheel"]=fleet(number).wheel
+	add_sheet("goods",Cuts.GOODS,"")
 
 func add_sheet(page:String,cuts:Dictionary,prefix:="travel/")->void:
 	var atlas:Texture2D=load("res://art/travel/%s%d.png"%[page,number])

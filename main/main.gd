@@ -179,10 +179,10 @@ func dispatch(action:String)->void:
 func menu_action(action:String)->void:
 	var g:=game
 	var ss:=g.session
-	if g.phase=="GARAGE" and (action.begins_with("skin_") or action.begins_with("driver_")):
-		var index:=int(action.get_slice("_",1))
-		if action.begins_with("skin_"):ss.choose_skin(index)
-		else:ss.choose_driver(index)
+	if g.phase=="GARAGE" and action.begins_with("skin_"):
+		var choice:=action.trim_prefix("skin_")
+		if not choice.is_valid_int() or not ss.skin_available(int(choice)):return
+		ss.choose_skin(int(choice))
 		ss.save_local()
 		dirty=true
 		return
@@ -219,7 +219,6 @@ func refresh()->void:
 	var alpha:=Engine.get_physics_interpolation_fraction()
 	if world.visible:
 		world.travel.select(TravelArt.chapter(g.level.id) if g.session.coast else 0,TravelArt.SetType.STREET,g.level.id)
-		world.driver_skin=g.session.driver
 		world.decor=g.session.solved if g.mode!="series" else {}
 		world.highlight_order=g.special_order()
 		world.tour_task=TourGoals.task(g.level.id) if g.on_tour() else ""

@@ -5,13 +5,8 @@ var settings:={"volume":100}
 var best:={}
 var replies:={}
 var solved:={}
-const DRIVERS:=["Cat","Puppy","Panda","Bunny","Raccoon","Duck"]
-const DRIVER_LEVELS:=[0,3,5,10,20,35]
-const SKINS:=["Classic","Surf Club","Dino Dash","Moonshot"]
-const SKIN_LEVELS:=[0,5,15,30]
-var driver:=0
+const SKINS:=["Classic","Lotus","Sunweave","Dog Park","Catnip","Circuit","Dino Dash","Orbit","Heaven","Inferno"]
 var van_skin:=0
-var pinned_skin:=false
 var completed:={}
 var ghosts:={}
 var misses:={}
@@ -65,25 +60,23 @@ func page_for(s:LevelSpec)->int:
 func route_name(index:int)->String:
 	return Coast.NAMES[index] if coast else Book.ROUTES[index]
 
+static func skin_level(index:int)->int:
+	return 1+10*index
+
 func skin_available(index:int)->bool:
-	return index>=0 and index<SKINS.size() and main_count>=SKIN_LEVELS[index]
+	return index>=0 and index<SKINS.size() and skin_level(index)<=mini(main_count+1,stop_count())
 
 func choose_skin(index:int)->void:
-	if skin_available(index):
-		van_skin=index
-		pinned_skin=true
-
-func choose_driver(index:int)->void:
-	if index>=0 and index<DRIVERS.size() and main_count>=DRIVER_LEVELS[index]:driver=index
+	if skin_available(index):van_skin=index
 
 # No shot bodies, cookies, remote calls or personal data. Only best scores,
-# unlocked side jobs, van, preferences and the selected driver survive a restart.
+# unlocked side jobs, the selected pair and preferences survive a restart.
 func export_data()->String:
 	var marks:={}
 	for id in best:
 		if best[id].stars>0:marks[id]=best[id].score
-	return JSON.stringify({"marks":marks,"replies":replies,"settings":settings,"driver":driver,
-		"strip":brake_rank,"pinned_skin":pinned_skin,"skin":van_skin})
+	return JSON.stringify({"marks":marks,"replies":replies,"settings":settings,
+		"strip":brake_rank,"crew":van_skin})
 
 func import_data(data:String)->void:
 	var raw=JSON.parse_string(data)
@@ -111,15 +104,12 @@ func import_data(data:String)->void:
 	var rank=raw.get("strip",0)
 	if (rank is float or rank is int) and is_finite(rank):
 		brake_rank=clampi(int(rank),0,mini(DeliveryRules.MAX_RANK,floori(coins()/float(DeliveryRules.PRICE))))
-	# Replaying marks earns the highest available van, including for v1
-	# saves. Honour a pinned classic, but never treat a paint ID as a skin.
-	var selected=raw.get("skin")
-	if raw.get("pinned_skin")==true and (selected is float or selected is int):
+	# Old paint, model and driver numbers refer to unrelated collections.
+	# Rebuild unlocks from valid wins before accepting a saved pair.
+	van_skin=0
+	var selected=raw.get("crew")
+	if (selected is float or selected is int) and is_finite(selected) and selected==floorf(selected):
 		choose_skin(int(selected))
-	elif selected==null and raw.get("pinned_paint")==true and raw.get("paint")==0:
-		choose_skin(0)
-	var face=raw.get("driver")
-	if face is int or face is float:choose_driver(int(face))
 
 # Editor playtests start clean. Only the normal storage path can enable
 # save_local(), so an isolated run cannot overwrite the existing profile.
@@ -210,12 +200,9 @@ func apply(r:Dictionary,attempt:int,trace:Array)->bool:
 		r.route_done=true
 		var target:="R%02d"%(route_index+1)
 		if route_index<10 and not replies.has(target):replies[target]=""
-	r.reward=main_count>before and main_count in DRIVER_LEVELS
 	r.new_skin=""
-	if main_count>before and main_count in SKIN_LEVELS:
-		var unlocked:=SKIN_LEVELS.find(main_count)
-		r.new_skin=SKINS[unlocked]
-		if not pinned_skin:van_skin=unlocked
+	if main_count>before and main_count<stop_count() and main_count%10==0:
+		r.new_skin=SKINS[floori(main_count/10.0)]
 	r.ending=""
 	for condition in [[main_count==stop_count(),"campaign"],[main_sum+reply_sum==stop_count()*3+30,"perfect"]]:
 		if condition[0] and not endings.has(condition[1]):

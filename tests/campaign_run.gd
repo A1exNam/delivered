@@ -332,20 +332,21 @@ func check_coast()->void:
 		var n:=f.road.zone.aim
 		require(f.session.number(id)=="%02d"%slot and f.session.recommended==id,"Stop "+id)
 		var r:=shoot(n)
-		var expected:=int(slot>=5)+int(slot>=15)+int(slot>=30)
+		var expected:=mini(9,floori(slot/10.0))
 		require(r.stars>0 and f.session.main_count==slot,"Clear stop "+id+" "+str(n))
-		require(f.session.van_skin==expected,"Earned van on "+id)
-		require(r.new_skin==(SessionState.SKINS[expected] if slot in [5,15,30] else ""),"Reward once "+id)
+		require(f.session.van_skin==0,"Unlock never changes crew on "+id)
+		require(r.new_skin==(SessionState.SKINS[expected] if slot%10==0 and slot<100 else ""),"Reward once "+id)
+		for i in 10:
+			require(f.session.skin_available(i)==(i<=expected),"Unlock on reaching level "+str(1+10*i))
 		f.session.choose_skin(expected+1)
-		require(not f.session.pinned_skin,"Locked selection ignored")
+		require(f.session.van_skin==0,"Locked selection ignored")
 		if slot<100:f.primary()
-	require(f.session.completed.size()==20 and f.session.main_count>=SessionState.DRIVER_LEVELS[-1] and f.session.van_skin==3,"Tour rewards")
+	require(f.session.completed.size()==20 and f.session.skin_available(9) and not f.session.skin_available(10),"Tour rewards")
 	var restored:=SessionState.new()
 	restored.coast=true
-	f.session.choose_driver(4)
-	f.session.choose_skin(2)
+	f.session.choose_skin(9)
 	restored.import_data(f.session.export_data())
-	require(restored.main_sum==f.session.main_sum and restored.main_count==100 and restored.driver==4 and restored.van_skin==2 and restored.pinned_skin,"Local progress")
+	require(restored.main_sum==f.session.main_sum and restored.main_count==100 and restored.van_skin==9,"Local progress")
 	require(f.session.main_sum==300 and f.result.ending=="campaign","300 stars in the main game")
 	for id in neighbors():
 		f.prepare(id)
@@ -353,22 +354,31 @@ func check_coast()->void:
 	require(f.session.reply_sum==30 and f.result.ending=="perfect" and f.session.coins()==1400,"All 330 stars, no side income")
 	var old:Dictionary=JSON.parse_string(f.session.export_data())
 	require(not old.has("stars") and not old.has("paint"),"Retire flight collectibles")
-	old.erase("skin")
-	old.erase("pinned_skin")
-	old.merge({"stars":["01"],"paint":8,"pinned_paint":true})
+	require(not old.has("skin") and not old.has("driver") and old.crew==9,"One saved selection")
+	old.erase("crew")
+	old.merge({"stars":["01"],"paint":8,"pinned_paint":true,"skin":2,"driver":3,"pinned_skin":true})
 	for paint_id in [8,0]:
 		var migrated:=SessionState.new()
 		migrated.coast=true
 		old.paint=paint_id
 		migrated.import_data(JSON.stringify(old))
-		require(migrated.main_count==100 and migrated.driver==4 and migrated.van_skin==(3 if paint_id else 0),"Migrate old van")
+		require(migrated.main_count==100 and migrated.skin_available(9) and migrated.van_skin==0,"Legacy progress unlocks only")
+		old.erase("skin")
+	for invalid in [9,1.5,-1,10,"3"]:
+		var locked:=SessionState.new()
+		locked.coast=true
+		locked.import_data(JSON.stringify({"marks":{},"crew":invalid}))
+		require(locked.van_skin==0,"Invalid or locked crew ignored")
 	f=GameFlow.new()
 	f.session.coast=true
-	f.session.choose_skin(0)
-	for id in ["01","27","42","35","05","05"]:
+	for id in Coast.STOPS.slice(0,20):
 		f.prepare(id)
-		shoot(Coast.ideal(id))
-	require(f.session.main_count==5 and f.result.new_skin=="" and f.session.skin_available(1) and f.session.van_skin==0,"No duplicate or forced switch")
+		require(shoot(f.road.zone.aim).stars==3,"Clear before manual selection "+id)
+		if f.session.main_count==10:f.session.choose_skin(1)
+	require(f.session.main_count==20 and f.session.skin_available(2) and f.session.van_skin==1,"Selected crew stays on new unlock")
+	f.choose("03")
+	shoot(f.road.zone.aim)
+	require(f.result.new_skin=="" and f.session.main_count==20 and f.session.van_skin==1,"No duplicate on replay")
 	f=GameFlow.new()
 
 func _init()->void:
@@ -384,7 +394,7 @@ func _init()->void:
 	check_special_orders()
 	f=GameFlow.new()
 	unlock_through(50)
-	require(f.session.main_count>=SessionState.DRIVER_LEVELS[-1],"All rewards through deliveries alone")
+	require(f.session.skin_available(4) and not f.session.skin_available(5),"Classic stops cannot unlock level 51")
 	f=GameFlow.new()
 	for id in Book.LEVELS:
 		var pair:Array=Hints.WINDOWS[id][1][0]
@@ -404,7 +414,7 @@ func _init()->void:
 		require(r.hash==z.hash,k+" original")
 		f.choose(z.level)
 		require(shoot(z.tick).hash==z.hash,k+" duplicate")
-	require(f.session.main_sum==150 and f.session.reply_sum==30 and f.session.main_count>=SessionState.DRIVER_LEVELS[-1] and f.session.endings.size()==2,"Finals")
+	require(f.session.main_sum==150 and f.session.reply_sum==30 and f.session.skin_available(4) and f.session.endings.size()==2,"Finals")
 	var active:=f.session
 	f=GameFlow.new()
 	for key in cases:
@@ -434,5 +444,5 @@ func _init()->void:
 		f.prepare("01")
 		shoot(n)
 	require(f.series.best(0).n==150 and f.session.day_records.has(20) and f.session.best.is_empty(),"Daily scoring")
-	print("Campaign checks=",checks," errors=",failures," stamps=",active.main_sum+active.reply_sum," drivers=",SessionState.DRIVER_LEVELS.filter(func(n):return active.main_count>=n).size())
+	print("Campaign checks=",checks," errors=",failures," stamps=",active.main_sum+active.reply_sum," crews=",SessionState.SKINS.size())
 	quit(int(failures>0 or checks<300))

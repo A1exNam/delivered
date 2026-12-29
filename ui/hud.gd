@@ -280,8 +280,7 @@ func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
 	var quote:String=TravelNames.REPLIES.get(r.id,comment) if flow.session.coast and won and r.stars>=2 else comment
 	var note:="“"+quote+"”"
 	if r.get("new_skin","")!="":
-		note=r.new_skin+(" and a new driver unlocked!" if r.reward else " unlocked in Garage!")
-	elif r.get("reward",false):note="New driver in Garage!"
+		note=r.new_skin+" crew unlocked in Garage!"
 	elif r.reason=="crash":note=brake_advice()
 	elif r.reason=="no_bounce":note=English.HIT_AWNING
 	elif not won and not series:note=brake_advice()
@@ -516,57 +515,36 @@ func coin(x:float,y:float,size:float)->void:
 
 func garage()->void:
 	var ss:=flow.session
-	driver_skin=ss.driver
-	self.travel.select(TravelArt.chapter(flow.level.id) if ss.coast else 0,TravelArt.SetType.GARAGE)
-	var names:Array=SessionState.DRIVERS if not self.travel.number else TravelNames.DRIVERS[self.travel.number-1]
-	heading(English.COPY.garage)
-	pic("pier/bay",296,365,480,405)
+	heading(English.COPY.garage,"Choose a van and its courier. Unlock a new crew every 10 levels.")
+	pic("pier/bay",231,352,392,331)
 	var first:=next
-	van(640,1.3,-1,false,true)
-	var zoom:=1.68
-	var placement:=Transform2D(0,Vector2.ONE*zoom,0,Vector2(296,507)-Vector2(640,611)*zoom)
+	van(640,1.3,-1,false)
+	var zoom:=1.4
+	var placement:=Transform2D(0,Vector2.ONE*zoom,0,Vector2(231,469)-Vector2(640,611)*zoom)
 	for i in range(first,next):sprites[i].transform=placement*sprites[i].transform
-	text_at(SessionState.SKINS[van_skin]+"  •  "+names[driver_skin],296,611,474,30,false,true)
-	paper(897,365,663,405)
-	text_at("Vans",734,199,280,32,false,true,true)
-	var cleared:="%d levels cleared"%ss.main_count
-	if ss.main_count==1:cleared="1 level cleared"
-	text_at(cleared,1050,199,300,24,false,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	text_at(SessionState.SKINS[van_skin],231,563,392,39,false,true,false,DISPLAY)
+	text_at("Courier  •  "+TravelNames.COURIERS[van_skin],231,608,390,26)
 	for i in SessionState.SKINS.size():
-		var x:=669+i*152
+		var x:=531+(i%5)*159
+		var y:=283+222*floori(i/5.0)
 		var selected:=i==van_skin
 		var locked:=not ss.skin_available(i)
 		var key:="skin_"+str(i)
-		var hover:=key==over and not locked
-		paper(x,296,144,139,"pressed" if locked else "button_secondary",1,.94 if hover else 1.0)
-		if selected:paper(x,296,148,143,"frame")
-		if not locked:area(key,x,296,144,139)
+		var hover:=(key==over or key==focus) and not locked
+		paper(x,y,148,199,"pressed" if locked else "button_secondary",1,.94 if hover else 1.0)
+		if selected:paper(x,y,152,203,"frame")
+		if not locked:area(key,x,y,148,199)
 		var start:=cursor()
-		thumbnail(i,x,266,.51 if hover else .47)
-		if locked:reveal(start,0,.68)
-		text_at(SessionState.SKINS[i],x,312,134,22,false,true)
+		thumbnail(i,x,y-37,.55 if hover else .51)
+		if locked:reveal(start,0,.62)
+		text_at(SessionState.SKINS[i],x,y+21,133,23,false,true)
 		if locked:
-			text_at("Level %d"%SessionState.SKIN_LEVELS[i],x,340,122,20)
+			pic("ui/lock",x-44,y+61,24,24)
+			text_at("Lvl %d"%SessionState.skin_level(i),x+12,y+61,85,22,false,true)
 		elif selected:
-			pic("ui/check",x,340,29,29)
+			pic("ui/check",x,y+61,34,34)
 		else:
-			text_at("Select",x,340,121,20,false,true).add_theme_color_override("font_color",Color("007e79"))
-	pic("world/lane_mark",897,382,597,3).modulate=Color("daebe8")
-	text_at("Driver",727,409,266,32,false,true,true)
-	for i in SessionState.DRIVERS.size():
-		var x:=646+i*100
-		var threshold:int=SessionState.DRIVER_LEVELS[i]
-		var locked:=threshold>ss.main_count
-		var key:="driver_"+str(i)
-		if not locked:area(key,x,492,93,119)
-		if driver_skin==i:
-			pic("ui/heart_plate",x,477,86,86).modulate=INK
-			pic("ui/heart_plate",x,477,78,78).modulate=Color("ffdf75")
-		else:pic("ui/heart_plate",x,477,79,79).modulate=Color("dfedea" if locked else "b9e8e7")
-		var size:=74 if key==over and not locked else 67
-		pic(courier(i),x,477,size,size*.89 if self.travel.number else float(size),0,.65 if locked else 1.0)
-		var title:String="Level "+str(threshold) if locked else names[i]
-		text_at(title,x,537,94,21,false,driver_skin==i)
+			text_at("Select",x,y+61,122,22,false,true).add_theme_color_override("font_color",Color("007e79"))
 
 func finale()->void:
 	var ss:=flow.session

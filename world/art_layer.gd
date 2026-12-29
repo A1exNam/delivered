@@ -23,7 +23,6 @@ var written:=0
 var group:=Transform2D.IDENTITY
 var order:=0
 var van_skin:=0
-var driver_skin:=0
 var travel:=TravelArt.new()
 
 func begin() -> void:
@@ -43,6 +42,10 @@ static func texture_for(key:String)->Texture2D:
 
 # All dimensions are game units. Texture resolution can be replaced independently.
 func pic(key:String,x:float,y:float,w:float,h:float,deg:=0.0,alpha:=1.0,shade:=1.0) -> Sprite2D:
+	var tex:Texture2D=travel.textures[key] if travel.textures.has(key) else texture_for(key)
+	return place(tex,x,y,w,h,deg,alpha,shade,key)
+
+func place(tex:Texture2D,x:float,y:float,w:float,h:float,deg:=0.0,alpha:=1.0,shade:=1.0,key:="")->Sprite2D:
 	if next==sprites.size():
 		var created:=Sprite2D.new()
 		sprites.append(created)
@@ -52,7 +55,6 @@ func pic(key:String,x:float,y:float,w:float,h:float,deg:=0.0,alpha:=1.0,shade:=1
 	order+=1
 	item.z_index=order
 	item.visible=true
-	var tex:Texture2D=travel.textures[key] if travel.textures.has(key) else texture_for(key)
 	if item.texture!=tex:
 		item.texture=tex
 		item.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC if tex is AtlasTexture or key.begins_with("mech/") else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -194,55 +196,44 @@ func cargo_icon(c:CargoSpec,x:float,y:float,extent:float)->void:
 	cargo_pose([c.id,0,0,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false])
 	group=Transform2D.IDENTITY
 
-static func driver_key(index:int,face:="driver")->String:
-	return "van/"+face if index==0 else "pier/"+face+str(index)
-
-func courier(index:int,face:="driver")->String:
-	return "travel/"+face+str(index) if travel.number else driver_key(index,face)
-
 # Cabin centres and brake lamps relative to the midpoint of the axles.
 const CABINS:=[Vector2(51,-64),Vector2(54,-62),Vector2(8,-61),Vector2(42,-67)]
 const LAMPS:=[Vector2(-110,-35),Vector2(-113,-27),Vector2(-102,-20),Vector2(-110,-42)]
 
-func chassis(model:int,clock:float,braking:float,moving:bool,still:bool)->void:
-	if travel.number:
-		pic("travel/cab"+str(model),0,-48,252,132)
-	elif model==0:
+func chassis(skin:int,clock:float,braking:float)->void:
+	var parts:=TravelArt.fleet(skin)
+	var model:int=TravelArt.Cuts.CAB_MODELS[skin]
+	if skin:
+		place(parts.cab,0,-48,252,132)
+	else:
 		pic("van/truck_body",0,-48,236,118).modulate=Color("f04e38")
 		pic("coast/trim",0,-48,236,118)
-	else:
-		if model==3 and braking<0:
-			var pulse:=0.0 if still else sin(clock*31)
-			var plume:=(clampf((group.origin.x-150)*.68,0,45) if moving else 0.0)+16+3*pulse
-			pic("fleet/flame",-111-plume*.5,-41,plume,20+2*pulse)
-		pic("fleet/body%d"%model,0,-48,252,132)
 	var face:="driver_surprise" if braking>=0 and braking<1 else ("driver_blink" if fmod(clock,3.8)>.0 and fmod(clock,3.8)<.115 else "driver")
 	var seat:Vector2=CABINS[model]
 	var size:=46 if model<2 else 42
-	pic(courier(driver_skin,face),seat.x,seat.y-2*int(clock<.7),size,size*.89 if travel.number else float(size))
+	place(parts[face],seat.x,seat.y,size,size*.89 if skin else float(size))
 	if braking>=0:
 		var lamp:Vector2=LAMPS[model]
 		pic("van/brake_light",lamp.x,lamp.y,10,13)
 
-func wheels(model:int,center:Vector2,angle:float,crush:=0.0,lift:=0.0)->void:
-	var wheel:="van/wheel" if model==0 else "fleet/wheel%d"%model
-	if travel.number:wheel="travel/wheel"
-	var size:=46 if model==0 else 48
-	pic(wheel,center.x-74,center.y-lift,size,size,angle)
+func wheels(skin:int,center:Vector2,angle:float,crush:=0.0,lift:=0.0)->void:
+	var wheel:Texture2D=TravelArt.fleet(skin).wheel
+	var size:=46 if TravelArt.Cuts.CAB_MODELS[skin]==0 else 48
+	place(wheel,center.x-74,center.y-lift,size,size,angle)
 	# The front rim folds in and the tyre flattens against the pavement.
 	var saved:=group
 	var hub:=center+Vector2(74-13*crush,6*crush)
 	group=group*Transform2D(0,Vector2(1+.12*crush,1-.26*crush),0,hub)
-	pic(wheel,0,0,size,size,angle)
+	place(wheel,0,0,size,size,angle)
 	group=saved
 
-func thumbnail(model:int,x:float,y:float,zoom:float)->void:
+func thumbnail(skin:int,x:float,y:float,zoom:float)->void:
 	group=Transform2D(0,Vector2.ONE*zoom,0,Vector2(x,y+43*zoom))
-	chassis(model,1.3,-1,false,true)
-	wheels(model,Vector2.ZERO,0)
+	chassis(skin,1.3,-1)
+	wheels(skin,Vector2.ZERO,0)
 	group=Transform2D.IDENTITY
 
-func van(center:float,clock:float,braking:float,moving:bool,still:bool,flight:=-1.0,impact:=-1.0,road:BrakeRun=null,road_mark:Sprite2D=null)->void:
+func van(center:float,clock:float,braking:float,moving:bool,flight:=-1.0,impact:=-1.0,road:BrakeRun=null,road_mark:Sprite2D=null)->void:
 	var precision:=road.precision if road!=null else 0.0
 	var perfect:=road!=null and road.perfect and impact<0
 	var pressure:=smoothstep(-.02,.09,braking)*(1-smoothstep(.11,.34,braking))
@@ -276,24 +267,23 @@ func van(center:float,clock:float,braking:float,moving:bool,still:bool,flight:=-
 		roll=crush*5
 	var heave:=roll+dip*3-lift*.5
 	group=Transform2D(tilt,Vector2(1-.09*crush,1),0,Vector2(center-6*crush,589+heave))
-	chassis(van_skin,clock,0.0 if impact>=0 else braking,moving,still)
+	chassis(van_skin,clock,0.0 if impact>=0 else braking)
 	if crush>0:
 		pic("fleet/crumple",103,-28,61,60,-10*crush,crush)
 	group=Transform2D.IDENTITY
 	wheels(van_skin,Vector2(center,589),rad_to_deg((center-150)/23),crush,lift)
-	var rack:="travel/rack" if travel.number else "van/ramp"
+	var rack:Texture2D=TravelArt.fleet(van_skin).rack
 	if impact>=0:
 		group=damaged_rack(center,impact)
-		pic(rack,0,19,183,43)
+		place(rack,0,19,183,43)
 		group=Transform2D.IDENTITY
 		return
 	var recoil:=0.0
 	if flight>=0 and flight<.21:
 		recoil=sin(flight*PI/.21)*(24.0 if perfect else 9.0+9.0*precision)
 	var bed_top:=447.0-recoil
-	var mount:=(495.0 if travel.number else 491.0)+heave+sin(tilt)*24
-	pic(rack,center+24+8*dip,(bed_top+mount)*.5,183,mount-bed_top)
-	if flight<0:pic("coast/shadow",center+53,450,118,11,0,.59)
+	var mount:=(495.0 if van_skin else 491.0)+heave+sin(tilt)*24
+	place(rack,center+24+8*dip,(bed_top+mount)*.5,183,mount-bed_top)
 
 # Use the same hinge for the broken lift and any cargo still on it.
 func damaged_rack(center:float,t:float)->Transform2D:
