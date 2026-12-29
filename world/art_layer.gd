@@ -24,6 +24,7 @@ var group:=Transform2D.IDENTITY
 var order:=0
 var van_skin:=0
 var driver_skin:=0
+var travel:=TravelArt.new()
 
 func begin() -> void:
 	next=0
@@ -51,7 +52,7 @@ func pic(key:String,x:float,y:float,w:float,h:float,deg:=0.0,alpha:=1.0,shade:=1
 	order+=1
 	item.z_index=order
 	item.visible=true
-	var tex:=texture_for(key)
+	var tex:Texture2D=travel.textures[key] if travel.textures.has(key) else texture_for(key)
 	if item.texture!=tex:
 		item.texture=tex
 		item.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC if tex is AtlasTexture or key.begins_with("mech/") else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

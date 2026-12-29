@@ -10,10 +10,11 @@ const ORIGINAL:=[
 	"28","06","32","15","43", "33","22","10","14","46",
 	"17","39","34","44","29", "45","48","40","49","50"]
 const STOPS:=ORIGINAL+["51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100"]
-const NAMES:=["Postcard Bay","Market Street","Marina Club","Golden Mile","Sunset Strip",
-	"Rooftop Gardens","Boardwalk","The Heights","Night Market","Grand Tour",
-	"Glass Arcade","Breakwater","Clockworks","Switchyard","Volleyball Pier","Carnival",
-	"Skyway","Upper Deck","Rush Hour","Crown Point"]
+const NAMES:=["Postcard Bay","Market Street","China · Lotus River","China · Lantern Town",
+	"Sunweave · Acacia Hills","Sunweave · Ochre Valley","Dog Park","Bark Avenue",
+	"Catnip Canal","Kitten Heights","Robot Works","Circuit City","Dinosaur Valley",
+	"Fossil Falls","Alien Outpost","Orbit Market","Heaven · Cloud Nine","Heaven · Golden Gates",
+	"Hell · Ember Road","Hell · Lava Castle"]
 # Aim *through* the trampoline, lift etc., even where a direct shot works too.
 const TRICK:={"27":96,"42":136,"35":81,"05":132,"07":152,"20":91,"03":107,"30":125,"47":108,
 	"24":121,"21":116,"18":86,"32":111,"15":97,"34":116,"40":92,"49":193,"48":61}

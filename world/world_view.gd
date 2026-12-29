@@ -389,6 +389,14 @@ func paint_brake_mark(road:BrakeRun,braking:float,drive_frame:float)->void:
 		detail.track(z,road.pressed_at if braking>=0 else drive_frame,BRAKE_COLORS)
 
 func backdrop()->void:
+	if travel.number:
+		# Distant landmarks move more slowly than the kerb during flight.
+		var sky_shift:=float(s.order%4)*19+minf(108,pan*.07)
+		pic("travel/sky",730-sky_shift,306,1460,612)
+		for j in 5:pic("travel/verge",180+j*360-fposmod(.73*pan,360),536,360,152)
+		pic("travel/road",640,666,1280,108)
+		for j in 6:pic("world/lane_mark",63+289*j-fposmod(pan,289),689,117,6,0,.68)
+		return
 	var hour:=Coast.hour(s.id)
 	var horizon:String=["noon","golden","blue"][hour]
 	var shift:=float(s.order%3)*44.0
@@ -418,6 +426,17 @@ func building(left:float,right:float)->void:
 	var roof:=eaves-height*.29
 	var middle:=(left+right)*.5
 	pic("coast/shadow",middle,597,right-left+82,31,0,.46)
+	if travel.number:
+		var base:=600 if s.bus.is_empty() else 575
+		pic("travel/house",middle,(roof+base)*.5,right-left,base-roof)
+		pic("travel/roof",middle,eaves-height*.49,right-left+40,height*1.22)
+		var start:=sill_y(s.rooms[0])+21
+		var gap:=minf(98,base-start-29)
+		if not s.bus.is_empty():
+			gap=minf(gap,64)
+			pic("van/brake_light",left+14,535,16,30)
+		if gap>30:pic("travel/crest",middle,start+gap*.5,gap*3.6,gap)
+		return
 	if s.bus.is_empty():
 		pic(path+"facade",middle,(roof+600)*.5,right-left,600-roof)
 		var tiles:="pier/glaze" if s.district in [1,3,4] else "pier/clay"
@@ -573,6 +592,12 @@ const DISPLAY_WALLS:={
 
 func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 	var x:=window_center
+	if travel.number:
+		pic("travel/room",x,cy,window_width,h)
+		var shelf:=Vector2(x-74,cy-h*.5+h*132/290)
+		if decor.get(s.reply,false):souvenir(s.reply,shelf.x,shelf.y,true)
+		else:pic("travel/shelf"+str(s.order%3),shelf.x,shelf.y-56,106,112)
+		return
 	if not s.bus.is_empty():
 		pic("room/interior",x,cy,window_width,h)
 		for j in 3:
@@ -644,7 +669,11 @@ func people(who:String,seat:float,expression:String,bottom:float,mirror:=false)-
 			lean+=4*sin(age*14)*maxf(0,1-age*1.25)
 	var anchor:=gate+clampf(seat+lean,window_left+width*.5,WINDOW_RIGHT-width*.5)
 	if celebrating:faces.append(Vector2(anchor,bottom-elevation-height*.65))
-	pic("people/"+who+"/"+expression,anchor,bottom-height*.5+1,-width if mirror else width,height)
+	var key:="people/"+who+"/"+expression
+	if travel.number:
+		var variant:=(s.order+int(mirror)+int(seat==53))%4
+		key="travel/"+str(variant)+expression
+	pic(key,anchor,bottom-height*.5+1,-width if mirror else width,height)
 	if not state.get("reply","").is_empty() and (who=="neighbor" or s.rooms.size()==1):
 		pic("room/phone",anchor-height*.17,bottom-height*.55,height*.13,height*.19,-14)
 

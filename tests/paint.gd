@@ -796,6 +796,54 @@ func check_missed_loads(view:WorldView)->void:
 				push_error("Miss cut short on "+s.id+" / "+body.kind)
 				failures+=1
 
+# Run the 100-stop visuals alongside the original order and letter checks.
+func check_chapters(view:WorldView)->void:
+	var art:=view.travel
+	for slot in range(1,101):
+		var id:String=Coast.STOPS[slot-1]
+		var spec:=Book.campaign(id)
+		art.select(TravelArt.chapter(id))
+		if art.number!=floori((slot-1)/10.0):
+			push_error("Wrong chapter at stop "+str(slot))
+			failures+=1
+		if slot<=10:continue
+		var road:=BrakeRun.new(spec,BrakeZone.tour(spec))
+		view.paint(spec,0,-1,[],{},1,road)
+		var seen:={}
+		var skin:=art.textures
+		for i in view.next:
+			var item:=view.sprites[i]
+			var tex:=item.texture
+			if not tex is AtlasTexture:continue
+			var name_key:Variant=skin.find_key(tex)
+			if name_key==null:continue
+			seen[name_key]=item.transform*item.get_rect()
+		for key in ["travel/sky","travel/roof","travel/house","travel/room","travel/road","travel/crest"]:
+			if not seen.has(key):
+				push_error("Missing "+key+" on "+id)
+				failures+=1
+		if not seen.has("travel/room") or not seen.has("travel/house"):continue
+		var room:Rect2=seen["travel/room"]
+		var facade:Rect2=seen["travel/house"]
+		if not facade.encloses(room) or not is_equal_approx(room.size.x,334) or absf(facade.get_center().x-room.get_center().x)>.01:
+			push_error("Shifted opening on "+id)
+			failures+=1
+		var count:=0
+		for key in TravelArt.Cuts.NEIGHBORS:
+			if seen.has("travel/"+key):
+				count+=1
+				var person:Rect2=seen["travel/"+key]
+				if not room.grow(2).encloses(person) or absf(person.end.y-room.end.y-1)>.01:
+					push_error("Resident outside room on "+id)
+					failures+=1
+		if count!=WorldView.residents(spec,0).size():
+			push_error("Missing or repeated resident on "+id)
+			failures+=1
+	art.select(TravelArt.chapter("R01"))
+	if art.number!=0 or not art.textures.is_empty():
+		push_error("Chapter carried over to a return delivery")
+		failures+=1
+
 func _init()->void:
 	call_deferred("test")
 
@@ -820,6 +868,7 @@ func test()->void:
 	check_landings(view)
 	check_hatching(view)
 	check_missed_loads(view)
+	check_chapters(view)
 	for id in Coast.STOPS:
 		var s:=Book.campaign(id)
 		var road:=BrakeRun.new(s,BrakeZone.tour(s))

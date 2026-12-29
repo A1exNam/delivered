@@ -137,6 +137,9 @@ func prompt_right()->float:
 
 func street_line(value:String,x:float,y:float,width:float,fs:int,heading_text:=false)->Label:
 	var night:=Coast.hour(flow.level.id)==2
+	if flow.session.coast:
+		var chapter:=TravelArt.chapter(flow.level.id)
+		if chapter!=0:night=chapter in TravelArt.DARK_SKY
 	width=minf(width,prompt_right()-x)
 	return text_at(value,x+width*.5,y,width,fs,night,false,true,DISPLAY if heading_text else UI_FONT)
 

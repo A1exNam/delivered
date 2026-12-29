@@ -1,0 +1,66 @@
+const {path:p,rect:r,oval:o,dot:d,line:l,at,group:g,many,glint,milk,white}=require("../draw.cjs")
+
+// Signs are drawn around the origin, in a 100 × 100 square.
+function seal(t,c=t.trim){
+    switch(t.n){
+    case 1: // lotus
+        for(const a of [-70,70,-35,35,0])at(0,30,1,()=>{
+            p("0 1 Q-29 -32 0 -74 Q29 -32 0 1",a%70===0?c:t.light,t.shade,3)
+        },a)
+        l("-36 35 Q0 44 36 35",c,6)
+        break
+    case 2: // woven sun
+        many(8,i=>at(0,0,1,()=>p("-6 -28 L0 -48 L6 -28Z",c),i*45))
+        d(0,0,20,c);d(0,0,11,t.main)
+        break
+    case 3:
+        p("-27 2C-50 13 -39 41 -17 34Q0 28 16 34C41 42 46 12 27 2C11 -17 -11 -17 -27 2",c)
+        for(const [x,y,a] of [[-36,-12,-30],[-14,-29,-10],[14,-29,10],[36,-12,30]])at(x,y,1,()=>o(0,0,10,14,c),a)
+        break
+    case 4:
+        p("-39 -3L-41 -39Q-41 -46 -32 -40L-13 -26Q0 -30 13 -26L32 -40Q41 -46 41 -39L39 -3C64 57 -62 55 -39 -3",c)
+        l("-28 7q9 -14 18 0 M10 7q9 -14 18 0",t.deep,5);p("-6 13h12q-6 14 -12 0",t.deep)
+        break
+    case 5:
+        many(8,i=>at(0,0,1,()=>r(-8,-46,16,24,c,3),45*i))
+        d(0,0,35,c);d(0,0,18,t.deep);d(0,0,9,t.light)
+        break
+    case 6:
+        p("-12 36Q-47 20 -29 -16C-4 -65 27 -42 35 -10Q53 37 9 44L-2 26Z",c)
+        o(15,-9,10,13,t.deep);o(-10,-20,8,7,t.deep)
+        break
+    case 7:
+        d(0,0,30,c);at(0,0,1,()=>{o(0,0,49,12,null,t.deep,10);o(0,0,49,12,null,c,6);p("-27 0A27 27 0 0 1 27 0Z",c)},-32)
+        break
+    case 8:
+        for(const side of [1,-1])g("scale("+side+" 1)",()=>{
+            p("0 17C0 -25 28 -12 48 -34Q50 -17 38 -7L48 -10Q43 8 29 10L37 10Q24 29 0 23",c)
+        })
+        o(0,-29,19,6,null,c,6)
+        break
+    case 9:
+        p("0 46C-44 45 -44 6 -29 -15Q-29 1 -18 3Q-24 -23 -1 -48Q-1 -27 19 -12Q28 -7 27 -25C52 8 35 46 0 46",c)
+        p("0 46Q-21 45 -6 21L3 1Q30 42 0 46",milk)
+    }
+}
+function leaf(x,y,s,a,c){
+    at(x,y,s,()=>p("0 0Q-24 -33 0 -65Q22 -30 0 0",c),a)
+}
+function cloud(x,y,s,c){
+    at(x,y,s,()=>p("-108 0Q-104 -24 -70 -22Q-70 -50 -35 -42C-16 -96 54 -80 53 -34Q96 -36 103 0Z",c))
+}
+function blossom(x,y,s){
+    at(x,y,s,()=>{
+        many(5,i=>at(0,0,1,()=>o(0,-10,8,11,"ff9b9b"),72*i))
+        d(0,0,5,"fff1ac")
+    })
+}
+function lantern(t,x,y,s){
+    at(x,y,s,()=>{
+        l("0 19v27",t.trim,6);r(-12,-34,24,7,t.deep,2)
+        r(-13,24,26,8,t.trim,2);r(-26,-28,52,54,t.shade,21)
+        o(-2,-2,18,26,t.main);o(-4,-2,10,26,t.light)
+        r(-20,-23,40,4,t.trim,2);r(-20,17,40,4,t.trim,2)
+    })
+}
+module.exports={seal,leaf,cloud,blossom,lantern}

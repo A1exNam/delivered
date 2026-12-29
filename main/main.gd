@@ -218,6 +218,7 @@ func refresh()->void:
 	var g:=game
 	var alpha:=Engine.get_physics_interpolation_fraction()
 	if world.visible:
+		world.travel.select(TravelArt.chapter(g.level.id) if g.session.coast else 0)
 		world.driver_skin=g.session.driver
 		world.decor=g.session.solved if g.mode!="series" else {}
 		world.highlight_order=g.special_order()
