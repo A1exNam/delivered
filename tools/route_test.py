@@ -7,14 +7,14 @@ from playwright.sync_api import sync_playwright
 
 SITE = "http://127.0.0.1:8060"
 SAVE_KEY = "delivered.coast.v1"
-# Stop, brake tick, strip rank, flight and landing frames in ms since braking.
+# Stop, brake tick, strip rank, flight, successful landing and early miss (ms).
 PIER = [
-    (49, 156, 0, 2910, 3840),
-    (61, 97, 0, 1200, 4020),
-    (86, 125, 8, 1930, 5570),
-    (98, 99, 8, 3640, 4790),
-    (99, 75, 8, 3310, 6100),
-    (100, 64, 8, 2720, 5640),
+    (49, 156, 0, 2910, 3840, 2550),
+    (61, 97, 0, 1200, 4020, 2050),
+    (86, 125, 8, 1930, 5570, 2050),
+    (98, 99, 8, 3640, 4790, 2550),
+    (99, 75, 8, 3310, 6100, 2050),
+    (100, 64, 8, 2720, 5640, 2050),
 ]
 
 
@@ -29,6 +29,13 @@ def sample(data, region):
     return ImageStat.Stat(gray.crop(area)).mean[0]
 
 
+def card_visible(image):
+    # A cloud can cross a single white sample while the parcel is in the air.
+    scale = image.width / 1280
+    return all(min(image.getpixel((round(x*scale), round(y*scale)))) > 230
+               for x, y in [(323,45), (47,107), (586,300)])
+
+
 def wait_for_receipt(page, *, complete=True, timeout=9, advance=None):
     """Wait for the actual card and coral button, including slow landings."""
     # Playwright's paused clock does not advance when the host sleeps.
@@ -39,12 +46,9 @@ def wait_for_receipt(page, *, complete=True, timeout=9, advance=None):
         shot = page.screenshot()
         image = Image.open(io.BytesIO(shot)).convert("RGB")
         scale = image.width / 1280
-        # A cloud can cross a single white sample while the parcel is in the air.
-        card = [min(image.getpixel((round(x*scale),round(y*scale))))
-                for x,y in [(323,45),(47,107),(586,300)]]
         red, green, blue = image.getpixel((round(46*scale), round(632*scale)))
         action = red > 200 and green < 105 and blue < 95
-        if min(card) > 230 and action == complete:
+        if card_visible(image) and action == complete:
             if complete:
                 # Let the 300 ms entrance finish before sending input.
                 wait(325)
@@ -157,20 +161,26 @@ def route(browser, device, destination, special_orders):
                 completed=sum(int(r["accepted"]) for r in records))
 
 
-def pier_route(browser, destination, stop, tick, rank, flight, landing):
+def pier_route(browser, destination, stop, tick, rank, flight, landing, miss):
     # From stop 49 onward all earlier IDs are 01..stop-1, in map order or not.
     marks = {f"{i:02}": [3, 0, 0, 0] for i in range(1, stop)}
     page, errors, advance = start(browser, "keyboard", {"marks": marks, "strip": rank})
 
     def snap(name):
-        page.screenshot(path=str(destination / f"{stop:02}-{name}.png"))
+        return page.screenshot(path=str(destination / f"{stop:02}-{name}.png"))
+
+    def check_miss(name, settled):
+        advance(settled)
+        assert not card_visible(Image.open(io.BytesIO(snap(name))).convert("RGB")), (stop, name, "Covered landing")
+        # Allow the card to fade in, but catch a second hold after rest.
+        advance(850)
+        assert card_visible(Image.open(io.BytesIO(page.screenshot())).convert("RGB")), (stop, name, "Idle after landing")
+        advance(4000)
+        wait_for_receipt(page, advance=advance)
 
     advance(300)
     tap(page, "keyboard")  # Miss early, then time the successful shot from Retry.
-    advance(2800)
-    snap("miss")
-    advance(4100)
-    wait_for_receipt(page, advance=advance)
+    check_miss("miss", miss)
     if stop == 100:
         # Brake beyond the old right edge. The cake must reach the street
         # before the receipt, even with the camera at the far end of the pier.
@@ -178,10 +188,7 @@ def pier_route(browser, destination, stop, tick, rank, flight, landing):
         advance(17)
         advance(7000)
         tap(page, "keyboard")
-        advance(2300)
-        snap("late-miss")
-        advance(4500)
-        wait_for_receipt(page, advance=advance)
+        check_miss("late-miss", 1900)
     assert read_save(page)["marks"] == marks, (stop, "Miss changed the scores")
     tap(page, "keyboard")
     advance(17)

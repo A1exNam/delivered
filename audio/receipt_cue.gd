@@ -12,7 +12,7 @@ func _init(time:float,sound:String,speed:float,level:float)->void:
 	pitch=speed
 	db=level
 
-# Times are relative to the committed result. Offset the attacks of the
+# Times use the HUD's receipt clock. Offset the attacks of the
 # longer samples so their peaks land on the visible bounces.
 static func sequence(flow:GameFlow)->Array[ReceiptCue]:
 	var shot:=flow.result

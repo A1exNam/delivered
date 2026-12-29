@@ -152,7 +152,8 @@ func check_strip_receipts(g:GameFlow)->void:
 			issue+=1
 
 func result_frame(t:float)->void:
-	app.age=t if app.game.goal_met() else t+DeliveryHUD.MISS_HOLD
+	# Sample the same points in the animation for both outcomes.
+	app.age=t-app.hud.receipt_time(0.0)
 	app.refresh()
 	if app.hud.revealing_result() and (app.input.items.size()!=1 or app.input.hit(Vector2(201,632))!=""):
 		push_error("Hidden result control at "+str(t))

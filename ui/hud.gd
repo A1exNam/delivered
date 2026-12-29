@@ -1,9 +1,9 @@
 class_name DeliveryHUD
 extends Paper
 
-# Seconds on the receipt clock. A miss first gets a clear view of the damage.
-const MISS_HOLD:=.65
+# Seconds on the receipt clock.
 const VERDICT_AT:=.60
+const MIN_MISS_VIEW:=.20
 const CARD_FADE:=.36
 const NOTE_AT:=1.05
 const TYPE_TIME:=.75
@@ -63,6 +63,13 @@ func storage_note()->String:
 
 static func button_at(score:int)->float:
 	return FIRST_POINT_AT+(score-1)*POINT_TIME+FINAL_SPRING
+
+func receipt_time(elapsed:float)->float:
+	if flow.goal_met() or flow.result.reason=="crash" or flow.sim==null:return elapsed
+	# Count the time the load has already spent still while confirming rest
+	# or waiting for loose parts. Leave a clear view of the last landing.
+	var still:=flow.sim.core.quiet*Ballistics.H
+	return elapsed+minf(still,VERDICT_AT-MIN_MISS_VIEW)
 
 func revealing_result()->bool:
 	return flow.phase=="RESULT" and result_age<button_at(English.rating_points(flow.result))+BUTTON_TIME

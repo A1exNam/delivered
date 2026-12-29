@@ -81,7 +81,7 @@ func mouse_brake(n:int)->void:
 	expect(g.sim.step_count>0,"Release preserves flight")
 
 func check_result_skip()->void:
-	for t in [.49,.77,1.44,2.12,2.55,2.98,3.38,3.58,3.80,4.24]:
+	for t in [.10,.49,.77,1.44,2.12,2.55,2.98,3.38,3.58,3.80,4.04]:
 		g.prepare("01",true)
 		app.refresh()
 		launch(100)
@@ -120,7 +120,7 @@ func receipt_shot(id:String,tick:int)->void:
 func sound_frame(at:float,clip:="")->void:
 	var director:AudioDirector=app.audio
 	var voice:=director.next
-	app.age=at if g.goal_met() else at+DeliveryHUD.MISS_HOLD
+	app.age=at
 	app.refresh()
 	if clip=="":
 		expect(voice==director.next,"Unexpected audio at "+str(at))
@@ -150,28 +150,50 @@ func check_receipt_audio()->void:
 	# A miss earns no stamps even for multi-stage deliveries.
 	for sample in [["35",104,["click","click","click"]],["05",150,["click","click","click"]]]:
 		receipt_shot(sample[0],sample[1])
-		sound_frame(.59)
-		expect(app.age>=1.2 and app.hud.written==0,"Unobstructed miss before the receipt")
-		sound_frame(.61,"paper")
-		sound_frame(1.06,"keys")
-		for j in 3:sound_frame(2.01+.45*j,sample[2][j])
+		sound_frame(.39)
+		expect(app.hud.written==0,"Unobstructed miss before the receipt")
+		sound_frame(.41,"paper")
+		expect(app.hud.written==1,"Miss appears with the paper cue")
+		sound_frame(.86,"keys")
+		for j in 3:sound_frame(1.81+.45*j,sample[2][j])
+
+	# On stop 13 the tray settles well before the loose cup.
+	g.prepare("08",true)
+	app.refresh()
+	frame(82)
+	g.advance(true)
+	frame(132)
+	expect(g.phase=="SETTLE" and g.sim.core.resting and not g.sim.bodies[-1].resting and g.result.is_empty(),"Wait for the loose cup")
+	frame(120)
+	expect(g.phase=="RESULT" and g.sim.bodies[-1].resting,"Cup landed before the verdict")
+	sound_frame(.19)
+	expect(app.hud.written==0,"Clear view of the cup landing")
+	sound_frame(.21,"paper")
+	expect(app.hud.written==1,"No second long pause after the cup lands")
+
+	g.prepare("01",true)
+	app.refresh()
+	frame(280)
+	expect(g.result.reason=="crash","Unbraked van crashes")
+	sound_frame(.59)
+	sound_frame(.61,"paper")
 
 	receipt_shot("01",100)
-	sound_frame(1.72) # A dropped frame must not replay old typing.
+	sound_frame(1.52) # A dropped frame must not replay old typing.
 	app.set_volume(0,true)
-	sound_frame(2.01)
+	sound_frame(1.81)
 	app.set_volume(100,true)
-	sound_frame(2.02)
-	sound_frame(2.46,"click")
+	sound_frame(1.82)
+	sound_frame(2.26,"click")
 	app.lose_focus()
 	var age:float=app.age
 	app._process(2)
 	expect(age==app.age and app.audio.muted,"Focus loss freezes the receipt")
 	app.gain_focus()
-	sound_frame(2.91,"click")
-	sound_frame(3.51,"spring")
-	sound_frame(3.66)
-	sound_frame(3.76)
+	sound_frame(2.71,"click")
+	sound_frame(3.31,"spring")
+	sound_frame(3.46)
+	sound_frame(3.56)
 	g.pause()
 	app.refresh()
 	g.back()

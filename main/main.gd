@@ -245,9 +245,8 @@ func refresh()->void:
 	if dirty or last_capture!=input.capture or last_hover!=input.hover or last_focus!=input.focus_id() or g.phase=="DRIVE" or hud.revealing_result():
 		hud.clock=clock
 		if hud.revealing_result():
-			# Delay only the receipt and its cues. Keep the final impact,
-			# hatching and crash animation on the uninterrupted world clock.
-			hud.result_age=age if g.goal_met() else maxf(0,age-DeliveryHUD.MISS_HOLD)
+			# Share the receipt clock with its cues, leaving world effects alone.
+			hud.result_age=hud.receipt_time(age)
 			audio.advance_receipt(hud.result_age)
 		hud.render()
 		last_capture=input.capture
