@@ -1,4 +1,4 @@
-const {rect:r,oval:o,dot:d,path:p,line:l,at,group:g,glint,milk,white}=require("../draw.cjs")
+const {rect:r,oval:o,dot:d,path:p,line:l,at,group:g,glint,milk}=require("../draw.cjs")
 const {cloud,blossom}=require("./motifs.cjs")
 
 function river(t){
@@ -10,18 +10,22 @@ function river(t){
         })
     }
     p("0 374 Q153 332 332 428 Q495 478 689 351 T1030 379T1460 343 V550 H0Z",c)
-    at(671,392,.89,()=>{
-        l("0 0V-211","4e5266",5)
-        for(let i=0;i<4;i++)at(0,-i*43,1-.115*i,()=>{
-            r(-51,-56,102,58,"8b4551")
-            for(const x of [-36,-12,12,36])r(x-6,-47,12,22,t.light)
-            p("-99 -75 Q-54 -49 0 -105 Q54 -49 99 -75 Q89 -52 52 -49H-52Q-89 -52 -99 -75","455369")
-        })
-    })
     r(0,456,1460,156,"79c5b6")
-    p("174 467 Q339 369 509 467L475 469Q340 408 209 469Z","bc5150")
-    l("177 444 Q339 343 511 444","bc5150",7)
-    for(let i=-4;i<=4;i++)r(335+i*34,393+2*i*i,7,26,"bc5150")
+    // Keep the steep rooflines on the west bank, clear of the airborne order.
+    at(275,377,.73,()=>{
+        p("-6 -188L0 -233L6 -188Z","51647a")
+        for(let i=0;i<3;i++)at(0,-i*59,1-.14*i,()=>{
+            r(-55,-66,110,68,"bc6462")
+            for(const x of [-30,0,30])r(x-7,-50,14,30,"ffbc83",4)
+            p("-106 -83Q-52 -54 0 -120Q52 -54 106 -83Q99 -58 53 -58H-53Q-99 -58 -106 -83","51647a")
+        })
+        r(-66,-12,132,19,"51647a",5)
+    })
+    p("0 466Q98 411 174 423Q207 374 230 374H318Q387 382 422 470H0Z M612 470Q688 390 774 435Q828 386 915 459Z","49867f")
+    // Moon bridge. Each post meets the rail and the arch below it.
+    p("353 465Q520 335 687 465H642Q520 378 398 465Z","bd5651")
+    l("353 440 Q520 310 687 440","bd5651",7)
+    for(let i=-4;i<=4;i++)r(516.5+i*40,375+65*(i*40/167)**2,7,27,"bd5651")
     for(let i=0;i<8;i++)r(48+i*176,479+i%3*21,90+(i%4)*19,5,"ace5c8",3)
     p("0 242Q35 361 143 308Q73 357 25 331L80 456L0 516",t.shade)
     for(const [x,y] of [[25,253],[67,283],[152,303],[123,278],[28,314]])d(x,y,39,"f17c84")
@@ -49,36 +53,57 @@ function savanna(t){
     })
     p("0 491Q325 459 724 496T1460 477V620H0Z","ffb349")
 }
-function town(t,night){
-    const a=night?"5b4888":"69b998",b=night?"443967":"45958a"
-    p("0 362Q220 272 513 353T1002 304T1460 342V560H0Z",t.far)
-    p("0 432Q356 352 685 404T1460 363V600H0Z",a)
-    if(!night){
-        l("0 441Q341 327 608 411T1460 380","ebf9c5",12)
-        for(let i=0;i<12;i++){
-            const x=22+122*i,y=400+30*Math.cos(.8*i)
-            r(x,y,13,97,b);r(x-26,y-28,65,112,i%2?a:"359f85",32)
-        }
+function kennels(){
+    // Side walls and staggered gardens separate the village from the
+    // bright, front-facing kennels the player can actually bounce on.
+    for(const [x,y,w] of [[37,377,33],[199,326,31],[280,365,45],[592,342,36],[686,291,39],[893,339,52],[1197,319,38],[1270,354,25]]){
+        r(x-w,y,w*2,238,"62ac8d",w)
     }
-    for(const [x,y,w] of [[25,320,124],[187,399,113],[298,372,99],[469,406,117],[573,350,112],[743,298,135],[906,368,98],[1108,415,189],[1377,280,125]]){
-        at(x,y,w/120,()=>{
-            const c=night?b:milk
-            r(-54,0,108,218,c)
-            if(night){
-                p("-59 6L-56 -69L-21 -42Q0 -50 21 -42L56 -69L59 6","392e62")
-                r(-28,-78,9,47,b);l("-46 -70H-10 M-41 -60H-13",b,4)
-                for(let j=0;j<3;j++)for(const u of [-31,0,31])r(u-8,20+48*j,16,30,j==1&&u==0?t.trim:t.far,7)
-            }else{
-                p("-70 6L0 -66L70 6Z",t.accent)
-                r(-27,19,54,143,b,27);d(0,-16,11,milk)
-            }
+    for(const [x,y,z,roof] of [[116,396,.9,"e88467"],[389,365,1.04,"e88467"],
+        [558,423,.71,"44958d"],[820,396,1.23,"e88467"],[1053,387,.86,"44958d"],[1371,362,1.14,"e88467"]]){
+        at(x,y,z,()=>{
+            r(-60,-3,120,143,"fff1c8")
+            r(60,-3,61,143,"f0c797")
+            p("-77 0L0 -66H63L138 0Z",roof)
+            p("-77 0L0 -66L77 0Z","ffe2a2")
+            p("-84 0L0 -75L84 0H63L0 -53L-63 0Z",roof)
+            r(-29,13,58,115,"408c83",29)
+            d(0,-19,10,"408c83")
         })
     }
+}
+function rooftops(t){
+    // A few lit rooms carry the warm accent through the night scene.
+    const blocks=[
+        [9,337,147,1],[157,393,128,0],[288,341,145,2],[429,369,116,1],
+        [555,314,154,0],[702,346,146,1],[854,396,139,2],[989,311,128,0],
+        [1121,364,128,1],[1254,392,138,0],[1393,331,146,2]
+    ]
+    for(const [x,y,w,style] of blocks)at(x,y,w/142,()=>{
+        const wall=style===0?"4d4177":"44396e"
+        r(-71,0,142,213,wall)
+        if(style===1){
+            p("-76 5L-67 -70L-29 -44Q0 -53 29 -44L67 -70L76 5Z","342d62")
+        }else if(style===2){
+            p("-82 4L-34 -43H38L81 4Z","342d62")
+            r(27,-71,23,48,"342d62")
+        }else{
+            r(-76,-7,152,14,"342d62",4)
+            r(-45,-91,6,89,"342d62")
+            l("-69 -78H-15M-59 -63H-24","342d62",5)
+        }
+        for(const row of [0,1,2])for(const col of [0,1,2]){
+            const lit=row===1 && col===1 && style===1
+            r(col*40-50,22+47*row,20,29,lit?t.trim:style===0?"76619b":"965e9e",9)
+        }
+    })
+}
+function town(t,night){
+    p("0 362Q220 272 513 353T1002 304T1460 342V560H0Z",t.far)
+    p("0 432Q356 352 685 404T1460 363V600H0Z",night?"5b4888":"69b998")
+    if(night)rooftops(t)
+    else kennels()
     p("0 459Q210 433 525 487T1053 467T1460 486V603H0Z",t.land)
-    if(night){
-        l("0 307 Q204 430 492 358 T893 359",b,4)
-        for(const [x,y] of [[75,345],[230,382],[340,386],[436,370],[565,342],[700,310]])d(x,y,6,t.trim)
-    }
 }
 function future(t){
     for(let j=0;j<13;j++){
@@ -140,16 +165,14 @@ function orbit(t){
 }
 function heaven(t){
     for(let i=0;i<4;i++)o(1027,532,479-i*18,396-i*18,null,["ffaaa0","ffe79c","90efda","c9caff"][i],18)
-    for(const x of [75,647,858,1302]){
-        for(const j of [0,1,2])r(x+j*52,299,25,244,"fff5df",7)
-        r(x-17,275,161,26,t.far,7)
-        p((x-30)+" 278 l94 -61 94 61Z","fff7e2")
-    }
-    // Icy blue backlighting keeps white wings and haloes legible.
-    for(let j=0;j<12;j++)cloud(j*132,412+37*Math.sin(j*3),1.54,"83b3e3")
-    r(0,411,1460,203,"83b3e3")
-    for(let j=0;j<9;j++)cloud(j*198,544+24*Math.sin(j*3.4),1.74,t.land)
-    r(0,544,1460,72,t.land)
+    for(const [x,y,z] of [[74,264,1.1],[777,259,.91],[1042,303,.69],[1321,224,1.13]])at(x,y,z,()=>{
+        for(const j of [0,1,2])r(j*52,19,25,243,"fff5df",7)
+        r(-17,0,161,24,t.far,5)
+        p("-30 2L64 -59L158 2Z","fff7e2")
+    })
+    // Continuous banks keep the bases of overlapping clouds out of view.
+    p("0 337Q61 299 125 348C151 255 272 254 290 342Q349 308 398 373C469 264 568 301 590 362Q646 303 721 353C739 272 878 273 905 348Q959 307 1003 357C1090 276 1179 326 1191 382Q1254 305 1329 347Q1382 285 1460 313V612H0Z","83b3e3")
+    p("0 501Q47 406 139 447C195 360 311 372 334 468Q409 412 480 475C520 395 655 401 691 482Q756 425 828 463C857 367 1020 358 1044 456Q1115 409 1177 479C1223 388 1355 397 1384 461Q1421 420 1460 443V612H0Z",t.land)
 }
 function horizon(t){
     const n=t.n
@@ -157,11 +180,15 @@ function horizon(t){
     if([4,7,9].includes(n)){
         for(const [x,y,z] of [[74,37,8],[444,49,9],[216,268,16],[565,156,15],[673,51,9],[912,95,16],[1134,101,12],[1314,66,21],[358,300,9],[505,222,10]])glint(x,y,z,t.trim)
     }
-    if(n!==7){
+    if(n===4){
+        d(673,155,73,milk)
+        d(706,129,64,t.sky)
+    }else if(n===8){
+        d(738,99,61,milk)
+    }else if(n!==7){
         d(715,206,n===9?102:79,n===9?"ff8c43":milk)
-        if(n===4)d(746,180,69,t.sky)
     }
-    if(![4,7,9].includes(n)){
+    if(![4,7,8,9].includes(n)){
         for(const [x,y,z] of [[88,303,.76],[506,261,.66],[980,206,1],[1282,292,.7]])cloud(x,y,z,milk)
     }
     if(n===1)river(t)
