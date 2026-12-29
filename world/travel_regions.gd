@@ -89,3 +89,41 @@ const GOODS:={
 	"cargo/pool/stage_3":Rect2(776,932,240,155),
 	"cargo/pool/open":Rect2(1032,932,240,155),
 }
+
+const RIDES:={
+	"jumper":Rect2(8,8,288,288),
+	"orb":Rect2(312,8,256,256),
+	"canopy":Rect2(584,8,288,144),
+	"column":Rect2(888,8,160,280),
+	"foot":Rect2(1064,8,288,112),
+	"deck":Rect2(1368,8,288,56),
+	"booth":Rect2(8,312,232,288),
+	"chest":Rect2(256,312,288,168),
+	"airship":Rect2(560,312,288,288),
+	"weight":Rect2(864,312,288,248),
+	"rotor":Rect2(1168,312,288,288),
+	"pinwheel":Rect2(1472,312,288,288),
+	"drum":Rect2(8,616,288,224),
+	"keys":Rect2(312,616,288,144),
+	"basin":Rect2(616,616,288,112),
+	"bubble":Rect2(920,616,256,256),
+	"strike":Rect2(1192,616,288,176),
+	"stock":Rect2(1496,616,288,128),
+	"bell":Rect2(8,888,192,192),
+	"paper":Rect2(216,888,224,224),
+	"glass":Rect2(456,888,128,288),
+	"gate":Rect2(600,888,144,312),
+	"flipper":Rect2(760,888,288,104),
+}
+
+const PALETTES:=[
+	[Color("412039"),Color("962843"),Color("de4037"),Color("ff9564"),Color("ffc348"),Color("217675"),Color("ffe3ad")],
+	[Color("472234"),Color("913438"),Color("e16838"),Color("ffad52"),Color("ffd568"),Color("008887"),Color("f6bd78")],
+	[Color("193454"),Color("2962a2"),Color("3d9ee5"),Color("89e4ff"),Color("ffc23b"),Color("e55746"),Color("ffdf99")],
+	[Color("2a214e"),Color("653782"),Color("a061ce"),Color("e1a6ed"),Color("ffba55"),Color("00b8bc"),Color("f0b5b4")],
+	[Color("152b4c"),Color("13517b"),Color("008dbe"),Color("63f4e4"),Color("ffd33c"),Color("ff695a"),Color("d0f5ff")],
+	[Color("173d42"),Color("346749"),Color("75ae37"),Color("c1ec69"),Color("ffba2e"),Color("fb6742"),Color("ffe2a1")],
+	[Color("27164c"),Color("5740be"),Color("8159fd"),Color("ad94ff"),Color("6afde0"),Color("fd649e"),Color("c9c5ff")],
+	[Color("354680"),Color("a56735"),Color("efad46"),Color("ffe5a5"),Color("fff6ce"),Color("57b3d4"),Color("fff9e7")],
+	[Color("271733"),Color("592142"),Color("c63837"),Color("ff7335"),Color("ffbf32"),Color("ff9951"),Color("885063")],
+]
