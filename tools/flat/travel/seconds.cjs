@@ -36,24 +36,23 @@ module.exports=(t,add)=>{
     })
     add("fridge/milk",76,128,()=>{
         if(n!==4)return
-        r(0,0,76,128,accent,9);r(4,8,68,104,milk,7)
-        r(6,13,64,23,light,6);r(6,112,64,9,deep,4)
-        for(const x of [17,36,55])d(x,24,7,main)
-        p("12 60L23 49H39L50 60V102H12Z",main)
-        r(19,46,24,8,deep,3);r(14,70,34,25,light,3)
-        at(31,83,.26,()=>seal(t,milk))
+        r(0,0,76,128,accent,9)
+        r(0,0,76,31,main,8);r(10,12,34,7,light,3)
+        p("12 66Q12 60 23 49V42H39V49Q50 60 50 66V106H12Z",milk)
+        r(19,40,24,8,deep,3);r(12,70,38,25,light)
+        at(31,83,.26,()=>seal(t,shade))
     })
     add("fridge/pantry",76,128,()=>{
         if(n!==4)return
-        r(0,0,76,128,deep,13);r(5,4,66,117,shade,8)
-        r(9,9,58,79,deep,6);r(9,92,58,25,main,6)
+        r(0,0,76,128,main,10)
+        r(0,8,76,81,shade,5)
         for(let i=0;i<2;i++){
             const y=15+i*36
             for(const x of [13,34]){
                 r(x,y,18,30,x===13?accent:light,4);r(x,y,18,5,trim,2)
                 at(x+9,y+18,.15,()=>seal(t,white))
             }
-            r(8,y+30,48,4,trim)
+            r(0,y+30,76,4,trim)
         }
         r(24,100,28,6,light,3)
     })

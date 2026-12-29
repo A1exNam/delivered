@@ -6,9 +6,8 @@ function bed(t){
     const {n,main,accent,deep,shade,trim,light,wall}=t
     switch(n){
     case 3: // dog bed
-        r(8,5,136,68,shade,34);r(18,9,116,48,deep,24)
+        r(8,5,136,68,shade,34)
         l("9 39Q8 67 34 66H118Q143 68 142 39",main,17)
-        l("33 65h88",light,5)
         r(62,55,28,17,accent,4);at(76,64,.15,()=>seal(t,milk))
         break
     case 4: // basket
@@ -23,16 +22,15 @@ function bed(t){
         for(let i=0;i<9;i++)leaf(24+13*i,57,1-(i%3)*.1,(i-4)*9,i%2?light:main)
         p("5 25Q70 69 151 18L125 59L77 74L49 61L40 50L33 52Z",main)
         l("17 35Q73 83 143 33",light,6)
-        for(const x of [24,126])d(x,43,9,accent)
         break
     case 7: // two-seater shuttle
-        o(76,37,59,37,accent);o(76,36,55,32,deep)
+        o(76,37,59,37,deep)
         p("0 38H152L129 63L93 71H58L18 60Z",shade)
-        o(76,46,76,15,main);o(76,63,29,12,accent);o(76,65,21,7,deep)
-        many(7,i=>d(16+i*20,48,5,i%2?light:trim))
+        o(76,46,76,15,main);o(76,63,29,12,accent)
+        r(24,43,104,8,trim,4)
         break
     case 8:
-        cloud(77,55,.69,deep);cloud(79,51,.7,milk)
+        cloud(79,51,.7,light)
         cloud(78,75,.69,light);cloud(74,69,.68,white)
         star(76,58,27,main);star(29,53,18,main)
         break
@@ -46,7 +44,7 @@ function bed(t){
         many(7,i=>p((20+i*16)+" 56l10 14 6 -14Z",milk))
         break
     default:
-        r(18,0,116,61,shade,18);r(25,4,102,54,main,18)
+        r(18,0,116,61,main,18)
         r(12,41,128,24,light,10)
         for(const x of [1,122])r(x,20,29,44,main,14)
         r(6,54,140,15,deep,4)
@@ -62,7 +60,7 @@ function cushion(t,variant=0){
     }else if(n===6){
         o(22,18,17,18,milk);o(14,13,6,6,variant?accent:main);o(28,24,8,6,variant?trim:shade);d(27,8,3,main)
     }else if(n===8){
-        star(21,19,40,variant?accent:main);star(21,18,22,trim)
+        star(21,19,40,variant?accent:main)
     }else if(n===9){
         at(21,19,.4,()=>seal(t,variant?trim:light))
     }else{

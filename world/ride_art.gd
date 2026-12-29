@@ -172,8 +172,7 @@ func bubble(x:float,y:float,r:float,age:float)->void:
 		return
 	var center:=Vector2(x,y+r)
 	dot(x,y+r,r,Color("69f3ef66"))
-	draw_arc(center,r,0,TAU,40,LIGHT,4,true)
-	draw_arc(center,r-.5,.2,1.84,20,Color("ffbfe1"),6,true)
+	draw_arc(center,r-3,.2,1.84,20,Color("ffbfe1"),6,true)
 	draw_arc(center,r*.78,-2.8,-1.7,16,CREAM,7,true)
 	dot(x+r*.49,y+r*.47,r*.13,CREAM)
 	dot(x+r*.6,y+r*.8,r*.07,CREAM)

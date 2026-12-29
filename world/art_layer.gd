@@ -131,9 +131,12 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 			part("fridge/body",0,0,w,h)
 			if units==2:
 				var spread:float=sin(deg_to_rad(p[10]))
-				var door_width:float=72-14*spread
-				var center:float=-36+door_width*.5-64*spread
-				part("fridge/door",center,0,door_width,h-5)
+				# The local doors cover the entire cabinet. Insetting them
+				# exposed the darker backing on all four sides when closed.
+				var panel_width:=w if travel.number else 72.0
+				var door_width:float=panel_width-14*spread
+				var center:float=(door_width-panel_width)*.5-64*spread
+				part("fridge/door",center,0,door_width,h if travel.number else h-5)
 				part("fridge/handle",center+21,13,11,45)
 				if not travel.number:part("fridge/magnet",center-8,-43,17,17,-24)
 		"door":part("fridge/door",0,0,w,h)

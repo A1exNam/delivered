@@ -139,8 +139,7 @@ function booth(){
         line("20 97L70 43",mint,4)
     },.24)
     // An enamel ticket sign, under the eave rather than on the roof.
-    rect(12,6,84,36,dark,4)
-    rect(14,8,80,31,green,3,gold,2)
+    rect(12,6,84,36,green,5)
     at(54,24,1,()=>{
         path("-20 -10H20V-4A4 4 0 0 0 20 4V10H-20V4A4 4 0 0 0 -20 -4Z",sun)
         star(-4,0,16,wood)

@@ -132,10 +132,7 @@ function coffeeBar(){
     many(8,i=>rect(15+i*16,116,3,66,"a85541",1.5))
     rect(0,103,152,11,walnut,5)
     rect(0,102,152,7,ivory,3)
-    rect(14,122,124,54,walnut,22)
-    rect(14,119,124,54,teal,22,sun,3)
-    line("54 127H98M54 165H98",mint,2)
-    for(const x of [24,128])dot(x,146,2.4,gold)
+    rect(14,119,124,54,teal,18)
     rect(1,184,150,9,walnut,4)
     rect(6,183,140,4,honey,2)
 }

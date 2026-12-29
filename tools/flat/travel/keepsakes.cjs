@@ -1,4 +1,4 @@
-const {path:p,rect:r,oval:o,dot:d,line:l,at,group:g,many,star,milk,white}=require("../draw.cjs")
+const {path:p,rect:r,oval:o,dot:d,line:l,at,group:g,star,milk,white}=require("../draw.cjs")
 const {seal,leaf,blossom}=require("./motifs.cjs")
 const {plume}=require("./stalls.cjs")
 const {eye}=require("./giants.cjs")
@@ -9,20 +9,23 @@ function door(t){
     const {n,main,accent,deep,shade,trim,light,wall}=t
     switch(n){
     case 1:
-        r(0,0,76,128,shade,7);r(5,6,66,114,accent,5,trim,3)
-        for(const y of [10,99])r(9,y,58,16,main,3)
-        o(36,61,29,33,deep);o(36,59,25,28,wall)
-        l("16 66Q32 61 39 36M29 56L42 61",shade,3)
-        blossom(43,57,.64);blossom(35,42,.53);blossom(24,62,.48)
-        leaf(37,84,.34,-53,accent);leaf(37,84,.37,35,accent)
-        for(const y of [17,107])d(37,y,5,trim)
+        // Celadon enamel, lacquered freezer compartment and a plum branch.
+        r(0,0,76,128,accent,10)
+        p("0 33V10Q0 0 10 0H66Q76 0 76 10V33Z",main)
+        r(0,30,76,5,shade);r(13,15,28,6,trim,3)
+        d(31,74,25,wall)
+        p("3 96Q31 75 37 53Q38 76 8 103Z",shade)
+        l("21 82L16 63 M30 73L44 77",shade,3)
+        blossom(43,77,.53);blossom(37,57,.61);blossom(15,66,.49)
+        leaf(16,87,.28,-46,light)
+        r(0,116,76,12,shade,5)
         break
     case 2:
-        r(0,0,76,128,shade,18)
-        p("6 8H70Q59 70 70 120H6Q20 61 6 8",main)
-        for(const y of [12,91]){
-            r(6,y,64,26,deep,4)
-            many(4,i=>p((6+i*16)+" "+(y+12)+"l8 -11 8 11 -8 12Z",i%2?trim:accent))
+        r(0,0,76,128,main,13)
+        p("0 19Q21 60 11 126Q0 127 0 110Z",shade)
+        for(const y of [9,95]){
+            r(0,y,76,23,shade,3)
+            for(const x of [0,25,50])p(x+" "+y+"l13 11 -13 12 12 0 13 -12 -13 -11Z",x===25?trim:accent)
         }
         at(32,64,.55,()=>seal(t,milk))
         break
@@ -32,46 +35,53 @@ function door(t){
         for(const x of [22,52])l(x-7+" 29q7 -10 14 0",milk,4)
         p("31 33h12l-6 7Z",accent)
         r(0,46,76,6,deep)
-        r(4,56,68,64,accent,6)
+        r(0,53,76,68,accent,5)
         o(27,83,19,12,milk);p("38 84L51 71V95Z",milk);d(18,81,3,deep)
-        for(const x of [12,24,36])r(x,106,7,5,deep,2)
+        r(10,106,32,5,shade,2)
         break
     case 6:
-        r(0,0,76,128,deep,13);r(5,6,66,113,"be582b",20)
-        p("9 43L32 10L63 19L57 86L38 110L12 87Z",trim)
+        r(0,0,76,128,"be582b",13)
+        p("0 33L27 0H53L76 23V82L33 121L0 89Z",trim)
+        p("0 33L27 0L18 37L0 89Z M76 23V82L33 121L54 77Z",light)
         p("21 44Q12 21 32 19Q55 13 54 47L40 46L30 58L11 50Z",shade)
         d(31,32,8,trim);d(18,40,4,trim)
         l("43 47Q19 89 46 92Q54 87 49 81M19 54L39 66M17 66L41 76M21 79L35 86",shade,5)
         l("15 34L22 20M47 24l6 9",milk,4)
         break
     case 7:
-        r(0,0,76,128,deep,25);r(4,5,68,116,shade,21);r(8,10,60,94,trim,24);r(12,14,52,84,deep,23)
-        o(36,45,19,23,accent);eye(35,42,11,deep,0)
-        l("27 60Q13 85 32 82M43 57Q59 88 41 83",accent,6)
-        d(24,23,3,milk);d(48,68,3,milk)
-        r(21,109,32,7,deep,3);r(23,110,15,4,accent,2)
+        r(0,0,76,128,shade,21)
+        r(0,12,76,86,deep,19)
+        for(const x of [18,31,44])l(x+" 55q-10 33 4 25",accent,7)
+        o(32,46,22,22,accent);eye(32,46,13,deep,0)
+        p("5 44L25 14H34L6 55Z",white+"61")
+        r(17,107,42,9,trim,5)
         break
     case 8:
-        r(0,0,76,128,main,12);r(4,4,68,117,milk,10)
-        p("10 114V43A28 28 0 0 1 66 43V114Z",deep)
-        for(const x of [18,31,44,57])r(x-2,34,5,76,light,2)
-        for(const y of [40,89])r(8,y,60,6,main,3)
-        at(33,62,.55,()=>seal(t,white))
-        star(38,18,26,main)
+        r(0,0,76,128,milk,10)
+        p("0 114V46A38 38 0 0 1 76 46V114Z","77b5dc")
+        p("0 92Q6 77 17 81Q24 62 37 78Q51 76 55 95Q67 83 76 94V116H0Z",white)
+        for(const x of [5,20,35,50,65]){
+            const y=58-Math.min(x,70-x)
+            r(x,y,6,115-y,main,3)
+        }
+        p("0 112V77Q38 56 76 77V112Z",main)
+        p("0 112V87Q36 67 36 83V112Z M76 112V87Q40 67 40 83V112Z",light)
+        star(38,45,38,trim);r(0,113,76,13,main,4)
         break
     case 9:
         r(0,0,76,128,shade,10)
-        r(3,5,70,23,deep,4);many(5,i=>r(8+i*13,9,7,14,i%2?main:trim,3))
-        p("4 100V66A34 34 0 0 1 72 66V100Z",deep)
+        r(0,10,76,12,main,4);r(21,12,34,7,trim,3)
+        p("0 100V66A38 38 0 0 1 76 66V100Z",deep)
         at(34,66,.66,()=>seal(t,light))
-        r(4,107,68,15,deep,6);r(21,111,34,6,main,3)
+        r(0,100,76,8,main,4)
         break
     default:r(0,0,76,128,main,10);at(38,63,.58,()=>seal(t))
     }
 }
 function cabinet(t){
-    const {n,main,accent,deep,light,trim}=t
-    r(0,0,76,128,deep,n===7?23:11)
+    const {n,main,accent,deep,light,trim,shade}=t
+    // The closed door hides the shelves, leaving a shadow under the unit.
+    r(0,0,76,128,shade,n===7?23:11)
     for(const y of [19,57,94]){
         r(6,y-9,64,33,n===7?main:light,6)
         for(const x of [23,50])at(x,y+12,.68,()=>{
@@ -104,24 +114,22 @@ function theatre(t){
     }
     if(n===8){
         at(10,11,.72,()=>g("scale(-1 1)",()=>plume(t)))
-        at(114,11,.72,()=>plume(t));o(62,37,48,35,main);o(62,37,42,30,deep)
+        at(114,11,.72,()=>plume(t));o(62,38,48,34,main);o(62,32,47,31,deep)
         return
     }
     if(n===7){
         p("1 31Q19 1 64 1Q111 1 123 31Q123 70 64 70Q2 70 1 31",main)
         o(62,35,53,28,deep);return
     }
-    r(0,2,124,70,main,15);r(3,0,118,65,light,12);r(7,6,89,54,deep,10)
+    r(0,0,124,72,light,15);r(0,0,94,72,deep,14)
     for(const y of [17,34])d(108,y,6,deep)
     r(102,44,12,13,accent,3)
 }
 function screen(t){
     const {n,deep,main,accent,trim,light}=t
     if(n===2){
-        d(54,34,22,main);d(53,34,16,trim)
-        l("21 52L46 49L52 28",deep,3)
-        p("34 31Q30 24 48 23Q57 15 68 27Q56 32 34 31",deep)
-        l("28 47H78",deep,3)
+        d(54,34,26,main);d(56,30,17,trim)
+        p("28 51Q45 42 46 27L39 26Q57 14 74 28L52 30L49 45L85 52Z",deep)
     }else if(n===5){
         for(const x of [34,64])r(x,18,8,18,light,4)
         l("44 43q10 10 20 0",trim,4)

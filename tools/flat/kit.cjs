@@ -58,20 +58,13 @@ function tank(){
     rect(6,81,188,3,teal,1)
 }
 function dish(){
-    // A wide, shallow bowl seen from just above its rim. The recessed
-    // centre, spun blue edge and small foot all use the same perspective.
+    // Shallow porcelain, with a single cast shadow inside the bowl.
     oval(66,34,41,3.8,"58344755")
-    oval(66,32,36,4.7,"196580")
-    path("1 14Q8 31 43 34Q66 36 89 34Q124 31 131 14Z","4aabb4")
-    path("1 13Q9 29 42 32Q66 34 90 32Q122 29 131 13Z","ade3df")
-    path("1 13Q12 28 44 30Q66 32 88 30Q120 28 131 13Z",milk)
-    oval(66,14,66,14,"328795")
+    rect(33,28,66,8,teal,4)
+    path("0 13Q12 32 44 32H88Q120 32 132 13Z","82d2c9")
     oval(66,13,66,13,milk)
-    oval(66,13,60,10.8,"f9af44")
-    oval(66,13,56,9.3,"fff5da")
-    oval(66,13,47,7.7,"e6bb86")
-    oval(66,14,46,6.6,"ffebc1")
-    line("11 10Q18 7 28 6M102 20Q112 19 118 16",white,2.1)
+    oval(66,13,53,8,"ffdfa0")
+    path("13 13C14 3 109 1 119 13Q76 5 13 13","f9b56b")
 }
 function platform(){
     rect(11,32,154,12,ink,5)

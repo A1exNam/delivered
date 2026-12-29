@@ -22,17 +22,16 @@ function bundle(t){
         many(7,j=>p((7+14*j)+" 13l7 -6 7 6 -7 6Z",j%2?trim:accent))
         break
     case 3: // meaty ends and a pressed paw stamp
-        for(const y of [8,13])for(const x of [9,101])d(x,y,8,"a0532c")
-        r(8,4,94,14,"a0532c",6)
-        for(const y of [7,12])for(const x of [9,101])d(x,y,7,milk)
-        r(7,4,97,11,milk,5)
-        r(39,2,32,16,accent,5);at(55,10,.14,()=>seal(t,milk))
+        for(const y of [6,14])for(const x of [8,102])d(x,y,6,milk)
+        r(7,4,97,12,milk,5)
+        p("12 13H98L94 17H16Z","f2be7e")
+        r(41,1,28,18,accent,4);at(55,10,.15,()=>seal(t,milk))
         break
     case 5:
-        r(2,2,106,17,deep,4);r(4,2,102,12,main,2)
+        r(2,2,106,17,main,4);r(2,13,106,6,shade,2)
         l("9 10H28L36 5M101 10H82L74 5",light,3)
-        r(40,5,30,11,deep,2);r(45,8,20,5,trim,2)
-        many(7,i=>r(23+i*10,15,4,6,trim))
+        r(40,2,30,14,deep,2)
+        many(4,i=>r(43+i*7,13,4,7,trim))
         break
     case 6:
         p("8 2L97 0L109 10L100 20H5L0 10Z","a8643b")
@@ -70,15 +69,14 @@ function shell(t){
         l("5 33Q26 39 40 14M34 79Q37 50 66 44",milk,5)
         at(33,46,.24,()=>seal(t,deep),-25);o(13,44,4,8,"effc99")
     }else if(n===5){
-        r(4,4,62,86,deep,23);r(9,8,52,76,main,20)
-        r(1,28,68,31,deep,12);l("21 44l4 -6 5 6M41 44l4 -6 5 6",light,4)
-        l("25 18h20",trim,6);r(21,68,28,7,deep,3)
-        many(3,i=>d(28+i*7,71,2,light))
+        r(4,4,62,86,main,24)
+        r(1,28,68,31,deep,12);l("19 44l6 -6 6 6M39 44l6 -6 6 6",light,4)
+        r(25,1,20,9,trim,4);r(21,68,28,7,light,3)
     }else if(n===7){
         p("35 0C65 0 95 92 35 92C-25 92 5 0 35 0",main)
-        o(35,50,27,34,accent);o(35,52,22,28,deep)
-        eye(34,48,14,trim,0);d(30,48,9,deep);d(26,44,4,milk)
-        l("13 72Q34 89 59 72",trim,4);o(27,11,7,4,light)
+        p("1 56Q31 82 69 49C74 106 -4 108 1 56",accent)
+        d(34,46,22,trim);eye(32,45,11,deep,-2)
+        o(27,14,7,4,light)
     }else{
         p("35 0C65 0 95 92 35 92C-25 92 5 0 35 0",n===6?"c9ed97":n===9?deep:milk)
         p("4 71Q35 79 66 71C55 101 15 96 4 71",light)

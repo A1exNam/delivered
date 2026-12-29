@@ -16,8 +16,8 @@ function cup(t){
         r(1,11,28,5,main,2)
     }else if(n===7){
         // Eye flasks. The four bottles are removed individually by the tray.
-        p("7 6H23V17Q35 41 22 47H8Q-4 41 7 17Z",main,deep,2)
-        r(4,3,22,9,trim,4);o(15,32,12,12,accent);d(15,32,9,milk)
+        p("7 6H23V17Q37 41 22 47H8Q-7 41 7 17Z",main)
+        r(4,3,22,9,trim,4);d(15,32,10,milk)
         d(13,31,6,deep);d(11,29,2.5,trim)
     }else if(n===3){
         r(2,15,26,33,main,5);r(2,24,26,15,milk,2)
@@ -73,18 +73,18 @@ function tank(t){
     const {n,main,accent,light,trim,deep}=t
     const lava=n===9,metal=n===5,sky=n===8
     const water=lava?"fc7338":metal?"146589":sky?"80c6f0":"48bace"
-    r(1,0,108,80,deep,metal?18:12);r(6,8,98,65,lava?trim:"91e7ee",9)
-    r(6,19,98,53,water,7)
+    r(2,5,106,69,lava?trim:"91e7ee",5)
+    p("2 17Q21 12 55 18T108 17V74H2Z",water)
     for(const x of [17,92]){
         if(metal){r(x-7,52,15,17,deep,4);r(x-4,38,7,23,light,3)}
         else {leaf(x,68,.49,-18,main);leaf(x,68,.4,26,trim)}
     }
-    p("6 57Q45 73 104 56V71H6Z",lava?deep:trim)
+    p("2 57Q45 73 108 56V74H2Z",lava?deep:trim)
     r(0,0,110,8,main,3);r(0,73,110,7,main,3)
     if(n===1)l("2 2Q55 13 108 2",trim,4)
     if(lava||n===6)for(const x of [12,25,79,90])p(x+" 6l6 10 5 -10Z",milk)
     if(sky)for(const x of [14,96])o(x,64,14,10,milk)
-    if(metal)for(let i=0;i<5;i++)r(32+i*10,2,6,6,light,1)
+    if(metal)r(32,1,46,5,light,2)
     p("12 39L37 8H48L15 51Z",white+"88")
     for(const [x,y] of [[22,41],[30,27]])d(x,y,4,null,milk,2)
 }

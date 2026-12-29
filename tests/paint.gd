@@ -902,6 +902,13 @@ func check_chapters(view:WorldView)->void:
 			seen[name_key]=item.transform*item.get_rect()
 		check_tour_van(view,spec,road,seen)
 		check_parcel_icon(icon,spec,seen,art.number)
+		if spec.cargo.id=="FR":
+			# A smaller closed door leaves a dark rim from the shelf behind it.
+			var body_bounds:Rect2=seen.get("cargo/fridge/body",Rect2())
+			var door_bounds:Rect2=seen.get(art.parcel_key("cargo/fridge/door"),Rect2())
+			if not body_bounds.is_equal_approx(door_bounds):
+				push_error("Inset cabinet door on "+id)
+				failures+=1
 		var surface:="travel/counter" if spec.tray.is_empty() else "ride/deck"
 		if spec.rooms[0][3]=="nest":surface="travel/basket"
 		if not seen.has(surface) or not seen.has("travel/shelf"+str((slot-1)%3)):

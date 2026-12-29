@@ -34,7 +34,7 @@ function rotor(t,small=false){
                 l("0 -4Q-32 -27 13 -48",accent,12)
                 d(14,-46,17,deep);d(14,-46,13,trim);d(16,-43,9,deep);d(12,-48,4,milk);break
             case 8:
-                l("0 -9V-45",main,6);star(0,-45,50,trim);star(0,-45,28,main);break
+                l("0 -9V-45",shade,6);star(0,-45,50,main);break
             case 9:
                 p("0 -6Q-37 -36 2 -62Q-4 -46 13 -47L20 -61Q32 -24 0 -6",main)
                 p("0 -12Q-15 -41 4 -46Q17 -32 0 -12",trim)

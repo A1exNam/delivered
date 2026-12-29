@@ -35,6 +35,9 @@ function art(key,w,h,draw,res=catalog.get(key)) {
     else jobs.push(image.toFile(file))
 }
 function paint(c,k,s){
+    // Keep silhouettes flat. Cords, expressions and open highlights are
+    // independent linework, never a stroke around a filled shape.
+    if(check && c && s) throw Error("Outline around a filled shape in "+[...keys].at(-1))
     return ' fill="'+(c?"#"+c:"none")+'"'+(s?' stroke="#'+k+'" stroke-width="'+s+'"':"")
 }
 function rect(x,y,w,h,c,r=0,k,s){

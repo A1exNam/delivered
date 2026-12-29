@@ -52,7 +52,8 @@ function crack(){
 for(const prefix of ["tv","tank"])part(prefix+"/crack",100,64,crack)
 part("tank/base",110,80,()=>rect(1,68,108,12,ink,4))
 part("tank/glass",110,80,()=>{
-    rect(2,4,106,74,"53cdd7",5,ink,4)
+    rect(2,4,106,74,"53cdd7",5)
+    rect(0,0,110,7,teal,3)
     path("5 45L31 6H45L5 68",mint)
 })
 part("tank/spring",60,60,()=>line("4 3H56L4 22H56L4 42H56L4 57H56",ink,5))
@@ -213,8 +214,8 @@ part("duck/beak",24,16,()=>{
     path("0 1L24 0Q25 9 3 9",orange)
 })
 part("duck/crown",34,24,()=>{
-    path("2 5L11 12L17 2L23 12L32 5L29 23H5Z",sun,red,2)
-    for(const x of [2,17,32])dot(x,x==17?3:5,2.3,red)
+    path("1 3L11 10L17 0L23 10L33 3L29 23H5Z",sun)
+    rect(4,20,26,4,red,2)
     dot(17,16,3,tomato)
 })
 for(const [i,key] of ["folded","stage_1","stage_2","stage_3","open"].entries()){

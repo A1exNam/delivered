@@ -18,12 +18,10 @@ function surf(){
     path("13 36Q21 14 46 14H183Q201 14 210 27H55Q27 27 13 36",white)
     line("26 27Q33 24 53 24H198",gold,4)
     for(const x of [20,64,108]){
-        rect(x,33,38,29,glass,7,ink,3)
-        path((x+4)+" 51v-11q0 -4 5 -4h25v4z","41809a")
-        line((x+8)+" 50l11 -12m-5 15l11 -12","65a8b7",2)
+        rect(x,33,38,29,glass,7)
+        path((x+15)+" 33h12l-14 29h-10z","41809a")
     }
-    path("154 65V38Q154 31 162 31H195Q202 31 206 39L221 64Q206 59 187 70Q154 85 154 65",ink)
-    path("160 66V37H194L209 58L172 69Z",glass)
+    path("154 65V38Q154 31 162 31H195Q202 31 206 39L221 64Q206 59 187 70Q154 85 154 65",glass)
     path("196 34L203 39L214 58H206Z",mint)
     path("11 87C85 65 93 98 144 88Q126 84 130 79C153 94 176 85 196 78Q166 101 125 96C75 89 51 84 11 91",mint)
     rect(5,101,242,11,"cce6dc",5)
@@ -40,7 +38,7 @@ function surf(){
     // Straps on the side rack wrap around a sunset longboard.
     at(23,66,1,()=>{
         path("5 -7L2 -20Q10 -21 19 -8Z",tomato)
-        path("2 -8C35 -14 99 -14 123 0C99 13 38 14 2 8Z",tomato,milk,3)
+        path("2 -8C35 -14 99 -14 123 0C99 13 38 14 2 8Z",tomato)
         path("4 1H119Q88 12 4 7Z",orange)
         line("5 0H120",sun,3)
         path("29 -11L40 10H47L36 -11ZM43 -11L54 11H57L46 -11Z",milk)
@@ -154,7 +152,7 @@ function hub(i){
         dot(24,24,5,c)
         dot(22,22,1.5,milk)
     }else{
-        dot(24,24,18,grape,c,2)
+        dot(24,24,18,grape)
         many(6,j=>group("rotate("+j*60+" 24 24)",()=>path("22 22L20 9Q23 7 28 10L25 20Z","ad9cf9")))
         dot(24,24,9,midnight)
         dot(24,24,6,c)

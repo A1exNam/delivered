@@ -84,7 +84,6 @@ function arm(name,skin,shirt,pose){
     const startled=pose=="gasp"
     const elbow=lift?"1 111":"6 131"
     const sleeve="24 96Q12 97 "+elbow
-    line(sleeve,plum+"35",26)
     line(sleeve,bare?skin:shirt,23)
     if(!bare)line(lift?"4 101L15 109":"0 117L17 122",cuff,5)
     let [x,y,angle]=({wave:[-6,75,-12],cheer:[-8,78,-18],gasp:[18,94,15],
@@ -191,8 +190,7 @@ function resident([name,skin,hair,shirt],mood){
     oval(20,61,6,4,blush);oval(57,62,7,4,blush)
     if(name=="passenger"||name=="neighbor"||name=="conductor"){
         const frame=name=="neighbor"?"853e67":ink
-        for(const x of [23,51])dot(x,52,12,"fffcf135",frame,3.2)
-        line("35 51h4M64 50L72 48",frame,3)
+        line("11 49Q11 63 23 63Q35 63 35 50H39Q39 63 51 63Q63 63 63 49L72 47",frame,3)
     }
     for (const x of [24,50]){
         const y=shock?38:42

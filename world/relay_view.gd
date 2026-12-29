@@ -141,7 +141,6 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 			draw_colored_polygon(PackedVector2Array([Vector2(x-21,y-6),Vector2(x+21,y-48),
 				Vector2(x+21,y-23),Vector2(x-21,y+19)]),Color("e4ffffc9"))
 			line(x-20,y+31,x+20,y-9,5,Color("edffff"))
-			draw_rect(Rect2(x-22,y-h+2,44,2*h),Color("edffff"),false,3,true)
 			line(x-22,y+h,x+22,y+h,5,TEAL)
 		else:
 			tile(Tile.TARGET,x,y-h-4,97)
