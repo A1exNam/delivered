@@ -27,6 +27,9 @@ func _init()->void:
 		quit(1)
 		return
 	print("PASS startup")
+	if not run_checked("theme reload",["--script","res://tests/theme_reload.gd"],"PASS theme reload"):
+		quit(1)
+		return
 	var cases:={"catalog":"PASS catalog","reference":"Reference:","physics":"Physics checks=","campaign_run":"Campaign checks=","paint":"Painted orders","screens":"Rendered screens=","input_cases":"Input checks="}
 	var ok:=0
 	for script in cases:

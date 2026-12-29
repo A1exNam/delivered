@@ -15,13 +15,13 @@ func deck(x:float,y:float,w:float,angle:=0.0)->void:
 	part("deck",x,y,w,w*28/144,angle)
 
 func hinge_pin(x:float,y:float,r:float)->void:
-	dot(x,y,r,outline)
-	dot(x,y,r*.58,edge)
+	dot(x,y,r,self.outline)
+	dot(x,y,r*.58,self.edge)
 	dot(x-r*.1,y-r*.1,r*.23,CREAM)
 
 func wheel(x:float,y:float,r:float,angle:float)->void:
 	draw_set_transform(Vector2(x,y),angle)
-	draw_texture_rect(travel.textures["travel/wheel"],Rect2(-r,-r,r*2,r*2),false)
+	draw_texture_rect(self.travel.textures["travel/wheel"],Rect2(-r,-r,r*2,r*2),false)
 	draw_set_transform(Vector2.ZERO)
 
 func booth(x:float,y:float,w:float)->void:
@@ -34,8 +34,8 @@ func booth(x:float,y:float,w:float)->void:
 		var rise:=(FLOOR-foot)/count
 		for i in count:
 			var width:=w*(1.0-i*.32/count)
-			draw_rect(Rect2(x-width*.5,FLOOR-rise*(i+1),width,rise+1),shade)
-			draw_rect(Rect2(x-width*.5,FLOOR-rise*(i+1),width,rise*.46),enamel)
+			draw_rect(Rect2(x-width*.5,FLOOR-rise*(i+1),width,rise+1),self.shade)
+			draw_rect(Rect2(x-width*.5,FLOOR-rise*(i+1),width,rise*.46),self.enamel)
 		footing(x,w*1.1)
 	part("booth",x,foot-height,w*.89,height)
 	part("canopy",x,y,w,cap)
@@ -46,8 +46,8 @@ func stall(x:float,y:float,w:float)->void:
 	var stock_top:=counter-w*.68
 	for side in [-1,1]:
 		var post:float=x+side*w*.32
-		line(post,y+w*.16,post,counter,9,outline)
-		line(post,y+w*.16,post,counter,4,enamel)
+		line(post,y+w*.16,post,counter,9,self.outline)
+		line(post,y+w*.16,post,counter,4,self.enamel)
 	part("chest",x,counter-w*.46,w*.95,w*.56)
 	part("stock",x,stock_top,w*.85,w*.38)
 	part("canopy",x,y,w,w*.5)
@@ -61,8 +61,8 @@ func scissors(x:float,top:float,bottom:float,w:float)->void:
 		var b:=lerpf(top,bottom,float(i+1)/count)
 		for side in [-1,1]:
 			var span:float=side*w*.31
-			line(x-span,a,x+span,b,13,outline)
-			line(x-span,a,x+span,b,7,enamel if side==1 else edge)
+			line(x-span,a,x+span,b,13,self.outline)
+			line(x-span,a,x+span,b,7,self.enamel if side==1 else self.edge)
 			hinge_pin(x+span,b,7)
 		hinge_pin(x,(a+b)*.5,9)
 
@@ -74,8 +74,8 @@ func truck(x:float,y:float,w:float)->void:
 	scissors(x,base,top+15*unit,w)
 	# The service truck uses the district fleet's cab, driver and axles.
 	draw_set_transform(Vector2(x,top),0,Vector2(unit,unit))
-	draw_texture_rect(travel.textures["travel/cab0"],Rect2(-126,0,252,132),false)
-	draw_texture_rect(travel.textures["travel/driver2"],Rect2(18,21,66,59),false)
+	draw_texture_rect(self.travel.textures["travel/cab0"],Rect2(-126,0,252,132),false)
+	draw_texture_rect(self.travel.textures["travel/driver2"],Rect2(18,21,66,59),false)
 	draw_set_transform(Vector2.ZERO)
 	for side in [-1,1]:wheel(x+side*74*unit,FLOOR-r,r,x/r)
 	part("chest",x,y,w,w*.51)
@@ -89,22 +89,22 @@ func instrument(x:float,y:float,w:float,age:float,is_drum:bool)->void:
 	else:
 		for side in [-1,1]:
 			stand(x+side*w*.31,base-16,w*.29)
-		line(x-w*.27,base+20,x+w*.27,base+20,7,outline)
+		line(x-w*.27,base+20,x+w*.27,base+20,7,self.outline)
 	part("drum" if is_drum else "keys",x,y,w,height*(1-.09*strike))
 	if strike>0:
 		for i in 3:
 			var dx:=(i-1)*w*.27
 			var lift:=strike*(18 if i%2 else 10)
-			ellipse(x+dx,y-lift,5*strike,3*strike,edge)
+			ellipse(x+dx,y-lift,5*strike,3*strike,self.edge)
 	music(x,y,age)
 
 func district_fan(x:float,y:float,w:float,age:float)->void:
 	var r:=w*.455
 	var hub:=y+r+6
 	stand(x,hub,w*.4)
-	dot(x,hub,r+3,outline)
-	dot(x,hub,r,enamel)
-	dot(x,hub,r-5,outline)
+	dot(x,hub,r+3,self.outline)
+	dot(x,hub,r,self.enamel)
+	dot(x,hub,r-5,self.outline)
 	var spin:=clock*3.1+smoothstep(0,.64,age)*4.2
 	part("rotor",x,hub,r*1.93,r*1.93,spin,.5,.5)
 	gusts(x,y,r,age)
@@ -117,7 +117,7 @@ func leap(x:float,y:float,w:float,age:float)->void:
 	var turn:=.09*sin(clock*3)*(1-up)
 	if up>0:turn+=.29*sin(PI*clampf(age*2,-1,1))
 	# Crop against the inside of the pool so no feet protrude below the rim.
-	var section:Texture2D=travel.textures["ride/jumper"]
+	var section:Texture2D=self.travel.textures["ride/jumper"]
 	var ratio:=clampf((pool_y+11-now)/size,0,1)
 	draw_set_transform(Vector2(x,now),turn)
 	draw_texture_rect_region(section,Rect2(-size*.5,0,size,size*ratio),
@@ -135,9 +135,9 @@ func pearl(x:float,y:float,w:float,age:float)->void:
 			var u:=fposmod(clock*.53+i*.25,1)
 			var dx:=size*(.32+.17*u)*(1 if i%2 else -1)
 			var center:=Vector2(x+dx+4*sin(clock*3+i),lerpf(FLOOR-29,y+size*.5,u))
-			draw_arc(center,6+i,0,TAU,20,Color(foam,.92*sin(PI*u)),2,true)
+			draw_arc(center,6+i,0,TAU,20,Color(self.foam,.92*sin(PI*u)),2,true)
 	elif age<.63:
-		if age<.19:draw_arc(Vector2(x,y+size*.5),size*.5+85*age,0,TAU,38,Color(foam,1-age/.19),5,true)
+		if age<.19:draw_arc(Vector2(x,y+size*.5),size*.5+85*age,0,TAU,38,Color(self.foam,1-age/.19),5,true)
 		spray(x,y+size*.27,age)
 
 func turret(x:float,y:float,w:float,age:float)->void:
@@ -148,12 +148,12 @@ func turret(x:float,y:float,w:float,age:float)->void:
 	# The barrel is a tree trunk in the jungle, split basalt in the caldera.
 	part("column",x,y,w*1.22,height,angle)
 	var axle:=FLOOR-w*.24
-	bar(center-w*.36,axle-20,w*.87,28,outline)
+	bar(center-w*.36,axle-20,w*.87,28,self.outline)
 	for side in [-1,1]:wheel(center+side*w*.245+10,axle,w*.24,recoil*.34)
 	draw_set_transform(Vector2(x,y+3),angle,Vector2(1,.2))
-	dot(0,0,w*.43,outline)
-	dot(0,0,w*.39,edge)
-	dot(0,0,w*.32,outline)
+	dot(0,0,w*.43,self.outline)
+	dot(0,0,w*.39,self.edge)
+	dot(0,0,w*.32,self.outline)
 	draw_set_transform(Vector2.ZERO)
 	if age>=0 and age<.52:
 		var t:=age/.52
@@ -164,7 +164,7 @@ func turret(x:float,y:float,w:float,age:float)->void:
 			image("fx/puff",x+spread+lift*.2,y-lift,d,d,17*i,1-t*t)
 
 func station(kind:String,x:float,y:float,w:float,age:float)->void:
-	if district<=0:
+	if self.district<=0:
 		super.station(kind,x,y,w,age)
 		return
 	var bend:=sin(PI*clampf(age/.18,0,1))*8.0
@@ -182,17 +182,17 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 				part("chest",x,top+i*tier,w*(1.0-.09*(i%2)),tier+1)
 		"board":
 			stand(x-w*.19,top+9,w*.52)
-			line(x-w*.19,top+76,x+w*.33,top+10,10,outline)
-			line(x-w*.19,top+76,x+w*.33,top+10,5,edge)
+			line(x-w*.19,top+76,x+w*.33,top+10,10,self.outline)
+			line(x-w*.19,top+76,x+w*.33,top+10,5,self.edge)
 			deck(x,top,w,bend*.012)
 		"cart":stall(x,top,w)
 		"truck":truck(x,top,w)
 		"crane":
 			var swing:=sin(3.4*clock)
 			var size:=minf(w,h)
-			line(x-17*swing,-2,x,top+4,6,outline)
-			line(x-17*swing+1,-2,x+1,top+4,2,edge)
-			draw_arc(Vector2(x,top),10,0,TAU,22,outline,5,true)
+			line(x-17*swing,-2,x,top+4,6,self.outline)
+			line(x-17*swing+1,-2,x+1,top+4,2,self.edge)
+			draw_arc(Vector2(x,top),10,0,TAU,22,self.outline,5,true)
 			part("weight",x,top,size,size*.86,swing*.06)
 		"lift":
 			var rail:=top+w*.455

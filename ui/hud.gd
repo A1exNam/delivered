@@ -151,7 +151,7 @@ func goods_name(spec:LevelSpec)->String:
 
 func parcel_icon(spec:LevelSpec,x:float,y:float,extent:float)->void:
 	# Next and the route map may preview a different world than the street.
-	travel.select(TravelArt.chapter(spec.id) if flow.session.coast else 0,TravelArt.SetType.ICON)
+	self.travel.select(TravelArt.chapter(spec.id) if flow.session.coast else 0,TravelArt.SetType.ICON)
 	cargo_icon(spec.cargo,x,y,extent)
 
 func ready_tour()->void:
@@ -516,8 +516,8 @@ func coin(x:float,y:float,size:float)->void:
 func garage()->void:
 	var ss:=flow.session
 	driver_skin=ss.driver
-	travel.select(TravelArt.chapter(flow.level.id) if ss.coast else 0,TravelArt.SetType.GARAGE)
-	var names:Array=SessionState.DRIVERS if not travel.number else TravelNames.DRIVERS[travel.number-1]
+	self.travel.select(TravelArt.chapter(flow.level.id) if ss.coast else 0,TravelArt.SetType.GARAGE)
+	var names:Array=SessionState.DRIVERS if not self.travel.number else TravelNames.DRIVERS[self.travel.number-1]
 	heading(English.COPY.garage)
 	pic("pier/bay",296,365,480,405)
 	var first:=next
@@ -563,7 +563,7 @@ func garage()->void:
 			pic("ui/heart_plate",x,477,78,78).modulate=Color("ffdf75")
 		else:pic("ui/heart_plate",x,477,79,79).modulate=Color("dfedea" if locked else "b9e8e7")
 		var size:=74 if key==over and not locked else 67
-		pic(courier(i),x,477,size,size*.89 if travel.number else float(size),0,.65 if locked else 1.0)
+		pic(courier(i),x,477,size,size*.89 if self.travel.number else float(size),0,.65 if locked else 1.0)
 		var title:String="Level "+str(threshold) if locked else names[i]
 		text_at(title,x,537,94,21,false,driver_skin==i)
 

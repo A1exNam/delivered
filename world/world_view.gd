@@ -137,7 +137,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		relay_view.z_index=order
 		relay_view.position=Vector2(0,-elevation)
 		relay_view.show()
-		relay_view.use_art(travel)
+		relay_view.use_art(self.travel)
 		relay_view.paint(s,physical,elapsed,data,poses)
 	elif relay_view!=null:relay_view.hide()
 	if elapsed<0 and s.relay.is_empty():
@@ -254,7 +254,7 @@ func window_trim()->void:
 			pic("mech/gate",gate+6,top+h*.5 if s.shutter[3] else low-h*.5,19,maxf(h,1))
 	if not s.bus.is_empty():
 		for x in [facade_left+58,facade_right-58]:
-			pic("travel/wheel" if travel.number else "mech/bus_wheel",x,569+elevation,87,87,rad_to_deg(gate/43))
+			pic("travel/wheel" if self.travel.number else "mech/bus_wheel",x,569+elevation,87,87,rad_to_deg(gate/43))
 
 # The two detached tiers collide with the street independently. Separate
 # their silhouettes on impact when they would otherwise cover one another.
@@ -390,7 +390,7 @@ func paint_brake_mark(road:BrakeRun,braking:float,drive_frame:float)->void:
 		detail.track(z,road.pressed_at if braking>=0 else drive_frame,BRAKE_COLORS)
 
 func backdrop()->void:
-	if travel.number:
+	if self.travel.number:
 		# Distant landmarks move more slowly than the kerb during flight.
 		var sky_shift:=float(s.order%4)*19+minf(108,pan*.07)
 		pic("travel/sky",730-sky_shift,306,1460,612)
@@ -427,7 +427,7 @@ func building(left:float,right:float)->void:
 	var roof:=eaves-height*.29
 	var middle:=(left+right)*.5
 	pic("coast/shadow",middle,597,right-left+82,31,0,.46)
-	if travel.number:
+	if self.travel.number:
 		var base:=600 if s.bus.is_empty() else 575
 		pic("travel/house",middle,(roof+base)*.5,right-left,base-roof)
 		pic("travel/roof",middle,eaves-height*.49,right-left+40,height*1.22)
@@ -593,7 +593,7 @@ const DISPLAY_WALLS:={
 
 func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 	var x:=window_center
-	if travel.number:
+	if self.travel.number:
 		pic("travel/room",x,cy,window_width,h)
 		var shelf:=Vector2(x-74,cy-h*.5+h*132/290)
 		if decor.get(s.reply,false):souvenir(s.reply,shelf.x,shelf.y,true)
@@ -674,7 +674,7 @@ func people(who:String,seat:float,expression:String,bottom:float,mirror:=false)-
 	var anchor:=gate+clampf(seat+lean,window_left+width*.5,WINDOW_RIGHT-width*.5)
 	if celebrating:faces.append(Vector2(anchor,bottom-elevation-height*.65))
 	var key:="people/"+who+"/"+expression
-	if travel.number:
+	if self.travel.number:
 		var variant:=(s.order+int(mirror)+int(seat==53))%4
 		key="travel/"+str(variant)+expression
 	pic(key,anchor,bottom-height*.5+1,-width if mirror else width,height)
@@ -685,7 +685,7 @@ func people(who:String,seat:float,expression:String,bottom:float,mirror:=false)-
 const COUNTERS:=["room/table","pier/ledge","pier/cloth","pier/cafe_table","pier/worktop","pier/coach_table"]
 
 func counter_style(thickness:float)->String:
-	if travel.number:return "ride/deck" if thickness<14 else "travel/counter"
+	if self.travel.number:return "ride/deck" if thickness<14 else "travel/counter"
 	if thickness<14:return "pier/ledge"
 	if not s.bus.is_empty():return "pier/coach_table"
 	if thickness>=34:return "room/table"
@@ -715,7 +715,7 @@ func landing_spot(venue:String,aim:float,y:float)->void:
 
 func basket(x:float,y:float,width:float)->void:
 	var h:=width*46.0/230.0
-	pic("travel/basket" if travel.number else "mech/nest",x,y+1,width,h)
+	pic("travel/basket" if self.travel.number else "mech/nest",x,y+1,width,h)
 
 func room(k:int) -> void:
 	var r:Array=s.rooms[k]
@@ -805,9 +805,9 @@ func room(k:int) -> void:
 			var thickness:=bottom-base_y
 			pic(counter_style(thickness),middle,(base_y+bottom)*.5,width,thickness)
 		if is_moving:
-			pic("ride/deck" if travel.number else "mech/cart",aim,floor_y+10,154,20)
+			pic("ride/deck" if self.travel.number else "mech/cart",aim,floor_y+10,154,20)
 			for dx in [-52,52]:
-				pic("travel/wheel" if travel.number else "van/wheel",aim+dx,base_y-8,16,16)
+				pic("travel/wheel" if self.travel.number else "van/wheel",aim+dx,base_y-8,16,16)
 		if k==0 and s.belt>0:
 			pic("mech/belt",middle,base_y+7,width,17)
 			var progress:=fposmod(physical*s.belt/(width-64),1)
