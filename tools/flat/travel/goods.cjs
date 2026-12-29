@@ -1,4 +1,4 @@
-const {rect:r,path:p,line:l,oval:o,dot:d,at,glint,milk,white}=require("../draw.cjs")
+const {rect:r,path:p,line:l,oval:o,dot:d,at,group,glint,milk,white}=require("../draw.cjs")
 const {head}=require("./neighbors.cjs")
 const {seal,leaf}=require("./motifs.cjs")
 const parcels=require("./parcels.cjs")
@@ -103,6 +103,38 @@ function fish(t){
         d(8,12,5,milk);d(8,12,3,deep)
     }
 }
+// The beak and both wings stay visible above the broken shell at 64px.
+function hatchling(t){
+    const colors={
+        1:["fff7df","285675","da4136"], // red-crowned crane
+        2:["20b6a1","006478","ffca47"], // sunbird
+        8:["ffe381","fff9ea","e69532"], // celestial chick
+        9:["ffb132","e9363e","ff6032"]  // phoenix
+    }[t.n]
+    if(colors){
+        const [down,wing,crest]=colors
+        if(t.n===8)o(32,6,16,4,null,"ffaf27",3)
+        else if(t.n===9)p("23 23C8 16 22 9 16 3Q27 8 29 13Q29 5 38 0Q35 8 43 14L44 25Z",crest)
+        else p("24 14Q13 11 15 3Q24 4 28 8Q28 0 42 2Q42 11 34 14Z",crest)
+        o(32,40,20,19,down)
+        for(const side of [-1,1])group("translate(32 0) scale("+side+" 1) translate(-32 0)",()=>{
+            p("3 28Q6 35 17 35Q25 37 19 51Q7 49 6 41L10 42Q2 38 3 28Z",wing)
+        })
+        d(32,29,19,down)
+        if(t.n===1)p("17 18Q31 3 47 18Q31 14 17 18Z",crest)
+        if(t.n===2)p("22 41Q31 34 42 41L32 54Z",crest)
+        for(const x of [23,41]){
+            o(x,27,3.8,4.7,"251d39")
+            d(x+1,25,1.3,white)
+        }
+        p("24 34Q32 26 40 34L32 41Z",t.n===9?"9e2b30":"ed6625")
+        p("24 34Q32 26 40 34Z","ffac21")
+    }else{
+        // Only non-human animal, robot and alien capsules use a portrait.
+        at(0,0,.444,()=>head(t,1,"joy"))
+    }
+    p("3 46L15 51L22 45L33 52L42 45L51 52L61 46Q56 64 32 64Q9 64 3 46",milk)
+}
 module.exports=(t,add)=>{
     const {main,trim,accent,deep,n}=t
     const piece=(key,w,h,fn)=>add("cargo/"+key,w,h,fn,2.5)
@@ -114,10 +146,7 @@ module.exports=(t,add)=>{
     })
     for(const [name,w,h] of [["bottom",112,44],["middle",86,40],["top",60,46]])piece("cake/tier_"+name,w,h,()=>tier(t,w,h,name==="top"))
     piece("egg/whole",70,92,()=>parcels.shell(t))
-    piece("egg/chick",64,64,()=>{
-        at(0,0,.444,()=>head(t,1,"joy"))
-        p("3 46L15 51L22 45L33 52L42 45L51 52L61 46Q56 64 32 64Q9 64 3 46",milk)
-    })
+    piece("egg/chick",64,64,()=>hatchling(t))
     piece("duck/body",104,90,()=>parcels.buoy(t))
     piece("duck/crown",31,20,()=>{
         if(n===8)o(15,10,13,6,null,main,4)

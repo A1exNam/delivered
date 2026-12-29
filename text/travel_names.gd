@@ -20,7 +20,7 @@ const GOODS:=[
 	["Angel Duck","Halo Pastries","Cloud TV","Star Balloons","Angel Egg",
 	"Golden Gates","Cloud Bed","Sky Aquarium","Angel Harp","Ambrosia"],
 	["Fire Pizzas","Devil Duck","Firebox","Imp Throne","Lava Reef",
-	"Flame Organ","Imp Balloons","Hot Cocoa","Imp Egg","Volcano Cake"]
+	"Flame Organ","Imp Balloons","Hot Cocoa","Phoenix Egg","Volcano Cake"]
 ]
 # Keep reactions about the visible parcel. The original physics profiles
 # include eggs, ducks and pizzas, even when the order is a robot or a pet.
@@ -39,7 +39,7 @@ const REPLIES:={
 	"81":"A duck with a halo!","82":"A little slice of heaven.",
 	"85":"A tiny miracle!","86":"The gates have arrived.","87":"Soft as a cloud.",
 	"92":"One hot duck!","93":"Nice and toasty.","94":"A seat fit for a demon.",
-	"99":"A little troublemaker!"
+	"99":"My little firebird!"
 }
 const DRIVERS:=[
 	["Mei","Bo","Lin","Jun","Lan","Rui"],["Ama","Kito","Zuri","Tayo","Nia","Safi"],
@@ -57,4 +57,4 @@ static func goods(spec:LevelSpec,coast:bool)->String:
 static func title(spec:LevelSpec,coast:bool)->String:
 	if not coast:return spec.title
 	return {"11":"Dim Sum Tower","06":"Pup Cup Run","15":"Bone Run","10":"Treat Break",
-		"58":"Bot Parade","59":"Power Station","72":"Saucer Rally","99":"Imp Hatchery"}.get(spec.id,spec.title)
+		"58":"Bot Parade","59":"Power Station","72":"Saucer Rally","99":"Phoenix Nest"}.get(spec.id,spec.title)
