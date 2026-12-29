@@ -100,6 +100,15 @@ function envelope(t){
 
 function weight(t){
     const {n,deep,shade,main,light,trim,accent}=t
+    if(n===4){
+        r(57,4,30,17,deep,6);l("72 17L90 32",trim,6)
+        at(72,60,1,()=>{
+            p("-6 -34Q32 -29 16 21L31 48L1 39L-28 47L-15 17Q-27 -25 -6 -34",accent,deep,4)
+            l("-16 -3Q2 7 16 0M-13 9q13 8 25 0",milk,5)
+            d(-6,-16,6,deep);d(-8,-18,2,white)
+        },51)
+        return
+    }
     const base=n===8?main:deep
     switch(n){
     case 1: // suspended gong

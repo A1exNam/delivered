@@ -74,6 +74,13 @@ function pane(t){
 }
 function shutter(t){
     const {n,main,deep,shade,trim,light,accent}=t
+    if(n===7){
+        // A living airlock with a blinking signal at (36, 73).
+        p("11 0H61L56 40Q86 75 58 110Q65 147 36 156Q3 144 15 105Q-14 66 13 40Z",shade)
+        for(const y of [5,23,116,132])r(9,y,54,10,accent,5)
+        d(36,74,35,main);d(36,74,30,trim);d(36,74,24,deep)
+        return
+    }
     p("5 3H67V131L36 155L5 131Z",deep)
     p("10 4H62V125L36 146L10 125Z",shade)
     if(n===6){

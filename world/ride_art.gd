@@ -44,8 +44,10 @@ func use_art(art:TravelArt)->void:
 	gleam=palette[3]
 	edge=palette[4]
 	accent=palette[5]
-	liquid=Color(["32cbdf","20b9c9","10a699","3fcbf0","45e1db","63f4e4","45c4ce","fd649e","69ceff","ff7135"][district])
+	liquid=Color(["32cbdf","20b9c9","10a699","3fcbf0","f6f7ff","63f4e4","ff7b32","fd649e","69ceff","ff7135"][district])
 	foam=liquid.lightened(.61) if district else Color("acf8eb")
+	if district==4:foam=Color("bfddfa")
+	if district in [6,9]:foam=Color("ffe16d")
 
 # Rides use a normalized pivot (centre of top edge unless otherwise specified).
 func part(key:String,x:float,y:float,w:float,h:float,angle:=0.0,ax:=.5,ay:=0.0)->void:

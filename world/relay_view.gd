@@ -18,6 +18,7 @@ func paint(spec:LevelSpec,physical:float,elapsed:float,data:Dictionary,poses:Arr
 
 func _draw()->void:
 	var trigger:=-1.0
+	var used:={}
 	for i in stages.size()-1:
 		var leg:Dictionary=stages[i]
 		var x:=RelayLayout.surface_x(leg,clock)
@@ -31,7 +32,8 @@ func _draw()->void:
 			y=RelayLayout.sling_height(leg,turn_age)
 		var width:float=leg.span
 		if leg.kind not in ["crane","airship","bubble"]:image("coast/shadow",x,FLOOR,width+13,11,0,.47)
-		station(leg.kind,x,y,width,age)
+		route_station(leg.kind,x,y,width,age,used.has(leg.kind))
+		used[leg.kind]=true
 		if leg.obstacle!="":
 			var hit:=float(events.get("prop"+str(i),-1))
 			prop(leg,trigger,time-hit if hit>=0 else -1.0)

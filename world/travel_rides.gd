@@ -66,30 +66,34 @@ func scissors(x:float,top:float,bottom:float,w:float)->void:
 			hinge_pin(x+span,b,7)
 		hinge_pin(x,(a+b)*.5,9)
 
-func truck(x:float,y:float,w:float)->void:
-	var unit:=w/215
-	var r:=24*unit
-	var top:=FLOOR-r-114*unit
-	var base:=y+w*.45
-	scissors(x,base,top+15*unit,w)
-	# The service truck uses the district fleet's cab, driver and axles.
-	draw_set_transform(Vector2(x,top),0,Vector2(unit,unit))
-	draw_texture_rect(self.travel.textures["travel/cab0"],Rect2(-126,0,252,132),false)
-	draw_texture_rect(self.travel.textures["travel/driver2"],Rect2(18,21,66,59),false)
-	draw_set_transform(Vector2.ZERO)
-	for side in [-1,1]:wheel(x+side*74*unit,FLOOR-r,r,x/r)
-	part("chest",x,y,w,w*.51)
+# Align the top of each illustration with its working surface. Only a
+# short plinth or pole fills the remaining distance to the pavement.
+func underlay(key:String,x:float,y:float,w:float)->void:
+	var size:=minf(FLOOR-y,w)
+	var gap:=FLOOR-y-size
+	if gap>0:
+		stand(x,y+size*.75,size*.64)
+	part(key,x,y,size,size)
 
-func instrument(x:float,y:float,w:float,age:float,is_drum:bool)->void:
+func instrument(x:float,y:float,w:float,age:float,is_drum:bool,repeated:bool)->void:
 	var strike:=sin(PI*clampf(age/.25,0,1))
 	var height:=w*(.78 if is_drum else .5)
 	var base:=y+height*(.84 if is_drum else .64)
-	if is_drum:
-		stand(x,base-9,w*.51)
-	else:
+	if repeated and not is_drum:
+		# A second keyboard in one relay is carried by a musician.
+		underlay("balancer",x,base-9,w*.96)
+	elif repeated or (self.district==8 and not is_drum):
 		for side in [-1,1]:
-			stand(x+side*w*.31,base-16,w*.29)
-		line(x-w*.27,base+20,x+w*.27,base+20,7,self.outline)
+			stand(x+side*w*.29,base-18,w*.31)
+		deck(x,base-7,w*.93)
+	elif not is_drum:
+		var join:=base-17 if self.district==7 else base-8
+		underlay("stage",x,join,w*1.1)
+		if self.district==7:deck(x,base-6,w*.87)
+	elif self.district==3:
+		underlay("giant",x,base-4,w*.94)
+	else:
+		stand(x,base-9,w*.51)
 	part("drum" if is_drum else "keys",x,y,w,height*(1-.09*strike))
 	if strike>0:
 		for i in 3:
@@ -101,7 +105,10 @@ func instrument(x:float,y:float,w:float,age:float,is_drum:bool)->void:
 func district_fan(x:float,y:float,w:float,age:float)->void:
 	var r:=w*.455
 	var hub:=y+r+6
-	stand(x,hub,w*.4)
+	if self.district in [2,4]:
+		underlay("balancer" if self.district==4 else "stage",x,hub+r-6,w*.92)
+	else:
+		stand(x,hub,w*.4)
 	dot(x,hub,r+3,self.outline)
 	dot(x,hub,r,self.enamel)
 	dot(x,hub,r-5,self.outline)
@@ -163,14 +170,14 @@ func turret(x:float,y:float,w:float,age:float)->void:
 			var d:=(27+11*(i%2))*(1+t)
 			image("fx/puff",x+spread+lift*.2,y-lift,d,d,17*i,1-t*t)
 
-func station(kind:String,x:float,y:float,w:float,age:float)->void:
+func route_station(kind:String,x:float,y:float,w:float,age:float,repeated:bool)->void:
 	if self.district<=0:
 		super.station(kind,x,y,w,age)
 		return
 	var bend:=sin(PI*clampf(age/.18,0,1))*8.0
 	var top:=y+bend
 	var h:=FLOOR-top
-	if kind=="spring" or (kind=="lift" and self.district==3) or (kind=="fan" and self.district==8):
+	if kind=="spring" or (kind=="lift" and self.district==3) or (kind=="fan" and self.district==8 and not repeated):
 		rising_actor(x,top,w,age)
 		return
 	if self.district==7 and kind=="ball":
@@ -181,10 +188,17 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 		signal_lamp(x,FLOOR-22,smoothstep(0,RelayLayout.GATE_OPEN_TIME,age)>.9)
 		return
 	match kind:
-		"roof":booth(x,top,w)
+		"roof":
+			if self.district==1:
+				underlay("stage",x,top+w*.21,w*.95)
+				part("canopy",x,top,w,w*.5)
+			elif self.district==7:underlay("stage",x,top,w*1.06)
+			else:booth(x,top,w)
 		"shade":
 			stand(x,top+w*.17,w*.33)
-			part("canopy",x,top,w,w*.5)
+			if self.district==7:
+				part("weight",x,top,w,w*.86)
+			else:part("canopy",x,top,w,w*.5)
 		"steel":
 			var count:=maxi(2,roundi(h/(w*.57)))
 			for i in count:
@@ -195,35 +209,39 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 			line(x-w*.19,top+76,x+w*.33,top+10,10,self.outline)
 			line(x-w*.19,top+76,x+w*.33,top+10,5,self.edge)
 			deck(x,top,w,bend*.012)
-		"cart":stall(x,top,w)
-		"truck":truck(x,top,w)
+		"cart":
+			if self.district in [1,4]:convey(x,top,w,age)
+			else:stall(x,top,w)
+		"truck":convey(x,top,w,age)
 		"crane":
 			var swing:=sin(3.4*clock)
 			var size:=minf(w,h)
 			line(x-17*swing,-2,x,top+4,6,self.outline)
 			line(x-17*swing+1,-2,x+1,top+4,2,self.edge)
 			draw_arc(Vector2(x,top),10,0,TAU,22,self.outline,5,true)
-			if self.district==7:
-				part("giant",x,top,size,size,swing*.13)
-			else:part("weight",x,top,size,size*.86,swing*.06)
+			part("weight",x,top,size,size*.86,swing*.06)
 		"lift":
+			if self.district in [4,6,8,9]:
+				underlay("stage",x,top,w*1.09)
+				return
 			var rail:=top+w*.455
 			scissors(x,rail+8,FLOOR-11,w)
 			deck(x,FLOOR-16,w*.89)
 			part("chest",x,top,w*.84,w*.49)
 			deck(x,rail,w)
 		"fan":district_fan(x,y,w,age)
-		"keys","drum":instrument(x,top,w,age,kind=="drum")
+		"keys","drum":instrument(x,top,w,age,kind=="drum",repeated)
 		"airship":
 			var sway:=.046*sin(clock*2)
 			if age>0:sway+=.2*sin(age*12)*exp(-age*3)
 			part("airship",x,top,w,w*(1-bend*.012),sway)
-		"jet","ball":
-			var radius:=minf(w*.43,(h-40)*.46) if kind=="ball" else 0.0
+		"jet":district_jet(x,top,w,age)
+		"ball":
+			var radius:=minf(w*.43,(h-40)*.46)
 			var lip:=FLOOR-w*.39
 			fountain(x,top+radius*1.75,lip+w*.12,age)
 			part("basin",x,lip,w,w*.39)
-			if radius>0:beach_ball(x,top+radius,radius,.14*sin(clock*2)+bend*.065)
+			beach_ball(x,top+radius,radius,.14*sin(clock*2)+bend*.065)
 		"dolphin":leap(x,top,w,age)
 		"bubble":pearl(x,y,w,age)
 		"cups":
@@ -235,7 +253,12 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 			spray(x,FLOOR-40,age)
 		"net":elastic(x,y,w,bend)
 		"vault":turret(x,top,w,age)
-		"turn","sling":launch_pad(kind,x,top,w,age)
+		"turn":
+			launch_pad(kind,x,top,w,age)
+			if self.district==8:
+				part("foot",x+16,FLOOR-64,163,64)
+				part("foot",x-18,FLOOR-41,103,41)
+		"sling":lyre(x,top,w,age)
 		"belt":conveyor(x,top,w,age)
 		"switch","lever","domino":trigger_pad(kind,x,y,w,age)
 		_:assert(false,"Unknown obstacle "+kind)

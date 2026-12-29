@@ -29,4 +29,7 @@ module.exports=(t,add)=>{
     tile("flipper",targets.flipper,144,52)
     tile("balancer",actors.balancer)
     tile("giant",require("./giants.cjs").draw)
+    tile("source",require("./sources.cjs").source,144,108)
+    tile("carrier",require("./carriers.cjs").ride,144,112)
+    tile("stage",require("./stages.cjs").stage)
 }

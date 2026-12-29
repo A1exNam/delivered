@@ -9,10 +9,36 @@ function rotor(t,small=false){
     many(count,i=>at(72,72,1,()=>{
         const c=i%2?main:accent,tip=i%2?trim:light
         if(small){
-            p("0 -5L-9 -63Q-8 -73 3 -68L46 -45Q7 -42 0 -5",c,deep,3)
-            p("0 -9L-6 -62L16 -48Z",tip)
-            if(n===6||n===9)p("0 -65L24 -65L21 -56Z",trim)
-            else d(1,-54,5,milk)
+            // Impact spinners leave a very different outline at rest from
+            // the large fan blades. The swept area stays inside radius 70.
+            switch(n){
+            case 1:
+                l("0 -9V-42",deep,6)
+                at(0,-46,.66,()=>lantern(t,0,0,1),90);break
+            case 2:
+                p("0 -9L-17 -41L0 -66L17 -41Z",c,deep,3)
+                p("-8 -41L0 -55L8 -41L0 -24Z",trim);break
+            case 3:
+                l("0 -9Q18 -29 0 -49",deep,6)
+                d(0,-49,19,"d2e246",deep,3);l("-15 -57q17 7 28 1",milk,4);break
+            case 4:
+                p("0 -7L-11 -48L11 -48Z",accent)
+                at(0,-48,.47,()=>seal(t,i%2?light:trim),90);break
+            case 5:
+                p("-10 -4L-8 -47L7 -64H34L12 -37L7 -8Z",light,deep,4)
+                d(5,-44,7,deep);break
+            case 6:
+                p("0 -8Q-32 -60 22 -61Q7 -49 16 -31L7 -33L9 -21Z",main,deep,3)
+                l("0 -19L4 -48",light,4);break
+            case 7:
+                l("0 -4Q-32 -27 13 -48",accent,12)
+                d(14,-46,17,deep);d(14,-46,13,trim);d(16,-43,9,deep);d(12,-48,4,milk);break
+            case 8:
+                l("0 -9V-45",main,6);star(0,-45,50,trim);star(0,-45,28,main);break
+            case 9:
+                p("0 -6Q-37 -36 2 -62Q-4 -46 13 -47L20 -61Q32 -24 0 -6",main,deep,3)
+                p("0 -12Q-15 -41 4 -46Q17 -32 0 -12",trim)
+            }
         }else switch(n){
         case 1:case 6:
             p(n===1?"0 -6Q-47 -40 3 -65Q45 -33 0 -6":"-6 -6Q-42 -53 15 -66L9 -49L21 -53Q22 -23 -6 -6",n===1?"fc8879":main,deep,3)

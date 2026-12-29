@@ -117,6 +117,9 @@ const RIDES:={
 	"flipper":Rect2(552,888,288,104),
 	"balancer":Rect2(856,888,288,288),
 	"giant":Rect2(1160,888,288,288),
+	"source":Rect2(1464,888,288,216),
+	"carrier":Rect2(8,1216,288,224),
+	"stage":Rect2(312,1216,288,288),
 }
 
 const PALETTES:=[

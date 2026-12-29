@@ -111,7 +111,13 @@ func juggle_planet(x:float,y:float,w:float,pulse:float)->void:
 func rising_actor(x:float,y:float,w:float,age:float)->void:
 	var pulse:=sin(PI*clampf(age/.29,0,1))
 	match self.district:
-		1,6:winding_neck(x,y,w,pulse)
+		1:winding_neck(x,y,w,pulse)
+		6:
+			var size:=minf(FLOOR-y,w*1.08)
+			# A gliding pterosaur rises from the fern patch.
+			part("foot",x,FLOOR-w*.39,w,w*.39)
+			part("jumper",x,y,size,size,.11*sin(clock*4)+.3*pulse)
+			gusts(x,y+size,w*.34,age)
 		2:toss_trunk(x,y,w,pulse,age)
 		5:piston(x,y,w,pulse)
 		3,4:
@@ -134,10 +140,117 @@ func rising_actor(x:float,y:float,w:float,age:float)->void:
 				line(x-w*.59,bottom+16,x-w*.26,bottom-4,10,Color("cc6240"))
 				line(x+w*.59,bottom+16,x+w*.26,bottom-4,10,Color("f1ac55"))
 			part("giant",x,y,size,size,.049*pulse)
-		7,8,9:
+		7:
+			var size:=minf(FLOOR-y,w*1.15)
+			var base:=y+size*.81
+			helix(x,base,FLOOR-18,w*.15,3)
+			part("foot",x,FLOOR-w*.39,w,w*.39)
+			part("stage",x,y,size,size,.043*sin(clock*2)+.09*pulse)
+		8,9:
 			var size:=minf(w,FLOOR-y-28)
 			var tip:=y+size*.48
 			fountain(x,tip,FLOOR-23,age)
 			part("basin",x,FLOOR-w*.39,w,w*.39)
 			part("giant",x,y,size,size,.076*pulse)
 			if self.district==8:gusts(x,y,w*.41,age)
+
+func district_jet(x:float,y:float,w:float,age:float)->void:
+	var size:=minf(w*1.1,(FLOOR-y)*.77)
+	var lip:=FLOOR-size*.75
+	var pulse:=sin(PI*clampf(age/.25,0,1))
+	if self.district==5:
+		# Two point-to-point electric arcs with a bright common terminal.
+		for side in [-1,1]:
+			var arc:=PackedVector2Array()
+			for i in 12:
+				var u:=i/11.0
+				var travel_y:=lerpf(y+6,lip+8,u)
+				var wave:=sin(i*14.23+floorf(clock*15)*side)
+				arc.append(Vector2(x+side*(u*16+sin(PI*u)*(14+wave*23)),travel_y))
+			draw_polyline(arc,self.outline,12+4*pulse,true)
+			draw_polyline(arc,self.gleam,8+4*pulse,true)
+			draw_polyline(arc,CREAM,3,true)
+		ellipse(x,y+5,23+pulse*10,8,self.gleam)
+		ellipse(x,y+4,14,4,CREAM)
+	elif self.district==7:
+		# Tractor rings accelerate as they leave the saucer.
+		var cone:=PackedVector2Array([Vector2(x-39,y),Vector2(x+39,y),Vector2(x+12,lip+15),Vector2(x-12,lip+15)])
+		draw_colored_polygon(cone,Color(self.edge,.28))
+		for i in 5:
+			var u:=fposmod(clock*.93+i*.2+pulse*.11,1)
+			var pos:=Vector2(x,lerpf(lip+18,y+4,u))
+			draw_set_transform(pos,0,Vector2(1,.26))
+			draw_arc(Vector2.ZERO,14+25*u,0,TAU,32,Color(self.edge,sin(PI*u)),5,true)
+			draw_set_transform(Vector2.ZERO)
+		ellipse(x,y+4,39,7,self.edge)
+		ellipse(x,y+4,30,4,CREAM)
+	else:
+		fountain(x,y,lip+size*.14,age)
+	part("source",x,lip,size,size*.75)
+
+func convey(x:float,y:float,w:float,age:float)->void:
+	var kick:=sin(PI*clampf(age/.36,0,1))
+	var tilt:=.032*sin(clock*3.1)+.14*kick
+	var width:=w*1.15
+	var height:=width*112/144
+	if self.district in [2,3,6]:
+		# Saddles sit behind the animals' heads. A goods rack moves with them.
+		var dx:=width*(.14 if self.district!=3 else .18)
+		var base:=FLOOR-height+width*(.22 if self.district==3 else .15)
+		var rack:=w*.82
+		var count:=maxi(1,roundi((base-y)/(rack*.49)))
+		var tier:=(base-y)/count
+		for i in count:
+			part("chest",x,y+i*tier,rack,tier+1)
+		for side in [-1,1]:
+			var post:float=x+side*rack*.29
+			line(post,y+2,post,base,5,self.outline)
+		part("carrier",x+dx,FLOOR-height,width,height)
+		return
+	if self.district==1:
+		# The boat bobs on waves right below the sail.
+		var end:=y+height-5
+		for side in [-1,1]:
+			var start:float=x+side*width*.26
+			line(start,end,start,FLOOR-4,9,self.outline)
+			line(start,end,start,FLOOR-4,4,self.edge)
+		part("foot",x,FLOOR-w*.39,w,w*.39)
+		lantern_cord(x,y+height-8,w)
+	else:
+		# Lift trails, bubbles and embers disappear before reaching the road.
+		for side in [-1,1]:
+			for i in 4:
+				var u:=fposmod(i*.25+clock*.91+side*.05,1)
+				var pos_y:=lerpf(y+height*.76,FLOOR-7,u)
+				var pos_x:float=x+side*(width*.24+sin(u*7+clock*3)*6)
+				var tint:Color=self.gleam if self.district!=7 else self.edge
+				if self.district==4:
+					draw_arc(Vector2(pos_x,pos_y),4+6*u,0,TAU,16,Color(tint,1-u),2.7,true)
+				else:
+					ellipse(pos_x,pos_y,6*(1-u),12*(1-u),Color(tint,1-u))
+	part("carrier",x,y,width,height,tilt)
+
+func lantern_cord(x:float,y:float,w:float)->void:
+	var drop:=minf(43.0,FLOOR-y-15)
+	for i in 3:
+		var middle:=x+(i-1)*w*.22
+		var sway:=sin(clock*3+i)*4
+		line(middle,y,middle+sway,y+drop,3,self.outline)
+		ellipse(middle+sway,y+drop-9,11,15,self.enamel)
+		ellipse(middle+sway-3,y+drop-11,4,11,self.gleam)
+		line(middle+sway-6,y+drop+5,middle+sway+6,y+drop+5,4,self.edge)
+
+func lyre(x:float,y:float,w:float,age:float)->void:
+	var size:=minf(w*1.18,FLOOR-y)
+	var angle:=sin(PI*clampf(age/.25,0,1))
+	var seat:=y+size*.86
+	if FLOOR-seat>32:
+		part("column",x,seat,w*.63,FLOOR-seat-6)
+		part("foot",x,FLOOR-w*.47,w*1.21,w*.47)
+	part("stage",x,y,size,size)
+	# Deflection of the elastic cord follows the contact instead of the frame.
+	var a:=size*.35
+	for side in [-1,1]:
+		line(x+side*a,y+7,x+angle*7,y+3+angle*13,5,self.outline)
+		dot(x+side*a,y+7,7,self.edge)
+	if age>0:music(x,y,age)
