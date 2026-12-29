@@ -796,6 +796,27 @@ func check_missed_loads(view:WorldView)->void:
 				push_error("Miss cut short on "+s.id+" / "+body.kind)
 				failures+=1
 
+func check_tour_van(view:WorldView,spec:LevelSpec,road:BrakeRun,seen:Dictionary)->void:
+	var skin:=view.travel.textures
+	var face:=view.courier(view.driver_skin)
+	if not seen.has(face) or not seen.has("travel/cab"+str(view.van_skin)) or not seen.has("travel/rack"):
+		push_error("Missing tour vehicle or courier on "+spec.id)
+		failures+=1
+	var cargo:=false
+	for key:String in TravelArt.Cuts.GOODS:
+		if seen.has(key):cargo=true
+	if not cargo or TravelNames.goods(spec,true).is_empty():
+		push_error("Missing local delivery on "+spec.id)
+		failures+=1
+	var wheels:=[]
+	for i in view.next:
+		var item:=view.sprites[i]
+		if item.texture==skin["travel/wheel"]:wheels.append(item.global_position)
+	var front:=Vector2(road.center(0)+74-WorldView.CAMERA_X,589)
+	if wheels.size()!=2 or not wheels[1].is_equal_approx(front):
+		push_error("Changed front wheel on "+spec.id)
+		failures+=1
+
 # Run the 100-stop visuals alongside the original order and letter checks.
 func check_chapters(view:WorldView)->void:
 	var art:=view.travel
@@ -808,6 +829,8 @@ func check_chapters(view:WorldView)->void:
 			failures+=1
 		if slot<=10:continue
 		var road:=BrakeRun.new(spec,BrakeZone.tour(spec))
+		view.van_skin=slot%SessionState.SKINS.size()
+		view.driver_skin=slot%SessionState.DRIVERS.size()
 		view.paint(spec,0,-1,[],{},1,road)
 		var seen:={}
 		var skin:=art.textures
@@ -818,6 +841,7 @@ func check_chapters(view:WorldView)->void:
 			var name_key:Variant=skin.find_key(tex)
 			if name_key==null:continue
 			seen[name_key]=item.transform*item.get_rect()
+		check_tour_van(view,spec,road,seen)
 		for key in ["travel/sky","travel/roof","travel/house","travel/room","travel/road","travel/crest"]:
 			if not seen.has(key):
 				push_error("Missing "+key+" on "+id)
@@ -839,6 +863,8 @@ func check_chapters(view:WorldView)->void:
 		if count!=WorldView.residents(spec,0).size():
 			push_error("Missing or repeated resident on "+id)
 			failures+=1
+	view.driver_skin=0
+	view.van_skin=0
 	art.select(TravelArt.chapter("R01"))
 	if art.number!=0 or not art.textures.is_empty():
 		push_error("Chapter carried over to a return delivery")

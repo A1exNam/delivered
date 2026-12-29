@@ -143,6 +143,17 @@ func street_line(value:String,x:float,y:float,width:float,fs:int,heading_text:=f
 	width=minf(width,prompt_right()-x)
 	return text_at(value,x+width*.5,y,width,fs,night,false,true,DISPLAY if heading_text else UI_FONT)
 
+func stop_name(spec:LevelSpec)->String:
+	return TravelNames.title(spec,flow.session.coast)
+
+func goods_name(spec:LevelSpec)->String:
+	return TravelNames.goods(spec,flow.session.coast)
+
+func parcel_icon(spec:LevelSpec,x:float,y:float,extent:float)->void:
+	# Next and the route map may preview a different world than the street.
+	travel.select(TravelArt.chapter(spec.id) if flow.session.coast else 0,TravelArt.SetType.ICON)
+	cargo_icon(spec.cargo,x,y,extent)
+
 func ready_tour()->void:
 	var s:=flow.level
 	btn("routes",111,57,158,66,false,"Levels","routes",25)
@@ -151,7 +162,7 @@ func ready_tour()->void:
 		pic("coast/title",311,155,560,67)
 		street_line("Deliver the cake to the "+English.floor_name(s),36,217,604,32)
 	else:
-		street_line("#"+flow.session.number(s.id)+"   "+s.title,31,141,554,59,true)
+		street_line("#"+flow.session.number(s.id)+"   "+stop_name(s),31,141,554,59,true)
 		var goal:="Aim for the "+English.floor_name(s)
 		if TourGoals.task(s.id)!="learn":goal=English.delivery_goal(s)
 		if s.id=="27":goal="Deliver to the upper pool"
@@ -196,22 +207,22 @@ func ready_street()->void:
 	var series:=flow.mode=="series"
 	brake_instructions(257)
 	btn("routes" if not series else "stop",115,65,177,78,false,English.COPY.routes if not series else English.COPY.stop,"routes" if not series else "")
-	btn("order",357,65,273,78,false,"#%s   %s"%[flow.session.number(s.id),s.title],"",24)
+	btn("order",357,65,273,78,false,"#%s   %s"%[flow.session.number(s.id),stop_name(s)],"",24)
 	if s.id=="01" and flow.attempt_id==0 and not series:
 		street_line(English.TITLE,28,141,195,30,true)
 	street_line(English.ORDER_PROMPT[s.id] if flow.special_order() else English.delivery_goal(s),30,192,616,29,true)
 	if series:
 		paper(547,421,478,170)
 		text_at(English.PLAYER_TRIES%(flow.series.player+1) if flow.series.duel else English.ATTEMPTS,547,369,430,23)
-		text_at(s.cargo.title,547,418,441,34,false,true)
-		text_at(English.TASKS[s.cargo.id],547,471,445,23)
+		text_at(goods_name(s),547,418,441,34,false,true)
+		text_at(English.delivery_goal(s) if flow.session.coast and TravelArt.chapter(s.id)>0 else English.TASKS[s.cargo.id],547,471,445,23)
 	elif s.letter!="":
 		paper(455,379,364,82)
 		text_at(s.letter,455,379,338,24)
 
 func drive_prompt()->void:
 	var s:=flow.level
-	var goal:=s.cargo.title if flow.on_tour() else English.drive_goal(s)
+	var goal:=goods_name(s) if flow.session.coast and not s.id.begins_with("R") else English.drive_goal(s)
 	if flow.special_order():goal=English.ORDER_PROMPT[s.id]
 	if s.id=="01":goal="Deliver the cake"
 	if s.id=="27":goal="Deliver to the upper pool"
@@ -390,14 +401,14 @@ func next_button(item:LevelSpec)->void:
 	# Align both lines to the thumbnail, including for short stop names.
 	button_base("primary",201,632,342,108,true)
 	paper(90,632,72,72)
-	cargo_icon(item.cargo,90,632,51)
+	parcel_icon(item,90,632,51)
 	text_at("Next #"+flow.session.number(item.id),224,615,162,32,true,true,true)
-	text_at(item.title,224,649,162,22,true,false,true)
+	text_at(stop_name(item),224,649,162,22,true,false,true)
 	pic("ui/arrow_right",336,632,35,35,0,1,12)
 
 func pause_menu()->void:
 	# Resume also serves as Back. Keyboard focus follows the visible column.
-	heading(English.PAUSED,"#"+flow.session.number(flow.level.id)+"   ·   "+flow.level.title+"   /   "+flow.level.cargo.title,false)
+	heading(English.PAUSED,"#"+flow.session.number(flow.level.id)+"   ·   "+stop_name(flow.level)+"   /   "+goods_name(flow.level),false)
 	var choices:=["resume","restart","settings","routes","garage"]
 	if flow.mode=="series":
 		choices=["resume","series_restart","settings","stop"]
@@ -431,10 +442,10 @@ func stamp_details()->Array:
 
 func order_sheet()->void:
 	var s:=flow.level
-	heading("#"+flow.session.number(s.id)+"   "+s.title,flow.session.route_name(flow.session.block(s)))
+	heading("#"+flow.session.number(s.id)+"   "+stop_name(s),flow.session.route_name(flow.session.block(s)))
 	paper(640,354,1050,361)
-	cargo_icon(s.cargo,306,337,217)
-	text_at(s.cargo.title+"   →   "+English.floor_name(s),792,255,620,40,false,true)
+	parcel_icon(s,306,337,217)
+	text_at(goods_name(s)+"   →   "+English.floor_name(s),792,255,620,40,false,true)
 	var goals:Array=stamp_details()[1]
 	for j in 3:
 		stamp({"stars":3},j,486,326+65*j,48)
@@ -467,10 +478,10 @@ func route_map()->void:
 			var selected:=id==ss.recommended or (archive and id in ss.replies and not id in ss.solved)
 			paper(x,y,215,140,"button_secondary",1,.83 if over==action or active==action else 1.0)
 			if selected:paper(x,y,217,144,"frame")
-			cargo_icon(item.cargo,x+32,y-20,67)
+			parcel_icon(item,x+32,y-20,67)
 			text_at(display,x-49,y-29,87,37,false,true)
 			stamps(ss.best.get(id,{}),x-44,y+8,26)
-			var name_text:=item.title
+			var name_text:=stop_name(item)
 			if archive and id in ss.replies and not id in ss.solved:
 				name_text=English.DISPATCHER_PICK if ss.replies[id]=="" else English.NEW_FROM+ss.number(ss.replies[id])
 			if archive and id in ss.solved:name_text=English.SOLVED_ID+id
@@ -505,6 +516,8 @@ func coin(x:float,y:float,size:float)->void:
 func garage()->void:
 	var ss:=flow.session
 	driver_skin=ss.driver
+	travel.select(TravelArt.chapter(flow.level.id) if ss.coast else 0,TravelArt.SetType.GARAGE)
+	var names:Array=SessionState.DRIVERS if not travel.number else TravelNames.DRIVERS[travel.number-1]
 	heading(English.COPY.garage)
 	pic("pier/bay",296,365,480,405)
 	var first:=next
@@ -512,7 +525,7 @@ func garage()->void:
 	var zoom:=1.68
 	var placement:=Transform2D(0,Vector2.ONE*zoom,0,Vector2(296,507)-Vector2(640,611)*zoom)
 	for i in range(first,next):sprites[i].transform=placement*sprites[i].transform
-	text_at(SessionState.SKINS[van_skin]+"  •  "+SessionState.DRIVERS[driver_skin],296,611,474,30,false,true)
+	text_at(SessionState.SKINS[van_skin]+"  •  "+names[driver_skin],296,611,474,30,false,true)
 	paper(897,365,663,405)
 	text_at("Vans",734,199,280,32,false,true,true)
 	var cleared:="%d levels cleared"%ss.main_count
@@ -550,8 +563,8 @@ func garage()->void:
 			pic("ui/heart_plate",x,477,78,78).modulate=Color("ffdf75")
 		else:pic("ui/heart_plate",x,477,79,79).modulate=Color("dfedea" if locked else "b9e8e7")
 		var size:=74 if key==over and not locked else 67
-		pic(driver_key(i),x,477,size,size,0,.65 if locked else 1.0)
-		var title:String="Level "+str(threshold) if locked else SessionState.DRIVERS[i]
+		pic(courier(i),x,477,size,size*.89 if travel.number else float(size),0,.65 if locked else 1.0)
+		var title:String="Level "+str(threshold) if locked else names[i]
 		text_at(title,x,537,94,21,false,driver_skin==i)
 
 func finale()->void:
@@ -564,7 +577,7 @@ func finale()->void:
 	var total:=count*3+30
 	var title:="All %d delivered!"%count if key=="campaign" else "%d stars • Legend"%total
 	heading(title,"%d/%d deliveries    ·    %d/%d stars"%[ss.main_count,count,ss.main_sum+ss.reply_sum,total])
-	cargo_icon(flow.session.level_for(r.id).cargo,640,351,264)
+	parcel_icon(flow.session.level_for(r.id),640,351,264)
 	paper(640,351,700,390,"frame_ribbon")
 	if pages>1:
 		btn("prev_page",177,355,90,79,false,"","arrow_left")
@@ -582,17 +595,17 @@ func challenge_menu()->void:
 	paper(401,356,701,414)
 	btn("solo",237,211,297,82,not duo)
 	btn("duel",564,211,320,82,duo)
-	cargo_icon(lvl.cargo,182,367,146)
-	text_at(lvl.title,495,301,423,34,false,true)
-	text_at("#"+flow.session.number(address)+"   ·   "+lvl.cargo.title,498,359,422,24)
+	parcel_icon(lvl,182,367,146)
+	text_at(stop_name(lvl),495,301,423,34,false,true)
+	text_at("#"+flow.session.number(address)+"   ·   "+goods_name(lvl),498,359,422,24)
 	text_at(English.delivery_goal(lvl),498,414,422,23)
 	btn("choose",401,502,399)
 	paper(1006,356,443,414)
 	text_at(English.DAILY_DELIVERY if day>=0 else English.FALLBACK,1006,204,406,34,false,true)
 	var daily_id:String=daily
 	var dl:LevelSpec=flow.session.level_for(daily_id)
-	text_at(dl.title,1006,260,404,26)
-	cargo_icon(dl.cargo,1006,348,104)
+	text_at(stop_name(dl),1006,260,404,26)
+	parcel_icon(dl,1006,348,104)
 	if day in flow.session.day_records:
 		var record:Array=flow.session.day_records[day]
 		text_at(English.DAY_RECORD%[record[0].stars,record[1].stars],1006,438,396,24)
@@ -600,7 +613,7 @@ func challenge_menu()->void:
 		var tomorrow:=Challenges.daily(day+1)
 		var next_lvl:LevelSpec=flow.session.level_for(tomorrow)
 		text_at(English.TOMORROW,970,438,190,24)
-		cargo_icon(next_lvl.cargo,1107,438,46)
+		parcel_icon(next_lvl,1107,438,46)
 	if flow.session.can_play(daily):
 		btn("daily",1006,505,368,76,false,English.PLAY_DAILY if day>=0 else English.FALLBACK_PLAY)
 	else:text_at(English.LOCKED+"   ·   #"+flow.session.number(daily_id),1006,505,394,25,false,true)
@@ -617,12 +630,12 @@ func pick_challenge()->void:
 		if index>=unlocked.size():break
 		var id:String=unlocked[index]
 		var lvl:LevelSpec=flow.session.level_for(id)
-		var name_text:=lvl.title
+		var name_text:=stop_name(lvl)
 		var x:=340+600*(k%2)
 		var y:=206+110*floori(k/2.0)
 		var action:="pick_"+id
 		paper(x,y,577,96,"button_secondary",1,.84 if action==over else 1.0)
-		cargo_icon(lvl.cargo,x-221,y,69)
+		parcel_icon(lvl,x-221,y,69)
 		text_at(flow.session.number(id)+"    "+name_text,x+38,y,438,26,false,true)
 		area(action,x,y,577,96)
 	pager(flow.page,pages,644)
@@ -641,7 +654,7 @@ func scoreboard()->void:
 	var winner:=group_run.winner()
 	var title:=English.DRAW if winner<0 else English.PLAYER_WINS%(winner+1)
 	if not duel:title=English.BEST_OF_THREE
-	heading(title,English.WHY[group_run.reason()] if duel else flow.level.title)
+	heading(title,English.WHY[group_run.reason()] if duel else stop_name(flow.level))
 	for j in (2 if duel else 3):
 		var r:Dictionary=group_run.best(j) if duel else group_run.shots[0][j]
 		var x:=340+600*j if duel else 240+400*j

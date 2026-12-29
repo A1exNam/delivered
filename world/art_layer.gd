@@ -124,7 +124,7 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 			if units==2:part("tv/stand",0,29,60,19)
 			part("tv/body",0,-3,w,h-4)
 			part("tv/glass",0,-3,w,h-4)
-			if p[14]:pic("van/truck_body",-6,-7,54,27)
+			if p[14] and not travel.number:pic("van/truck_body",-6,-7,54,27)
 			if damage:part("tv/crack",0,0,102,60)
 		"stand":part("tv/stand",0,0,w,h)
 		"FR":
@@ -135,7 +135,7 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 				var center:float=-36+door_width*.5-64*spread
 				part("fridge/door",center,0,door_width,h-5)
 				part("fridge/handle",center+21,13,11,45)
-				part("fridge/magnet",center-8,-43,17,17,-24)
+				if not travel.number:part("fridge/magnet",center-8,-43,17,17,-24)
 		"door":part("fridge/door",0,0,w,h)
 		"AQ":
 			pic("room/fish_tank",0,0,w,h)
@@ -156,7 +156,8 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 			for j in units:
 				var x:=float([0,-27,27][j])+sin(3*clock+j)*2
 				part("balloons/string",x*.5,2,13,80,x*.64)
-				pic("cargo/balloons/bunch",x,-41+absf(x)*.39,39,55,x*.44).modulate=Color(["f34c42","ffbd35","1aa49c"][j])
+				if travel.number:part("balloons/local"+str(j),x,-41+absf(x)*.39,39,55,x*.44)
+				else:pic("cargo/balloons/bunch",x,-41+absf(x)*.39,39,55,x*.44).modulate=Color(["f34c42","ffbd35","1aa49c"][j])
 			part("balloons/weight",0,49,53,30)
 		"PZ":
 			for j in units:
@@ -178,7 +179,8 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 		"PO":
 			part("pool/"+["folded","stage_1","stage_2","stage_3","open"][stage],0,0,w,h)
 			part("pool/valve",0,3,33,33)
-			for j in range(4-stage):pic("ui/dot",-15+10*j,22,6,6)
+			if not travel.number:
+				for j in range(4-stage):pic("ui/dot",-15+10*j,22,6,6)
 			if damage:part("pool/puncture",w*.33,8,31,28)
 	group=save
 
@@ -191,12 +193,17 @@ func cargo_icon(c:CargoSpec,x:float,y:float,extent:float)->void:
 static func driver_key(index:int,face:="driver")->String:
 	return "van/"+face if index==0 else "pier/"+face+str(index)
 
+func courier(index:int,face:="driver")->String:
+	return "travel/"+face+str(index) if travel.number else driver_key(index,face)
+
 # Cabin centres and brake lamps relative to the midpoint of the axles.
 const CABINS:=[Vector2(51,-64),Vector2(54,-62),Vector2(8,-61),Vector2(42,-67)]
 const LAMPS:=[Vector2(-110,-35),Vector2(-113,-27),Vector2(-102,-20),Vector2(-110,-42)]
 
 func chassis(model:int,clock:float,braking:float,moving:bool,still:bool)->void:
-	if model==0:
+	if travel.number:
+		pic("travel/cab"+str(model),0,-48,252,132)
+	elif model==0:
 		pic("van/truck_body",0,-48,236,118).modulate=Color("f04e38")
 		pic("coast/trim",0,-48,236,118)
 	else:
@@ -208,13 +215,14 @@ func chassis(model:int,clock:float,braking:float,moving:bool,still:bool)->void:
 	var face:="driver_surprise" if braking>=0 and braking<1 else ("driver_blink" if fmod(clock,3.8)>.0 and fmod(clock,3.8)<.115 else "driver")
 	var seat:Vector2=CABINS[model]
 	var size:=46 if model<2 else 42
-	pic(driver_key(driver_skin,face),seat.x,seat.y-2*int(clock<.7),size,size)
+	pic(courier(driver_skin,face),seat.x,seat.y-2*int(clock<.7),size,size*.89 if travel.number else float(size))
 	if braking>=0:
 		var lamp:Vector2=LAMPS[model]
 		pic("van/brake_light",lamp.x,lamp.y,10,13)
 
 func wheels(model:int,center:Vector2,angle:float,crush:=0.0,lift:=0.0)->void:
 	var wheel:="van/wheel" if model==0 else "fleet/wheel%d"%model
+	if travel.number:wheel="travel/wheel"
 	var size:=46 if model==0 else 48
 	pic(wheel,center.x-74,center.y-lift,size,size,angle)
 	# The front rim folds in and the tyre flattens against the pavement.
@@ -269,17 +277,18 @@ func van(center:float,clock:float,braking:float,moving:bool,still:bool,flight:=-
 		pic("fleet/crumple",103,-28,61,60,-10*crush,crush)
 	group=Transform2D.IDENTITY
 	wheels(van_skin,Vector2(center,589),rad_to_deg((center-150)/23),crush,lift)
+	var rack:="travel/rack" if travel.number else "van/ramp"
 	if impact>=0:
 		group=damaged_rack(center,impact)
-		pic("van/ramp",0,19,183,43)
+		pic(rack,0,19,183,43)
 		group=Transform2D.IDENTITY
 		return
 	var recoil:=0.0
 	if flight>=0 and flight<.21:
 		recoil=sin(flight*PI/.21)*(24.0 if perfect else 9.0+9.0*precision)
 	var bed_top:=447.0-recoil
-	var mount:=491.0+heave+sin(tilt)*24
-	pic("van/ramp",center+24+8*dip,(bed_top+mount)*.5,183,mount-bed_top)
+	var mount:=(495.0 if travel.number else 491.0)+heave+sin(tilt)*24
+	pic(rack,center+24+8*dip,(bed_top+mount)*.5,183,mount-bed_top)
 	if flight<0:pic("coast/shadow",center+53,450,118,11,0,.59)
 
 # Use the same hinge for the broken lift and any cargo still on it.
