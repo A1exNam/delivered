@@ -88,10 +88,10 @@ function jump(t){
         eye(t,36,49,6);p("17 52L2 60 21 65Z",main)
         o(43,15,31,8,null,main,5)
     }else{
-        p("79 65Q88 17 141 21Q118 39 140 84Q117 66 108 92L70 79",main,deep,5)
+        p("79 65Q88 17 141 21Q118 39 140 84Q117 66 108 92L70 79",main)
         l("96 63Q117 45 130 40",light,5)
-        p("25 29Q27 8 11 1Q36 -1 43 18Q59 12 70 18Q98 14 99 1Q109 22 90 34C113 100 0 100 14 41Z",deep)
-        p("20 34Q56 5 92 36Q95 74 58 79Q10 76 20 34",main)
+        p("25 29Q27 8 11 1Q36 -1 43 18Q59 12 70 18Q98 14 99 1Q109 22 90 34Z",trim)
+        o(55,50,43,33,main)
         l("28 36l14 7M65 43l18 -9",deep,6)
         d(36,47,6,trim);d(72,47,6,trim)
         p("35 59H74Q53 90 35 59",deep);p("41 59h9l-3 10M59 59h9l-7 11",white)
@@ -100,42 +100,63 @@ function jump(t){
         for(const x of [53,83])o(x,122,10,12,deep)
     }
 }
+// The visible sphere reaches the collision radius. Shading and seams
+// belong to each material rather than to a common border underneath.
 function orb(t){
-    const {n,deep,main,shade,light,trim,accent}=t
+    const {n,main,accent,shade,light,trim}=t
     at(64,64,1,()=>{
-        d(0,0,62,deep)
-        if(n===1){
-            d(0,0,59,main);many(8,i=>at(0,0,1,()=>p("-7 -12Q-28 -44 0 -59Q28 -44 7 -12Z",i%2?trim:accent),i*45))
-            d(0,0,26,shade);at(0,-1,.49,()=>seal(t))
-        }else if(n===2){
-            d(0,0,59,trim)
-            many(4,i=>at(0,0,1,()=>{p("-43 -38Q0 -79 43 -38L0 -12Z",i%2?main:accent)
-                l("-28 -43L0 -27 29 -43",milk,5)},i*90))
-            d(0,0,14,shade)
-        }else if(n===3){
-            d(0,0,59,"bfd532");d(-7,-8,50,"e1ec58")
-            l("-56 -17Q0 -41 17 -55M-9 58Q-2 15 54 -22",milk,9)
-            at(-15,3,.54,()=>seal(t,shade))
-        }else if(n===4){
-            d(0,0,59,"fc7384")
-            for(const a of [-20,0,20])at(0,0,1,()=>l("-53 14Q-2 -26 52 21","ae376e",5),a)
-            for(const a of [4,20,36])at(0,0,1,()=>l("-26 -49Q-3 -33 -30 46","ffd895",6),a)
-            l("8 57Q55 21 49 -24M-9 58Q28 22 33 -39",shade,5)
-        }else if(n===5){
-            d(0,0,56,main);d(0,0,40,deep);d(0,0,33,light);d(-4,-5,20,white)
-            many(6,i=>at(0,0,1,()=>r(-6,-56,12,11,trim,3),i*60))
-        }else if(n===6){
-            d(0,0,59,"fff1bb");for(const [x,y,s] of [[-13,-35,16],[13,13,20],[39,-14,8],[-35,17,13],[1,43,7]])d(x,y,s,main)
-        }else if(n===7){
-            d(0,0,60,accent);p("-59 1Q0 36 58 -12Q56 10 53 18Q-7 54 -55 20Z",trim)
-            p("-43 -40Q-11 -24 43 -39L54 -23Q-6 -4 -54 -22Z",shade);o(16,-12,16,9,light)
-        }else if(n===8){
-            d(0,0,59,trim);d(0,0,50,main);d(0,0,40,light);star(0,0,71,white)
-        }else{
-            d(0,0,60,main);p("-55 -17L-20 -48 -8 -12 14 -21 20 -56 49 -23 16 7 45 39 -6 34 -35 46 -20 11Z",shade)
+        switch(n){
+        case 1: // stitched silk
+            d(0,0,63,main)
+            many(4,i=>at(0,0,1,()=>{
+                p("0 -9Q-53 -39 0 -62Q52 -39 0 -9",i%2?trim:accent)
+                p("0 -9Q16 -37 0 -62Q52 -39 0 -9",i%2?"ee9424":"35a896")
+            },i*90))
+            d(0,0,24,"ed6932");d(0,0,15,trim)
+            break
+        case 2:
+            d(0,0,63,accent)
+            many(8,i=>at(0,0,1,()=>p("-12 -31L0 -61L12 -31Z",i%2?trim:milk),i*45))
+            d(0,0,29,main);d(0,0,16,trim)
+            break
+        case 3:
+            d(0,0,63,"bfdb32")
+            p("-60 -16A62 62 0 0 1 36 -51Q63 -14 30 18Q-1 48 -46 34Q-63 13 -60 -16","dbef54")
+            l("-56 -21Q-13 -21 9 -58M-4 58Q-2 17 55 -20",milk,8)
+            at(-15,3,.5,()=>seal(t,shade))
+            break
+        case 4: // overlapping bundles of wool
+            d(0,0,63,"f78299")
+            for(let i=0;i<4;i++)l((-50+i*15)+" "+(-22-i*10)+"q28 26 9 62","ffc496",7)
+            p("-63 -1Q-9 -24 62 6Q60 43 23 58Q-55 22 -63 -1","cf477e")
+            for(let i=0;i<3;i++)l((-56+i*8)+" "+(1+i*14)+"q54 -9 "+(110-i*6)+" 18","ff91a3",7)
+            l("-10 57Q31 20 34 -46M5 57Q49 12 44 -34M28 52Q50 19 54 -18","ffcf88",8)
+            break
+        case 5:
+            d(0,0,63,main)
+            d(0,0,39,shade);d(0,0,28,light);d(-6,-6,16,white)
+            many(6,i=>at(0,0,1,()=>r(-6,-58,12,11,trim,3),i*60))
+            break
+        case 6:
+            d(0,0,63,"fff1bb")
+            p("-57 26Q8 71 60 -15A62 62 0 0 1 -57 26","f2ce85")
+            for(const [x,y,s] of [[-13,-35,16],[13,13,20],[39,-14,8],[-35,17,13],[1,43,7]])d(x,y,s,main)
+            break
+        case 7:
+            d(0,0,63,accent)
+            p("-63 1Q0 36 62 -12Q63 10 60 18Q-7 54 -60 20Z",trim)
+            p("-47 -42Q-11 -24 46 -42L59 -22Q-6 -4 -59 -22Z",shade)
+            o(16,-12,16,9,light)
+            break
+        case 8:
+            d(0,0,63,main);d(-7,-8,52,light)
+            star(-5,-6,85,white)
+            break
+        case 9:
+            d(0,0,63,main)
+            p("-55 -17L-20 -48 -8 -12 14 -21 20 -56 49 -23 16 7 45 39 -6 34 -35 46 -20 11Z",shade)
             l("-42 -36L-27 4 9 -10 19 16 40 38M-27 4L-6 23 -16 49M11 -10L28 -44",trim,6)
         }
-        glint(-31,-31,17,white)
     })
 }
 // The balancing act often shares a scene with the jumper. It has a
@@ -177,21 +198,21 @@ function balancer(t){
             o(72,46,44,46,accent);o(72,39,30,31,white)
             eye(t,72,37,18);l("58 72Q72 80 86 72",deep,4)
         }else{
-            r(25,1,94,81,trim,24,deep,3);r(31,13,82,57,deep,21)
+            r(25,1,94,81,trim,24);r(31,13,82,57,deep,21)
             for(const x of [55,88])l(x-7+" 39q6 -17 14 0",light,6)
             l("62 53q10 10 20 0",milk,4)
             for(const x of [17,109])r(x,22,18,35,main,8)
         }
     }else if(n===8||n===9){
         const sky=n===8,coat=sky?milk:"93499b"
-        o(72,98,35,38,coat,deep,4)
+        o(72,98,35,38,coat)
         sides(()=>{
             if(sky)at(0,70,1,()=>plume(t))
-            else p("16 82L69 54L59 75L68 95L53 92L40 111L17 103Z",shade,deep,4)
+            else p("16 82L69 54L59 75L68 95L53 92L40 111L17 103Z",shade)
             o(19,122,13,10,trim)
             if(!sky)p("9 20Q44 25 39 1Q61 37 26 41Z",trim)
         })
-        o(72,54,46,41,coat,deep,4)
+        o(72,54,46,41,coat)
         if(sky){
             o(72,10,36,8,null,main,5)
             for(const x of [43,63,82,101])d(x,30,14,trim)

@@ -359,10 +359,9 @@ func helix(x:float,cap:float,base:float,radius:float,revolutions:int)->void:
 		var angle:=TAU*i/16.0
 		var height:=lerpf(cap,base,i/(turns*16.0))
 		points.append(Vector2(x-radius*cos(angle),height))
-	draw_polyline(points,outline,9,true)
-	draw_polyline(points,enamel,4,true)
+	draw_polyline(points,enamel,8,true)
 	for turn in turns:
-		draw_polyline(points.slice(turn*16+8,turn*16+17),gleam,4,true)
+		draw_polyline(points.slice(turn*16+8,turn*16+17),gleam,8,true)
 	bar(x-radius-4,base-5,radius*2+8,11,outline)
 	bar(x-radius-3,cap-5,radius*2+6,10,outline)
 
@@ -409,17 +408,14 @@ func launch_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 		# The fork telescopes out of the pavement once the return stroke starts.
 		var r:=minf(w*.41,(FLOOR-y)*.39)
 		var pivot:=y+r*1.43
-		line(x,pivot,x,FLOOR-8,20,outline)
-		line(x,pivot,x,FLOOR-8,10,edge)
+		line(x,pivot,x,FLOOR-8,20,shade)
 		line(x,FLOOR-32,x,FLOOR-10,32,outline)
 		bar(x-18,FLOOR-34,36,8,accent)
 		bar(x-33,FLOOR-12,66,12,outline)
 		for side in [-1,1]:
 			var fork:float=x+r*side
-			line(x,pivot,fork,y-8,17,outline)
-			line(x,pivot,fork,y-8,10,edge)
-			dot(fork,y-8,12,shade)
-			dot(fork,y-8,7,gleam if district>0 else CORAL)
+			line(x,pivot,fork,y-8,17,shade)
+			dot(fork,y-8,12,gleam if district>0 else CORAL)
 			line(fork,y-8,x+13*bounce,y+5-26*bounce,8,outline)
 		bar(x-15,pivot-7,30,12,outline)
 		bar(x-22+13*bounce,y-26*bounce,44,12,accent)
@@ -429,8 +425,7 @@ func launch_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 		return
 	# A swinging pinball flipper with a pivot on the outside of the bend.
 	var hinge:=x+w*.30
-	line(hinge,y+20,hinge,FLOOR-10,23,outline)
-	line(hinge-2,y+20,hinge-2,FLOOR-10,11,enamel)
+	line(hinge,y+20,hinge,FLOOR-10,23,enamel)
 	line(hinge,FLOOR-37,hinge,FLOOR-10,34,outline)
 	bar(hinge-19,FLOOR-41,38,9,accent)
 	bar(hinge-27,FLOOR-13,54,13,outline)
@@ -446,15 +441,13 @@ func conveyor(x:float,y:float,w:float,age:float)->void:
 	for side in [-1,1]:
 		var foot:float=x+side*half
 		line(foot,y+66,x,y+23,9,accent)
-		line(foot,y+19,foot,FLOOR-5,13,outline)
-		line(foot-1,y+19,foot-1,FLOOR-6,6,enamel)
+		line(foot,y+19,foot,FLOOR-5,13,enamel)
 		bar(foot-15,FLOOR-11,30,11,outline)
 	if district>0:
 		for side in [-1,1]:
 			part("column",x+side*half,y+20,38,FLOOR-y-26)
 			part("foot",x+side*half,FLOOR-23,56,23)
-	bar(x-w*.5,y,w,34,outline)
-	bar(x-w*.5+5,y+5,w-10,24,enamel)
+	bar(x-w*.5,y,w,34,enamel)
 	for side in [-1,1]:
 		var cx:float=x+side*(w*.5-17)
 		var axle:=Vector2(cx,y+17)
@@ -506,7 +499,6 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 			var dir:=sin(3.4*clock)
 			var size:=minf(141.0,w)
 			line(x-17*dir,-2,x,top+22,7,outline)
-			line(x-17*dir+2,-2,x+2,top+22,2,enamel)
 			draw_arc(Vector2(x,top+2),14,0,TAU,22,outline,7,true)
 			tile(Tile.WEIGHT,x,top,size,1,.05*dir)
 		"lift":
@@ -516,8 +508,7 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 				var b:=lerpf(bottom,FLOOR-10,i*.5+.5)
 				line(x-42,a,x+42,b,12,enamel)
 				line(x+42,a,x-42,b,12,accent)
-				dot(x,(a+b)*.5,9,outline)
-				dot(x,(a+b)*.5,5,edge)
+				dot(x,(a+b)*.5,9,edge)
 			for side in [-1,1]:
 				dot(x+side*42,(bottom+FLOOR-10)*.5,7,outline)
 			bar(x-55,FLOOR-14,110,14,outline)
@@ -572,8 +563,7 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 
 # The gate and its trigger share the same stop / go signal.
 func signal_lamp(x:float,y:float,open:bool)->void:
-	dot(x,y,19,INK)
-	dot(x,y,14,TEAL if open else CORAL)
+	dot(x,y,19,TEAL if open else CORAL)
 	if open:
 		line(x-7,y,x-2,y+5,4,CREAM)
 		line(x-4,y+5,x+7,y-6,4,CREAM)
@@ -610,12 +600,11 @@ func trigger_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 			var angle:=deg_to_rad(13-26*fired)
 			for side in [-1,1]:
 				var foot:float=x+side*w*.36
-				line(x,pivot,foot,FLOOR-8,16,outline)
-				line(x,pivot,foot,FLOOR-8,7,accent)
+				line(x,pivot,foot,FLOOR-8,16,accent)
 				bar(foot-14,FLOOR-11,28,11,outline)
 				if district>0:part("foot",foot,FLOOR-23,59,23)
 			draw_set_transform(Vector2(x,pivot),angle)
-			bar(-w*.5,-9,w,18,outline)
+			bar(-w*.5,-9,w,18,shade)
 			bar(-w*.5,-9,w,8,edge)
 			for side in [-1,1]:
 				var seat:float=side*w*.35
@@ -631,7 +620,6 @@ func trigger_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 					part("foot",leg,FLOOR-24,62,24)
 					continue
 				line(leg,ledge,leg,FLOOR,13,Color("904357"))
-				line(leg-3,ledge,leg-3,FLOOR,5,Color("d7794c"))
 				line(leg,ledge+62,x,ledge,9,Color("904357"))
 				bar(leg-12,FLOOR-10,24,10,outline)
 			bar(x-w*.5,ledge,w,22,outline if district>0 else Color("904357"))
@@ -640,8 +628,7 @@ func trigger_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 			for j in 5:
 				var f:=smoothstep(.028*j,.028*j+.074,age)
 				draw_set_transform(Vector2(x+w*(j*.168-.415),y+44),1.39*f)
-				draw_rect(Rect2(-8,-44,17,44),outline)
-				draw_rect(Rect2(-7,-44,14,42),CREAM)
+				draw_rect(Rect2(-8,-44,17,44),CREAM)
 				line(-7,-23,7,-23,2,outline)
 				dot(0,-34,3,shade)
 				for k in 2:dot(-3+k*6,-16+k*9,2.4,outline)

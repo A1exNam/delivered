@@ -8,27 +8,31 @@ const {eye}=require("./giants.cjs")
 function stage(t){
     const {n,main,accent,deep,shade,trim,light,wall}=t
     switch(n){
-    case 1: // festival lion
+    case 1: // festive lion head under the chimes
         sides(()=>{
-            p("14 24C54 -8 75 23 62 68Q78 69 67 110L42 116L8 105Z",shade)
-            o(39,44,28,33,main);o(41,44,24,24,trim);o(39,40,19,21,milk)
-            eye(36,41,14,deep,0)
-            p("15 24Q37 -10 67 16L53 17L66 28Q33 15 15 38",milk)
-            o(46,74,16,12,trim)
+            p("19 61Q71 62 70 17Q48 5 20 24Z",main)
+            p("28 53L59 29Q59 51 28 53",trim)
         })
-        p("51 54L56 13L72 1L92 12L96 63Z",main)
-        d(72,21,15,trim);d(72,21,9,accent);glint(71,20,16)
-        p("16 90Q74 53 130 90Q116 143 71 143Q28 137 16 90",milk)
-        p("18 91Q63 69 126 90Q109 119 72 120Q32 117 18 91",deep)
-        r(44,81,56,17,white,5);l("71 87v12",shade,3)
-        p("36 114Q72 89 108 114Q79 130 36 114",main)
-        l("8 96Q43 60 72 73Q101 56 135 97",milk,13)
-        o(72,67,22,17,accent);o(72,64,16,11,deep)
-        l("29 111Q70 145 116 111",trim,6)
+        p("15 71Q9 18 42 17L72 4L102 17Q135 18 129 71Q141 121 72 140Q3 121 15 71",main)
+        p("5 76Q21 60 41 74L72 63L103 74Q123 60 139 76Q132 132 72 143Q12 132 5 76",shade)
+        sides(()=>{
+            // Soft brows curve outward over large, offset pupils.
+            d(31,53,24,"fff6d8");d(27,54,17,deep);d(31,47,5,white)
+            p("8 33Q31 -2 61 24L52 22L57 31Q35 21 8 33",trim)
+            o(51,77,12,8,main)
+        })
+        d(72,20,13,trim);d(72,20,7,accent)
+        p("26 96Q72 74 118 96Q111 123 72 125Q34 123 26 96",deep)
+        p("47 116Q74 99 97 116Q73 130 47 116",main)
+        p("32 92H112L101 107L92 95H52L44 107Z",milk)
+        p("9 100Q18 76 41 76L72 71L103 76Q126 76 135 100Q120 88 102 93Q87 98 72 87Q57 98 42 93Q24 88 9 100",milk)
+        p("49 69Q53 55 72 61Q91 55 95 69Q97 84 72 84Q47 84 49 69",accent)
+        d(60,73,4,deep);d(84,73,4,deep)
+        l("43 125Q72 139 101 125",trim,6)
         break
     case 2: // a many-layered sunbird mask carved out of wood
         for(let i=-3;i<=3;i++)at(72,71,1,()=>{
-            p("-6 -9L-16 -46L0 -70L14 -47L7 -27L0 -31L5 -12Z",i%2?accent:main,deep,3)
+            p("-6 -9L-16 -46L0 -70L14 -47L7 -27L0 -31L5 -12Z",i%2?accent:main)
             p("-9 -44L0 -60L9 -44L0 -32Z",trim)
         },i*25)
         p("13 61H131L107 115L72 143L37 115Z",deep)
@@ -47,11 +51,11 @@ function stage(t){
             for(const x of [-47,47])for(const y of [-12,12])d(x,y,16,milk)
         },-19)
         for(let i=0;i<8;i++)d(24+i*14,71-9*(i%2),13,i%3?"a64b34":trim)
-        p("4 137L22 73H122L140 137Z",shade,deep,5)
-        p("13 123L27 76H115L130 123Z",main)
-        r(14,69,116,14,deep,6);r(18,70,108,6,light,3)
+        p("4 137L22 73H122L140 137Z",main)
+        p("4 137L8 119Q70 142 134 107L140 137Z",shade)
+        r(14,69,116,13,light,6)
         at(72,106,.47,()=>seal(t,milk))
-        r(0,132,144,12,deep,5)
+        r(0,132,144,12,accent,5)
         break
     case 4: // fish tail in a ring-pull can
         p("84 91Q96 32 41 21L53 41L18 37Q83 56 57 99Z",accent)
@@ -61,12 +65,12 @@ function stage(t){
             r(-34,-29,68,88,shade,32);r(-29,-26,58,87,"92b5da",28)
             r(-12,-19,24,60,"63729b",10);o(0,-2,7,10,deep)
         },25)
-        r(12,75,120,67,shade,13);r(17,79,110,55,main,8);r(17,86,27,42,light)
-        r(7,70,130,13,deep,6);r(11,70,122,7,milk,3);r(8,132,128,12,deep,5)
+        r(12,75,120,67,main,13);r(20,86,15,37,light,6)
+        r(7,70,130,13,milk,6);r(8,132,128,12,"9fc7e8",5)
         o(66,108,24,15,milk);p("80 109L105 91V123Z",milk);d(57,105,4,deep)
         break
     case 5: // rack synthesizer
-        r(16,0,112,143,deep,14);r(21,5,102,128,shade,10)
+        r(16,0,112,143,shade,14);r(20,130,104,13,deep,6)
         r(29,13,86,52,deep,7)
         l("37 42h17l8 -19 13 32 9 -20 7 7h14",light,5)
         many(4,i=>{d(40+i*21,79,8,deep);d(40+i*21,78,5,i%2?accent:trim)})

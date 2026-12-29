@@ -22,8 +22,7 @@ func winding_neck(x:float,y:float,w:float,pulse:float)->void:
 		var out:=Vector2(radius*1.65,-radius*.82)
 		draw_colored_polygon(PackedVector2Array([points[i-3],rib+out,points[i+1]+Vector2(radius*.76,0)]),
 			self.enamel if serpent else self.accent)
-	draw_polyline(points,self.outline if serpent else self.shade,radius*2+4,true)
-	draw_polyline(points,back,radius*2,true)
+	draw_polyline(points,back,radius*2+2,true)
 	for j in points.size():
 		points[j].x-=radius*.61
 	draw_polyline(points,belly,radius*.64,true)
@@ -46,8 +45,7 @@ func toss_trunk(x:float,y:float,w:float,pulse:float,age:float)->void:
 		path.append(start.bezier_interpolate(start+Vector2(0,size*.47),elbow+Vector2(-6,size*.42),elbow,i/18.0))
 	for i in 19:
 		path.append(elbow.bezier_interpolate(elbow+Vector2(6+pulse*10,-size*.58),tip+Vector2(-25,64),tip,i/18.0))
-	draw_polyline(path,Color("32536c"),size*.191,true)
-	draw_polyline(path,Color("81a5b1"),size*.15,true)
+	draw_polyline(path,Color("81a5b1"),size*.18,true)
 	for j in range(3,34,4):
 		var pt:=path[j]
 		var offset:=(path[j+1]-path[j-1]).normalized().orthogonal()*size*.036
@@ -62,11 +60,9 @@ func piston(x:float,y:float,w:float,pulse:float)->void:
 	var base:=Vector2(x-16,FLOOR-19)
 	var elbow:=wrist.lerp(base,.5)+Vector2(w*(.31+.041*sin(clock*2.8)+pulse*.08),0)
 	for joint in [wrist,base]:
-		draw_line(joint,elbow,self.outline,39,true)
-		draw_line(joint,elbow,self.enamel,28,true)
+		draw_line(joint,elbow,self.enamel,35,true)
 		draw_line(joint,elbow,self.gleam,7,true)
-	dot(elbow.x,elbow.y,23,self.outline)
-	dot(elbow.x,elbow.y,17,self.edge)
+	dot(elbow.x,elbow.y,23,self.edge)
 	dot(elbow.x,elbow.y,8,self.outline)
 	line(elbow.x-4,elbow.y,elbow.x+4,elbow.y,3,CREAM)
 	part("foot",base.x,FLOOR-w*.37,w*.95,w*.37)
@@ -167,8 +163,7 @@ func district_jet(x:float,y:float,w:float,age:float)->void:
 				var travel_y:=lerpf(y+6,lip+8,u)
 				var wave:=sin(i*14.23+floorf(clock*15)*side)
 				arc.append(Vector2(x+side*(u*16+sin(PI*u)*(14+wave*23)),travel_y))
-			draw_polyline(arc,self.outline,12+4*pulse,true)
-			draw_polyline(arc,self.gleam,8+4*pulse,true)
+			draw_polyline(arc,self.gleam,10+4*pulse,true)
 			draw_polyline(arc,CREAM,3,true)
 		ellipse(x,y+5,23+pulse*10,8,self.gleam)
 		ellipse(x,y+4,14,4,CREAM)
@@ -212,8 +207,7 @@ func convey(x:float,y:float,w:float,age:float)->void:
 		var end:=y+height-5
 		for side in [-1,1]:
 			var start:float=x+side*width*.26
-			line(start,end,start,FLOOR-4,9,self.outline)
-			line(start,end,start,FLOOR-4,4,self.edge)
+			line(start,end,start,FLOOR-4,9,self.enamel)
 		part("foot",x,FLOOR-w*.39,w,w*.39)
 		lantern_cord(x,y+height-8,w)
 	else:

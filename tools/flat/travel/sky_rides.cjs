@@ -24,8 +24,9 @@ function envelope(t){
         blossom(32,79,.45);blossom(107,33,.37)
         break
     case 2:
-        p("57 99C54 92 15 87 15 49C15 -16 129 -16 129 49C129 83 92 94 87 99Z",deep)
-        o(72,47,54,46,main);o(72,47,36,46,light);o(72,47,16,46,trim)
+        p("57 99C54 92 15 87 15 49C15 -16 129 -16 129 49C129 83 92 94 87 99Z",main)
+        p("61 97C15 53 38 0 72 0C106 0 129 53 83 97Z",light)
+        p("68 96C44 30 63 0 72 0C82 0 100 30 76 96Z",trim)
         p("18 32Q72 47 126 32L124 63Q72 80 20 63Z",accent)
         l("20 43Q72 56 124 43 M21 61Q72 75 123 61",milk,3)
         many(5,i=>at(32+20*i,51-Math.pow(i-2,2)*1.5,1,()=>p("-8 3l8 -8 8 8 -8 8Z",trim)))
@@ -36,7 +37,7 @@ function envelope(t){
             p("26 15L48 1Q55 -2 54 7L53 40Z",shade)
             p("34 18L47 10L47 29Z",light)
         })
-        o(72,50,53,50,shade);o(72,46,51,46,n===3?"f9ab58":main)
+        o(72,50,53,50,n===3?"f9ab58":main)
         if(n===3){
             p("44 74Q71 -41 99 74",milk)
             sides(()=>p("37 11C48 3 82 40 66 64Q54 77 43 41Z","9e4b38"))
@@ -51,7 +52,7 @@ function envelope(t){
         p("62 60Q59 55 72 55Q85 55 82 60Q72 75 62 60",deep)
         break
     case 5:
-        r(28,0,88,102,deep,27);r(33,0,78,94,milk,23)
+        r(28,5,88,97,shade,27);r(28,0,88,92,milk,23)
         sides(()=>{
             r(37,34,23,68,main,11);r(41,36,16,46,light,7)
             p("41 100Q35 117 50 135Q65 117 58 100",accent)
@@ -63,16 +64,21 @@ function envelope(t){
         p("63 96Q63 115 72 125Q82 115 81 96Z",white)
         break
     case 6:
-        p("51 92Q-7 28 72 0Q151 28 93 92Z",shade)
-        o(72,48,43,46,accent);o(64,39,34,37,trim)
-        for(const a of [-69,-36,0,36,69])leaf(72,45,.84,a+180,a%3===0?main:light)
-        sides(()=>{leaf(0,7,1.1,112,main);leaf(0,7,.8,110,light)})
-        d(59,27,8,milk)
+        // A prehistoric hanging seed pod with a split shell and a crown of leaves.
+        o(72,49,46,46,accent)
+        p("26 49C26 22 47 4 72 4C106 5 113 69 75 78Q32 86 26 49",trim)
+        p("26 48Q40 52 48 70L58 53L77 72L94 48L103 62L118 41Q121 94 72 98Q27 94 26 48",main)
+        p("41 74Q45 80 55 82M73 87L83 79L90 87Z",light)
+        sides(()=>{
+            p("0 10Q-36 -19 -61 30Q-21 34 0 10",main)
+            p("1 10Q-18 -15 -51 25Q-23 23 1 10",light)
+        })
+        o(48,38,7,10,milk)
         break
     case 7:
         p("38 77L19 140Q72 117 125 140L106 77Z",trim+"55")
         p("62 77L52 126L90 126L82 77Z",trim+"77")
-        o(72,46,43,46,deep);o(72,43,37,38,trim)
+        o(72,46,43,46,trim)
         p("44 45Q45 13 72 13Q99 13 100 45Z",main)
         sides(()=>o(11,31,5,8,deep))
         o(72,56,70,27,deep);o(72,51,70,21,main);o(72,47,47,12,shade)
@@ -91,7 +97,7 @@ function envelope(t){
         sides(()=>{p("15 53Q37 19 72 31Q59 40 65 76Q50 64 41 83Q33 74 28 95Z",deep)
             p("29 54Q40 34 61 34Q53 41 56 64Q43 58 39 70Z",main)
             p("16 41Q54 11 42 0Q52 32 41 47Z",trim)})
-        o(72,53,40,52,deep);o(72,52,35,47,shade)
+        o(72,53,40,52,shade)
         sides(()=>p("7 56L31 38Q30 66 7 56",trim))
         p("56 69Q72 78 88 69L83 82L78 75L68 76L64 84Z",milk)
         at(72,117,.48,()=>seal(t))
@@ -103,7 +109,7 @@ function weight(t){
     if(n===4){
         r(57,4,30,17,deep,6);l("72 17L90 32",trim,6)
         at(72,60,1,()=>{
-            p("-6 -34Q32 -29 16 21L31 48L1 39L-28 47L-15 17Q-27 -25 -6 -34",accent,deep,4)
+            p("-6 -34Q32 -29 16 21L31 48L1 39L-28 47L-15 17Q-27 -25 -6 -34",accent)
             l("-16 -3Q2 7 16 0M-13 9q13 8 25 0",milk,5)
             d(-6,-16,6,deep);d(-8,-18,2,white)
         },51)
@@ -113,14 +119,14 @@ function weight(t){
     switch(n){
     case 1: // suspended gong
         sides(()=>l("24 6L34 23",deep,6))
-        d(72,66,55,deep);d(72,66,50,trim);d(72,66,40,"e68027")
-        d(72,66,34,accent);d(72,66,24,deep);at(72,66,.43,()=>seal(t))
+        d(72,66,55,trim);d(72,66,41,"e68027")
+        d(72,66,32,accent);at(72,66,.49,()=>seal(t))
         l("30 57Q33 36 51 29",milk,5)
         break
     case 2: case 6:
         sides(()=>l("22 14Q76 9 48 53",deep,10))
         p("47 6C52 29 6 36 18 77Q26 113 72 116Q120 113 126 77C138 36 92 29 97 6Z",shade)
-        o(72,62,52,45,main);p("27 42Q72 54 117 42L123 68Q72 86 21 68Z",deep)
+        o(65,61,46,46,main);p("23 42Q72 54 121 42L128 68Q72 86 16 68Z",shade)
         if(n===2)many(5,i=>at(32+i*20,61-1.6*(i-2)**2,1,()=>p("-10 0L0 -11 10 0 0 12Z",i%2?accent:trim)))
         else sides(()=>{leaf(8,76,.73,31,light);leaf(8,75,.56,55,trim)})
         r(44,13,56,8,trim,4);r(45,109,54,10,deep,4)
@@ -133,9 +139,9 @@ function weight(t){
         l("37 27H108",deep,7)
         break
     case 5: case 7:
-        r(20,3,104,75,deep,21)
+        r(20,3,104,75,shade,21)
         sides(()=>{r(27,32,28,79,main,5);r(27,81,28,30,light,4);r(29,88,23,7,trim,2)})
-        r(27,10,90,54,shade,17);r(37,21,70,33,deep,10)
+        r(29,15,86,42,deep,14)
         many(3,i=>l((52+20*i)+" 31l-4 12",i===1?accent:trim,7))
         if(n===7){o(72,83,60,17,accent);o(72,87,59,14,deep);o(72,88,46,7,trim)}
         break

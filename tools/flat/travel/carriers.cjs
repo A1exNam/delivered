@@ -55,9 +55,8 @@ function ride(t){
         break
     case 4: // flying koi, held aloft by its two fins
         p("46 43Q19 27 6 18L12 45L1 71Q29 68 42 54L81 59Q57 94 32 91L41 58Z",accent)
-        p("28 47Q64 -8 116 10Q141 16 143 44Q140 73 107 78Q59 88 28 47",deep)
-        p("32 45Q64 -8 116 10Q136 19 138 44Q110 81 32 45",accent)
-        p("45 55Q76 73 137 47Q140 61 108 72Q75 77 45 55",wall)
+        p("28 47Q64 -8 116 10Q141 16 143 44Q140 73 107 78Q59 88 28 47",accent)
+        p("28 47Q70 70 143 44Q140 73 107 78Q59 88 28 47",wall)
         p("86 10Q63 30 88 64L103 62Q83 25 103 8Z",light)
         eye(116,34,11,deep,2)
         for(const x of [57,70])l(x+" 28q-8 9 -1 16",milk,4)
@@ -66,7 +65,7 @@ function ride(t){
         break
     case 5: // magnetic lifter
         r(28,0,88,26,deep,5);r(39,5,66,11,trim,5)
-        r(13,17,118,62,deep,19);r(19,20,106,51,main,14)
+        r(13,17,118,62,main,19)
         r(31,24,82,39,deep,12);l("45 43l9 -5v13M97 43l-9 -5v13",light,6)
         o(72,51,6,3,light);r(3,34,16,27,accent,6);r(125,34,16,27,accent,6)
         for(const x of [22,89]){r(x,70,32,28,shade,5);r(x-5,86,42,13,deep,5);r(x+1,93,30,9,light,4)}
@@ -100,7 +99,7 @@ function ride(t){
         p("49 37L105 51L120 37L100 77L60 83Z",milk)
         p("118 39Q126 -3 141 1Q142 37 118 39Z",light)
         star(88,58,40,main)
-        d(50,81,29,deep);d(50,81,25,light);d(50,81,19,main)
+        d(50,81,29,light);d(50,81,20,main)
         many(8,i=>at(50,81,1,()=>l("0 0v-21",milk,3),45*i));d(50,81,8,deep)
         break
     case 9: // vampire bat

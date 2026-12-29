@@ -13,7 +13,7 @@ function source(t){
             l("15 95l36 -7","69e2ad",4)
         })
         for(const a of [-62,62,-31,31,0])at(72,88,1,()=>{
-            p("0 4Q-40 -23 0 -79Q40 -23 0 4",a===0?"ffc0b0":a%2?"fb7d78":"eb3c5a",shade,3)
+            p("0 4Q-40 -23 0 -79Q40 -23 0 4",a===0?"ffc0b0":a%2?"fb7d78":"eb3c5a")
             l("0 -7L0 -47","ffded0",4)
         },a)
         o(72,86,20,11,trim)
@@ -36,17 +36,17 @@ function source(t){
             r(15,38,43,35,shade,6);r(36,33,16,45,deep,5)
             r(38,33,9,38,trim,4);r(52,42,12,25,accent,4)
         })
-        r(39,15,66,89,"a72b36",8);r(45,19,44,74,accent)
+        r(39,15,66,89,accent,8);r(47,32,8,54,"ff9172",4)
         p("37 29Q39 3 71 3Q104 4 107 29Z",accent)
         l("51 17l8 -5","ffecd0",6)
-        for(const y of [23,91]){r(30,y,84,15,deep,6);r(34,y,76,8,accent,4)}
-        d(72,62,23,deep);d(72,60,19,trim);at(72,61,.28,()=>seal(t,deep))
+        for(const y of [23,91]){r(30,y,84,15,"b52e32",6);r(30,y-1,84,10,"fc6950",5)}
+        d(72,64,21,"b52e32");d(72,58,21,trim);at(72,61,.28,()=>seal(t,deep))
         break
     case 4: // open milk carton
-        p("34 33L50 9H93L114 31V106H34Z",deep,deep,4)
-        p("35 34L51 11H90L80 34Z",milk);p("80 34L91 12L113 34V104H80Z","77dada")
-        r(50,2,44,11,accent,3);r(36,34,52,70,milk)
-        p("36 79Q64 56 88 78V103H36Z",accent)
+        p("34 33L50 9H93L114 31V106H34Z",accent)
+        p("34 34L50 10H90L80 34Z",milk);p("80 34L91 12L114 31V106H80Z","77dada")
+        r(50,2,44,11,accent,3);r(34,34,54,72,milk)
+        p("34 79Q64 56 88 78V106H34Z",accent)
         at(62,60,.44,()=>seal(t,main));l("95 38V64M103 38V49",milk,4)
         o(35,100,26,8,white);d(18,88,4,white);d(126,79,6,white)
         break
@@ -54,11 +54,11 @@ function source(t){
         r(59,10,26,85,deep,8);r(65,13,13,80,trim,4)
         for(let i=0;i<4;i++){
             const x=28+4*i,y=20+i*15
-            r(x,y,144-2*x,17,deep,8);r(x+3,y,138-2*x,10,main,5)
+            r(x,y,144-2*x,15,main,7);r(x,y+9,144-2*x,6,shade,3)
             r(x+10,y+1,19,6,light,3)
         }
-        o(72,13,54,13,deep);o(72,10,50,10,light);o(72,6,30,4,white)
-        r(18,81,108,27,deep,7);r(24,86,96,10,shade,4)
+        o(72,16,54,12,main);o(72,11,54,11,light);o(72,6,30,4,white)
+        r(18,81,108,27,shade,7)
         many(6,i=>r(29+i*15,86,9,10,i<4?light:accent,2))
         break
     case 6: // lava flow
@@ -79,7 +79,7 @@ function source(t){
     case 8: // scallop
         sides(()=>at(-2,33,.98,()=>plume(t)))
         for(let i=-3;i<=3;i++)at(72,92,1,()=>{
-            p("-6 0L-15 -57Q-14 -88 0 -89Q19 -88 15 -57L6 0Z",i%2?light:milk,main,3)
+            p("-6 0L-15 -57Q-14 -88 0 -89Q19 -88 15 -57L6 0Z",i%2?light:milk)
             l("1 -19V-65","ffc353",3)
         },i*17)
         d(72,73,25,"81c6fa");d(72,68,22,white);d(64,58,8,light)

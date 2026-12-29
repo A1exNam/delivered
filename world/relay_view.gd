@@ -74,13 +74,11 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 		var cord:=y-31-(y+5)*smoothstep(0,.35,age)
 		if cord>0:
 			line(x,0,x,cord,3,rope)
-			dot(x,cord,6,self.outline)
-			dot(x,cord,3,self.edge if self.district>0 else BUTTER)
+			dot(x,cord,6,self.edge if self.district>0 else BUTTER)
 		if age<0:beach_ball(x,y,29,-.21)
 		return
 	if kind=="pinwheel":
-		line(x,y,x,FLOOR,8,self.outline)
-		line(x-1,y,x-1,FLOOR,4,self.edge if self.district>0 else Color("ffb263"))
+		line(x,y,x,FLOOR,8,self.shade if self.district>0 else Color("ea8250"))
 		if self.district>0:footing(x,63)
 		else:
 			bar(x-13,FLOOR-16,26,10,TEAL)
@@ -159,5 +157,4 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 			draw_colored_polygon(PackedVector2Array([Vector2(-7,-8),Vector2(8,3),Vector2(-4,12)]),tint)
 		draw_set_transform(Vector2.ZERO)
 	if hanger>0:
-		bar(x-29,hanger-5,58,11,self.outline)
-		bar(x-29,hanger-5,58,6,self.edge if self.district>0 else (TEAL if pane else CORAL))
+		bar(x-29,hanger-5,58,10,self.enamel if self.district>0 else (TEAL if pane else CORAL))

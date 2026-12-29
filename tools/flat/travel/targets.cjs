@@ -1,113 +1,123 @@
-// Hanging obstacles. Leave the centre of each shutter free for the live signal.
-const {path:p,rect:r,oval:o,dot:d,line:l,at,group:g,many,glint,star,milk,white}=require("../draw.cjs")
-const {seal,leaf,lantern,blossom}=require("./motifs.cjs")
-const {sides,plume}=require("./stalls.cjs")
+const {path:p,rect:r,oval:o,dot:d,line:l,at,many,glint,star,milk,white}=require("../draw.cjs")
+const {seal,leaf,blossom}=require("./motifs.cjs")
 
+// Live signals and cords are drawn separately, at the pivots of these pieces.
 function chime(t){
     const {n,main,accent,deep,shade,trim,light}=t
-    d(48,13,10,null,deep,6)
+    l("42 18V10A6 6 0 0 1 54 10V18",shade,5)
     if(n===3||n===4){
-        r(17,11,62,20,accent,7);r(37,10,22,22,deep,4);r(41,14,14,12,trim,2)
-        d(48,59,32,shade);d(48,56,30,trim)
-        l("29 54Q46 60 67 54 M48 59V78",deep,6)
-        d(48,75,7,deep)
-        if(n===4){p("19 47L22 23L38 35 M58 34L75 23L77 46",trim);l("24 42L18 37 M70 42L77 37",shade,4)}
-        d(36,39,5,milk)
+        r(17,12,62,18,accent,7);r(40,12,16,22,light,4)
+        d(48,58,33,trim)
+        p("17 65Q52 95 78 54Q78 90 45 91Q26 89 17 65","e58639")
+        l("29 54Q46 60 67 54 M48 59V78","9a482e",5);d(48,75,7,"9a482e")
+        if(n===4)p("19 47L22 23L38 35 M58 34L75 23L77 46",trim)
+        o(36,39,7,5,milk)
     }else if(n===2||n===6){
         p("6 34L48 7L90 34Z",shade)
         for(let i=0;i<5;i++){
             const h=65+(2-Math.abs(2-i))*12,x=i*15+18
-            r(x-5,28,12,h-24,deep,5);r(x-4,33,8,h-31,i%2?light:trim,4)
-            r(x-4,42,8,7,main,2)
+            r(x-6,29,11,h-24,i%2?light:trim,5)
+            r(x-6,42,11,7,main,2)
         }
         if(n===6){leaf(48,9,.58,119,main);leaf(48,9,.6,243,light)}
         r(4,28,88,9,accent,4)
     }else{
-        d(48,81,12,deep);d(48,83,8,trim)
-        p("10 70Q20 64 19 43Q19 13 48 13Q77 13 77 43Q76 64 86 70V78H10Z",deep)
-        p("17 68Q24 62 24 42C24 10 72 10 72 42Q72 64 79 68Z",n===8?milk:main)
-        l("33 34Q30 38 31 50",light,5)
-        r(9,65,78,11,trim,5)
-        at(48,44,.34,()=>seal(t,n===8?main:trim))
+        d(48,82,12,n===8?main:trim)
+        p("9 70Q20 64 18 43Q18 13 48 13Q78 13 78 43Q76 64 87 70V78H9Z",n===8?milk:main)
+        p("9 70Q20 64 18 43Q18 20 38 15Q21 39 33 68Z",n===8?light:shade)
+        r(8,65,80,13,n===8?main:trim,6)
+        if(n===5||n===7){
+            r(10,27,76,33,deep,13)
+            for(const x of [37,59])r(x-4,34,8,17,light,4)
+        }else at(48,44,.34,()=>seal(t,n===8?main:trim))
         if(n===1){r(22,18,52,7,trim,2);r(16,54,64,5,trim,2)}
-        if(n===5||n===7){r(11,28,74,31,shade,12);r(16,32,64,21,deep,8);for(const x of [37,59])d(x,42,6,light)}
         if(n===9)p("26 24L9 8L19 43 M69 24L85 8L77 43",trim)
     }
 }
 function paper(t){
-    const {n,main,accent,deep,shade,trim,light}=t
-    if([1,5,8].includes(n)){
-        r(10,4,92,98,shade,6);r(15,9,82,86,n===5?deep:milk,4)
-        r(5,95,102,12,trim,5);r(21,101,70,6,main,3)
-        if(n===1){
-            blossom(24,22,.55);blossom(85,77,.53)
-            l("15 82H96M15 88H96",main,3)
+    const {n,main,shade,trim,light,accent}=t
+    // A scroll, little pennants, a chip and a leaf target. No framing stroke.
+    switch(n){
+    case 1:
+        r(14,7,84,93,"fff0c4")
+        for(const y of [5,94]){
+            r(2,y+2,108,10,trim,4);r(11,y,90,14,main,6)
         }
-        if(n===5)for(const y of [15,81])r(24,y,64,5,light,2)
-        if(n===8)for(const x of [24,88])star(x,23,14,main)
-    }else if(n===2||n===6){
-        p("56 3Q142 46 56 111Q-30 46 56 3",deep)
-        p("56 11Q130 48 56 103Q-18 48 56 11",main)
-        p("56 16L90 50L56 97L22 50Z",shade)
-        l("22 40L11 46L20 53 M90 40L101 46L92 53",trim,4)
-    }else{
-        p("7 1H105V78L56 110L7 78Z",deep)
-        p("12 5H100V74L56 104L12 74Z",main)
-        l("20 5V70L56 94L92 70V5",trim,4)
+        blossom(32,32,.46);blossom(82,78,.53)
+        at(56,58,.68,()=>seal(t,main));break
+    case 2:
+        p("7 12Q56 -5 105 12V76L56 110L7 76Z",shade)
+        p("7 23Q56 8 105 23V62L56 92L7 62Z",main)
+        at(56,48,.66,()=>seal(t,trim));break
+    case 3:case 4:
+        p("6 5H106V77L56 110L6 77Z",main)
+        p("6 67L56 97L106 67V78L56 110L6 78Z",shade)
+        r(3,3,106,12,n===3?accent:trim,5)
+        at(56,50,.6,()=>seal(t,milk));break
+    case 5:
+        r(10,5,92,102,shade,15);r(10,5,92,27,main,10)
+        many(3,i=>d(28+i*14,18,4,i===2?accent:light))
+        at(56,65,.61,()=>seal(t));break
+    case 6:
+        p("56 2Q146 54 56 110Q-34 54 56 2",main)
+        p("56 2Q-34 54 56 110Z",shade)
+        at(56,55,.61,()=>seal(t,milk));break
+    case 7:
+        o(56,55,47,51,main);o(60,48,38,43,shade)
+        at(56,54,.76,()=>seal(t));break
+    case 8:
+        p("6 1H106V80L56 109L6 80Z",milk)
+        p("6 65L56 90L106 65V79L56 109L6 79Z",main)
+        star(23,21,17,main);star(89,21,17,main)
+        at(56,45,.76,()=>seal(t,main));break
+    case 9:
+        p("8 2H104V74L82 107L62 89L34 111L8 83Z",shade)
+        p("8 2H104L56 27Z",main);at(56,59,.7,()=>seal(t))
     }
-    const ink=n===8?main:n===1?shade:trim
-    at(56,51,.59,()=>seal(t,ink))
 }
 function pane(t){
-    const {main,light,trim,deep,accent}=t
-    const base="5 6H59V128L49 140H15L5 128Z"
-    p(base,"4ddffd77",deep,6)
-    p("7 60L57 10V37L7 87Z","ffffffad")
-    l("9 102L55 55","e6ffff",5)
-    p(base,null,"e6ffff",3)
-    r(1,0,62,9,main,4)
-    p("2 123H62L51 144H13Z",deep)
-    p("9 126H55L47 135H17Z",main)
-    for(const x of [18,46])d(x,130,3,trim)
-    at(32,99,.29,()=>seal(t,white))
+    const {main,trim}=t
+    p("5 6H59V128L49 140H15L5 128Z","71def5bc")
+    p("5 61L59 7V32L5 86ZM5 97L59 43V51L5 105Z","f1fffcce")
+    r(1,0,62,10,main,4)
+    p("2 123H62L51 144H13Z",main)
+    for(const x of [18,46])d(x,131,3,trim)
+    at(32,97,.32,()=>seal(t,white))
     glint(16,24,17)
 }
 function shutter(t){
-    const {n,main,deep,shade,trim,light,accent}=t
+    const {n,main,shade,trim,light,accent}=t
     if(n===7){
-        // A living airlock with a blinking signal at (36, 73).
         p("11 0H61L56 40Q86 75 58 110Q65 147 36 156Q3 144 15 105Q-14 66 13 40Z",shade)
         for(const y of [5,23,116,132])r(9,y,54,10,accent,5)
-        d(36,74,35,main);d(36,74,30,trim);d(36,74,24,deep)
+        d(36,74,35,main)
         return
     }
-    p("5 3H67V131L36 155L5 131Z",deep)
-    p("10 4H62V125L36 146L10 125Z",shade)
+    p("6 3H66V131L36 155L6 131Z",shade)
     if(n===6){
-        many(3,i=>p((10+i*18)+" 106l9 36 9 -36Z",milk))
+        many(3,i=>p((10+i*18)+" 105l9 36 9 -36Z",milk))
         leaf(36,40,.64,28,main);leaf(36,40,.57,-39,light)
     }else if(n===8){
-        for(const x of [17,36,55])r(x-4,9,8,121,light,4)
-        star(36,112,32,main)
+        for(const x of [17,36,55])r(x-4,9,8,112,light,4)
+        star(36,114,32,main)
     }else if(n===9){
-        p("8 2L38 44L66 2L47 50H22Z",main)
+        p("6 2L38 44L66 2L47 50H22Z",main)
         at(36,116,.55,()=>seal(t))
     }else{
-        many(4,i=>p("11 "+(12+i*30)+"l25 13 25 -13v13l-25 13 -25 -13Z",i%2?accent:main))
+        for(const y of [12,103])p("6 "+y+"l30 17 30 -17v15l-30 17 -30 -17Z",main)
     }
-    for(const y of [2,45,91]){r(0,y,72,13,deep,5);r(3,y+1,66,6,trim,3)}
-    d(36,73,25,deep);d(36,73,20,main)
+    for(const y of [2,41,95])r(0,y,72,12,trim,5)
+    r(4,50,64,47,n===8?main:shade,6)
 }
 function flipper(t){
-    const {n,main,deep,shade,trim,light,accent}=t
-    p("11 8L105 0Q143 -1 143 26Q143 53 107 51L14 34Q-9 24 11 8",deep)
+    const {n,main,shade,trim}=t
     if(n===8){
-        p("3 10L119 4L94 43L46 36L64 29L25 25L47 20L13 19Z",milk)
-        l("48 14L110 10 M75 26L102 19",main,5)
+        p("3 10Q50 11 109 1L128 2Q145 3 143 26Q139 55 111 50L61 43L68 34L36 33L47 25L14 22Z",milk)
+        l("29 17Q87 12 111 19 M74 27L105 22",main,5)
     }else{
-        p("4 16L113 2L105 45L51 36L39 26L76 30L23 22Z",main)
+        p("1 17L111 1Q145 -2 142 30Q139 57 112 49L52 37L74 28L36 29Z",main)
         p("1 17L111 3L92 14L44 14L55 18Z",trim)
     }
-    d(116,25,21,shade);d(116,25,15,trim);d(116,25,9,deep)
+    d(116,25,22,n===8?main:shade);d(116,25,12,trim)
 }
 module.exports={chime,paper,pane,shutter,flipper}

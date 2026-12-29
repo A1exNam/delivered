@@ -1,7 +1,7 @@
 // Structures seen at street level. The load touches the top edge of each
 // roof, rail or deck. Flexible sections have their own cells so decorations
 // and hardware stay round when the support height changes.
-const {path:p,rect:r,oval:o,dot:d,line:l,at,group:g,many,glint,milk,white}=require("../draw.cjs")
+const {path:p,rect:r,oval:o,dot:d,line:l,at,group:g,many,glint,star,milk,white}=require("../draw.cjs")
 const {seal,leaf,cloud,lantern,blossom}=require("./motifs.cjs")
 
 function sides(fn){
@@ -17,7 +17,7 @@ function roof(t){
     const {n,deep,shade,main,light,trim,accent}=t
     switch(n){
     case 1:
-        p("0 12Q30 20 52 3H92Q117 20 144 12L135 36Q74 53 9 36Z",deep)
+        p("0 12Q30 20 52 3H92Q117 20 144 12L135 36Q74 53 9 36Z","145457")
         p("2 10Q31 18 51 2H93Q114 18 142 10L126 28Q73 39 18 28Z",accent)
         sides(()=>{for(const x of [13,26,39])l(x+" 11l"+x*.36+" 16","43a597",3)
             lantern(t,48,50,.48)})
@@ -38,7 +38,7 @@ function roof(t){
         p("4 47L53 5H91L140 47H117L70 20 29 47Z",shade)
         p("14 44L56 5H88L130 44V56H14Z",milk)
         l("6 46L55 7H89L138 46",accent,12)
-        l("6 46L55 7H89L138 46","ff8063",4)
+        l("6 42L55 3H89L138 42","ff8063",5)
         at(72,32,.31,()=>seal(t,main))
         break
     case 4:
@@ -109,8 +109,8 @@ function column(t){
     const {n,deep,main,light,shade,trim,accent}=t
     switch(n){
     case 1:
-        r(21,0,38,140,shade,4);r(22,0,24,140,main);r(26,0,6,140,light)
-        for(const y of [5,17,112,124])r(16,y,48,8,trim,2)
+        r(20,0,40,140,main,4);r(50,0,10,140,shade)
+        for(const y of [12,118])r(16,y,48,10,trim,3)
         break
     case 2:
         p("12 0H68L58 24V112L68 140H12L22 112V24Z",shade)
@@ -126,15 +126,15 @@ function column(t){
         for(const y of [35,105])for(const x of [32,48])o(x,y,9,7,milk)
         break
     case 4:
-        r(19,0,42,140,shade,8);r(22,4,36,132,"ffc575",6)
+        r(19,0,42,140,"ffc575",8)
         many(9,i=>l("23 "+(13+i*14)+"l34 -6","d48650",5))
         r(13,0,54,18,main,5);r(13,122,54,18,main,5)
         break
     case 5:case 7:
-        r(14,0,52,140,deep,8);r(20,0,40,140,shade,7)
-        r(30,0,20,140,deep);r(35,12,10,116,n===5?light:trim,5)
+        r(14,0,52,140,shade,8)
+        r(30,0,20,140,n===5?light:trim,5)
         for(const y of [17,102]){r(8,y,64,18,main,6);r(10,y,34,6,light,3)}
-        if(n===7)many(3,i=>o(40,48+21*i,19,6,accent,deep,3))
+        if(n===7)many(3,i=>o(40,48+21*i,19,6,accent))
         break
     case 6:
         p("8 140Q24 70 15 0H58Q48 88 71 140",shade)
@@ -154,58 +154,87 @@ function column(t){
     }
 }
 function lip(t){
-    const {n,deep,main,shade,trim,light,accent}=t
-    r(1,1,142,24,deep,9)
-    r(1,0,142,10,n===8?white:trim,4)
-    r(8,10,128,10,main,4)
-    if([1,2,6,9].includes(n))many(6,i=>p((12+21*i)+" 11l10 8 10 -8Z",i%2===0?light:deep))
-    else if([3,4].includes(n))many(5,i=>o(22+25*i,14,5,3,milk))
-    else r(26,12,92,4,n===5?light:accent,2)
+    const {n,main,shade,trim,light,accent}=t
+    r(1,0,142,25,shade,8)
+    r(1,0,142,13,n===8?white:n===6?main:trim,6)
+    if(n===3||n===4){
+        for(const x of [18,114])r(x,1,12,23,accent,4)
+    }else if(n===5||n===7)r(32,14,80,5,n===5?light:accent,2)
+    else r(13,2,43,5,n===1?milk:light,2)
 }
 function booth(t){
     const {n,deep,shade,main,trim,light,accent,wall}=t
     if(n===3){
         // Open kennel, with a round door cut through the planks.
-        r(4,0,108,140,"994036",6)
+        r(4,0,108,140,"c14f34",6)
         for(let i=0;i<5;i++)r(7+i*21,1,18,134,"ea6840",3)
         p("20 140V85A38 38 0 0 1 96 85V140Z","ffe1ab")
         p("28 140V86A30 30 0 0 1 88 86V140Z",deep)
         o(55,125,23,7,shade);d(68,122,11,"cce73e")
         l("64 114q6 5 1 16",milk,3)
-        r(2,0,112,13,deep,4);r(0,136,116,8,deep,3)
+        r(2,0,112,13,accent,4);r(0,136,116,8,shade,3)
         r(36,24,44,12,milk)
         for(const x of [36,80])for(const y of [25,35])d(x,y,8,milk)
         return
     }
-    r(8,0,100,142,deep,6);r(12,2,92,132,shade,5)
-    r(15,9,86,74,n===8?main:deep,3);r(20,13,76,65,accent,6)
-    r(24,16,68,58,deep,6)
-    for(const x of [12,87])r(x,0,17,88,n===8?milk:main)
-    at(58,46,.49,()=>seal(t,n===8?light:trim))
-    r(1,78,114,10,trim,3);r(8,87,100,7,deep,3);r(17,98,82,30,main,4)
-    for(let i=0;i<3;i++)at(58+(i-1)*23,113,.16,()=>seal(t,i===1?milk:trim))
-    r(3,132,110,10,n===8?main:deep,4)
-    if(n===1){lantern(t,17,35,.54);lantern(t,99,35,.54)}
-    if(n===6){for(const x of [14,100])leaf(x,68,.93,x===14?11:-11,light)}
-    if(n===9){for(const x of [19,99])l(x+" 3v53",light,4)}
+    r(9,0,98,141,n===8?"fff5d5":main,6)
+    if(n===2){
+        // Baked clay grain store.
+        p("9 86Q52 95 107 86V139H9Z",shade)
+        p("28 88V49A30 30 0 0 1 88 49V88Z",deep)
+        for(let i=0;i<5;i++)p((13+i*18)+" 105l9 -9 9 9 -9 9Z",i%2?trim:milk)
+        r(29,70,21,24,accent,9);r(52,62,26,32,trim,8)
+    }else if(n===6){
+        p("9 0L107 0L95 140H16Z",shade)
+        o(59,76,34,41,deep);at(58,72,.5,()=>seal(t,milk))
+        leaf(29,143,.83,-26,main);leaf(80,144,.89,33,light)
+    }else if(n===8){
+        p("30 138V62A28 28 0 0 1 86 62V138Z",accent)
+        cloud(56,134,.42,white)
+        star(59,68,34,light)
+        for(const x of [13,93])r(x,20,10,100,light,4)
+    }else if(n===9){
+        r(12,26,92,116,shade,9)
+        p("23 118V70A35 35 0 0 1 93 70V118Z",deep)
+        at(58,87,.66,()=>seal(t,light))
+        r(13,117,90,13,main,5)
+    }else{
+        r(17,12,82,77,deep,14)
+        at(58,50,.51,()=>seal(t,trim))
+        if(n===1){lantern(t,17,35,.54);lantern(t,99,35,.54)}
+        if(n===4){o(43,113,22,12,light);p("60 111L80 96V124Z",light);d(31,111,3,deep)}
+        else for(const x of [26,44,62,80])r(x,101,10,18,x===80?accent:light,4)
+    }
+    r(4,134,108,10,n===8?main:shade,4)
 }
 function chest(t){
     const {n,deep,main,light,shade,trim,accent}=t
     if(n===4){
         // Taped cardboard with a fish stamp and punched-out handles.
-        r(6,0,132,83,"b26242",6);r(8,2,128,75,"ec975a",4)
-        r(9,3,111,72,"ffb76a",4);r(57,0,22,25,"ffe0ad")
+        r(6,0,132,83,"ec975a",6)
+        r(6,0,102,83,"ffb76a",4);r(57,0,22,25,"ffe0ad")
         for(const x of [18,94])r(x,13,19,7,deep,3)
         o(62,50,21,13,deep);p("76 50L93 36V65Z",deep)
         d(52,47,3,milk);l("65 42q-6 7 0 15","ffba6c",3)
         return
     }
-    r(8,5,128,77,deep,11);r(11,10,122,63,main,8);r(12,33,120,7,shade)
-    r(4,0,136,18,shade,7);r(7,0,130,6,light,3)
-    for(const x of [21,110]){r(x,6,13,70,deep,4);r(x+1,8,7,57,trim,3);d(x+7,68,3,light)}
-    if(n===2||n===6)many(6,i=>l((37+12*i)+" 15l9 54",shade,5))
-    if(n===5||n===7){r(43,15,58,53,deep,10);r(43,64,58,5,n===7?trim:light,2)}
-    d(72,40,23,deep);at(72,40,.34,()=>seal(t))
-    r(20,76,25,8,deep,3);r(98,76,25,8,deep,3)
+    if(n===2||n===6){
+        p("6 2H138L124 83H20Z",n===2?"ca6836":"b76835")
+        r(2,0,140,16,trim,6)
+        for(let i=0;i<4;i++)r(20,20+i*15,104,11,i%2?"f7b564":"d6833d",4)
+        l("28 6l10 69M112 6l-9 69",shade,8)
+        return
+    }
+    r(7,0,130,83,main,10)
+    r(7,65,130,18,shade,7)
+    if(n===5||n===7){
+        r(36,14,72,48,deep,10)
+        at(72,38,.44,()=>seal(t,n===5?light:trim))
+        for(const x of [15,118])r(x,23,10,30,light,4)
+    }else{
+        r(3,0,138,16,shade,6)
+        for(const x of [22,109])r(x,0,12,79,n===3?light:trim,4)
+        at(72,40,.44,()=>seal(t,n===8?milk:trim))
+    }
 }
 module.exports={roof,column,foot,booth,lip,chest,plume,sides}

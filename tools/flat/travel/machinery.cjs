@@ -16,19 +16,19 @@ function rotor(t,small=false){
                 l("0 -9V-42",deep,6)
                 at(0,-46,.66,()=>lantern(t,0,0,1),90);break
             case 2:
-                p("0 -9L-17 -41L0 -66L17 -41Z",c,deep,3)
+                p("0 -9L-17 -41L0 -66L17 -41Z",c)
                 p("-8 -41L0 -55L8 -41L0 -24Z",trim);break
             case 3:
                 l("0 -9Q18 -29 0 -49",deep,6)
-                d(0,-49,19,"d2e246",deep,3);l("-15 -57q17 7 28 1",milk,4);break
+                d(0,-49,19,"d2e246");l("-15 -57q17 7 28 1",milk,4);break
             case 4:
                 p("0 -7L-11 -48L11 -48Z",accent)
                 at(0,-48,.47,()=>seal(t,i%2?light:trim),90);break
             case 5:
-                p("-10 -4L-8 -47L7 -64H34L12 -37L7 -8Z",light,deep,4)
+                p("-10 -4L-8 -47L7 -64H34L12 -37L7 -8Z",light)
                 d(5,-44,7,deep);break
             case 6:
-                p("0 -8Q-32 -60 22 -61Q7 -49 16 -31L7 -33L9 -21Z",main,deep,3)
+                p("0 -8Q-32 -60 22 -61Q7 -49 16 -31L7 -33L9 -21Z",main)
                 l("0 -19L4 -48",light,4);break
             case 7:
                 l("0 -4Q-32 -27 13 -48",accent,12)
@@ -36,15 +36,15 @@ function rotor(t,small=false){
             case 8:
                 l("0 -9V-45",main,6);star(0,-45,50,trim);star(0,-45,28,main);break
             case 9:
-                p("0 -6Q-37 -36 2 -62Q-4 -46 13 -47L20 -61Q32 -24 0 -6",main,deep,3)
+                p("0 -6Q-37 -36 2 -62Q-4 -46 13 -47L20 -61Q32 -24 0 -6",main)
                 p("0 -12Q-15 -41 4 -46Q17 -32 0 -12",trim)
             }
         }else switch(n){
         case 1:case 6:
-            p(n===1?"0 -6Q-47 -40 3 -65Q45 -33 0 -6":"-6 -6Q-42 -53 15 -66L9 -49L21 -53Q22 -23 -6 -6",n===1?"fc8879":main,deep,3)
+            p(n===1?"0 -6Q-47 -40 3 -65Q45 -33 0 -6":"-6 -6Q-42 -53 15 -66L9 -49L21 -53Q22 -23 -6 -6",n===1?"fc8879":main)
             l("-4 -17Q-14 -36 2 -52",n===1?milk:light,4);break
         case 2:
-            p("-6 -6L-14 -49L-5 -68L12 -49L8 -8Z",light,deep,3)
+            p("-6 -6L-14 -49L-5 -68L12 -49L8 -8Z",light)
             p("-7 -48L-5 -59L5 -47L0 -29Z",accent);break
         case 3: case 4:
             if(n===3){
@@ -52,53 +52,57 @@ function rotor(t,small=false){
                 for(const u of [-8,8])d(u,-54,11,milk)
                 l("-4 -20V-38",trim,4)
             }else{
-                p("0 -5Q-39 -30 0 -58Q34 -36 0 -5",accent,deep,3)
+                p("0 -5Q-39 -30 0 -58Q34 -36 0 -5",accent)
                 p("0 -48L-16 -65L16 -65Z",light)
                 d(1,-22,4,deep);l("-9 -31Q-1 -37 8 -31",milk,3)
             }
             break
         case 5:case 7:
-            p("-9 -6Q-9 -49 23 -65L43 -48Q16 -44 9 -10Z",c,deep,3)
+            p("-9 -6Q-9 -49 23 -65L43 -48Q16 -44 9 -10Z",c)
             l("9 -30L21 -51L30 -52",tip,5);break
         case 8:
-            p("0 -5Q-22 -35 19 -68Q12 -51 24 -36L10 -39L17 -28L8 -30L11 -19Z",white,main,3)
+            p("0 -5Q-22 -35 19 -68Q12 -51 24 -36L10 -39L17 -28L8 -30L11 -19Z",white)
             l("0 -14Q1 -32 10 -50",light,4);break
         case 9:
-            p("0 1Q-32 -54 31 -62Q-6 -40 27 -14Z",main,deep,4)
+            p("0 1Q-32 -54 31 -62Q-6 -40 27 -14Z",main)
             p("-2 -24Q-7 -50 18 -55Q1 -42 6 -29Z",trim)
         }
     },360*i/count))
-    d(72,72,small?16:21,deep);d(72,72,small?10:15,trim);d(69,68,5,white)
+    d(72,72,small?15:19,trim);d(72,72,small?5:7,shade);d(69,69,2,white)
 }
 const {drum,keys}=require("./band.cjs")
 function basin(t){
-    const {n,main,shade,light,trim,deep,accent}=t
+    const {n,main,shade,trim,accent}=t
     const fluid=liquid(t)
-    if(n===8){cloud(72,49,.67,accent);cloud(72,43,.67,white)}
-    else{
-        p("3 16H141L119 51H25Z",deep)
-        p("11 19H133L117 40H27Z",main)
-        r(18,44,108,10,deep,5)
+    if(n===8){
+        cloud(72,50,.67,accent);cloud(72,43,.67,white)
+    }else if(n===2||n===6){
+        p("0 33Q26 10 57 21L101 12L138 23L130 47L102 52L24 48Z",shade)
+        o(71,38,53,15,n===6?"177f73":"ca6735")
+    }else{
+        p("2 16H142Q130 56 72 54Q13 55 2 16Z",main)
+        p("10 33Q60 51 129 38Q71 74 10 33",shade)
     }
-    o(72,18,70,16,shade);o(72,15,68,13,fluid)
-    l("23 16Q37 22 74 20 M97 19L110 17",milk,4)
+    o(72,15,70,14,fluid)
+    l("25 14Q41 20 68 18 M95 18L108 16",milk,4)
     if([1,2,6].includes(n)){
         for(const x of [22,109]){leaf(x,30,.43,-46,"138677");leaf(x,30,.46,22,"71b848")}
         if(n===1)blossom(24,20,.62)
     }else if(n===9){
         sides(()=>p("31 49L52 22L57 34L70 19L57 44Z",shade))
-    }else many(5,i=>d(36+i*18,35,3,i%2?trim:deep))
+    }else if(n!==8)r(48,35,48,5,trim,2)
 }
 function liquid(t){
     return ["","20b9c9","10a699","3fcbf0","45e1db","63f4e4","45c4ce","fd649e","69ceff","ff7135"][t.n]
 }
 function pearl(t){
     const fluid=liquid(t)
-    d(64,64,61,fluid+"59",t.deep,4);d(64,64,59,null,white,4)
+    d(64,64,63,fluid+"94")
+    p("3 53A62 62 0 0 1 124 48Q94 11 51 24Q22 32 3 53","ffffff8c")
     p("12 84Q66 130 116 84Q67 155 12 84",fluid)
     l("19 52Q26 26 48 21",white,9);d(64,16,4,white)
     glint(99,80,22);glint(89,96,10)
-    g("translate(62 63) scale(.6)",()=>seal(t,white),.6)
+    g("translate(62 63) scale(.5)",()=>seal(t,white),.6)
 }
 // Goods behind a market stall's awning or on the back of a service truck.
 function stock(t){
@@ -106,7 +110,7 @@ function stock(t){
     for(const i of [0,2,1])at(28+i*44,i===1?0:8,1,()=>{
         switch(n){
         case 1:
-            p("-20 34Q-26 20 -2 6Q21 15 20 34Z",milk,shade,3)
+            p("-20 34Q-26 20 -2 6Q21 15 20 34Z",milk)
             p("-24 28L24 28L14 44H-14Z",accent)
             l("-21 30H21",trim,4);break
         case 2:case 6:
@@ -124,7 +128,7 @@ function stock(t){
         case 9:at(0,26,.42,()=>seal(t,i===1?trim:light))
         }
     })
-    r(4,43,136,18,deep,6);r(4,43,136,9,main,4)
+    r(4,43,136,18,main,6);r(10,55,124,7,shade,3)
     for(const x of [18,124])d(x,52,4,trim)
 }
 module.exports={rotor,drum,keys,basin,pearl,stock}

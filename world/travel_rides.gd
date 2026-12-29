@@ -15,9 +15,8 @@ func deck(x:float,y:float,w:float,angle:=0.0)->void:
 	part("deck",x,y,w,w*28/144,angle)
 
 func hinge_pin(x:float,y:float,r:float)->void:
-	dot(x,y,r,self.outline)
-	dot(x,y,r*.58,self.edge)
-	dot(x-r*.1,y-r*.1,r*.23,CREAM)
+	dot(x,y,r,self.shade)
+	dot(x,y,r*.42,CREAM)
 
 func wheel(x:float,y:float,r:float,angle:float)->void:
 	draw_set_transform(Vector2(x,y),angle)
@@ -46,8 +45,7 @@ func stall(x:float,y:float,w:float)->void:
 	var stock_top:=counter-w*.68
 	for side in [-1,1]:
 		var post:float=x+side*w*.32
-		line(post,y+w*.16,post,counter,9,self.outline)
-		line(post,y+w*.16,post,counter,4,self.enamel)
+		line(post,y+w*.16,post,counter,9,self.enamel)
 	part("chest",x,counter-w*.46,w*.95,w*.56)
 	part("stock",x,stock_top,w*.85,w*.38)
 	part("canopy",x,y,w,w*.5)
@@ -61,8 +59,7 @@ func scissors(x:float,top:float,bottom:float,w:float)->void:
 		var b:=lerpf(top,bottom,float(i+1)/count)
 		for side in [-1,1]:
 			var span:float=side*w*.31
-			line(x-span,a,x+span,b,13,self.outline)
-			line(x-span,a,x+span,b,7,self.enamel if side==1 else self.edge)
+			line(x-span,a,x+span,b,12,self.enamel if side==1 else self.edge)
 			hinge_pin(x+span,b,7)
 		hinge_pin(x,(a+b)*.5,9)
 
@@ -138,9 +135,7 @@ func district_fan(x:float,y:float,w:float,age:float)->void:
 		underlay("balancer" if self.district==4 else "stage",x,hub+r-6,w*.92)
 	else:
 		stand(x,hub,w*.4)
-	dot(x,hub,r+3,self.outline)
-	dot(x,hub,r,self.enamel)
-	dot(x,hub,r-5,self.outline)
+	dot(x,hub,r,self.shade)
 	var spin:=clock*3.1+smoothstep(0,.64,age)*4.2
 	part("rotor",x,hub,r*1.93,r*1.93,spin,.5,.5)
 	gusts(x,y,r,age)
@@ -187,8 +182,7 @@ func turret(x:float,y:float,w:float,age:float)->void:
 	bar(center-w*.36,axle-20,w*.87,28,self.outline)
 	for side in [-1,1]:wheel(center+side*w*.245+10,axle,w*.24,recoil*.34)
 	draw_set_transform(Vector2(x,y+3),angle,Vector2(1,.2))
-	dot(0,0,w*.43,self.outline)
-	dot(0,0,w*.39,self.edge)
+	dot(0,0,w*.43,self.edge)
 	dot(0,0,w*.32,self.outline)
 	draw_set_transform(Vector2.ZERO)
 	if age>=0 and age<.52:
@@ -235,8 +229,7 @@ func route_station(kind:String,x:float,y:float,w:float,age:float,repeated:bool)-
 				part("chest",x,top+i*tier,w*(1.0-.09*(i%2)),tier+1)
 		"board":
 			stand(x-w*.19,top+9,w*.52)
-			line(x-w*.19,top+76,x+w*.33,top+10,10,self.outline)
-			line(x-w*.19,top+76,x+w*.33,top+10,5,self.edge)
+			line(x-w*.19,top+76,x+w*.33,top+10,10,self.edge)
 			deck(x,top,w,bend*.012)
 		"cart":
 			if self.district in [1,4]:convey(x,top,w,age)
@@ -246,7 +239,6 @@ func route_station(kind:String,x:float,y:float,w:float,age:float,repeated:bool)-
 			var swing:=sin(3.4*clock)
 			var size:=minf(w,h)
 			line(x-17*swing,-2,x,top+4,6,self.outline)
-			line(x-17*swing+1,-2,x+1,top+4,2,self.edge)
 			draw_arc(Vector2(x,top),10,0,TAU,22,self.outline,5,true)
 			part("weight",x,top,size,size*.86,swing*.06)
 		"lift":
