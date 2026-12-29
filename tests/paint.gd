@@ -817,6 +817,21 @@ func check_tour_van(view:WorldView,spec:LevelSpec,road:BrakeRun,seen:Dictionary)
 		push_error("Changed front wheel on "+spec.id)
 		failures+=1
 
+func check_ride_sheet(view:WorldView,spec:LevelSpec)->void:
+	var art:=view.travel
+	var track:=view.relay_view
+	if track==null or not track.visible or track.travel!=art or track.district!=art.number:
+		push_error("Missing or stale obstacle theme on "+spec.id)
+		failures+=1
+		return
+	if art.number==0:return
+	var path:="res://art/travel/rides%d.png"%art.number
+	for key in TravelArt.Cuts.RIDES:
+		var frame:AtlasTexture=art.textures.get("ride/"+key)
+		if frame==null or frame.atlas.resource_path!=path or frame.region!=TravelArt.Cuts.RIDES[key] or not Rect2(Vector2.ZERO,frame.atlas.get_size()).encloses(frame.region):
+			push_error("Wrong obstacle region on "+spec.id+" / "+key)
+			failures+=1
+
 # Run the 100-stop visuals alongside the original order and letter checks.
 func check_chapters(view:WorldView)->void:
 	var art:=view.travel
@@ -827,11 +842,18 @@ func check_chapters(view:WorldView)->void:
 		if art.number!=floori((slot-1)/10.0):
 			push_error("Wrong chapter at stop "+str(slot))
 			failures+=1
-		if slot<=10:continue
 		var road:=BrakeRun.new(spec,BrakeZone.tour(spec))
+		if slot<=10:
+			if not spec.relay.is_empty():
+				view.paint(spec,0,-1,[],{},1,road)
+				check_ride_sheet(view,spec)
+			continue
 		view.van_skin=slot%SessionState.SKINS.size()
 		view.driver_skin=slot%SessionState.DRIVERS.size()
 		view.paint(spec,0,-1,[],{},1,road)
+		check_ride_sheet(view,spec)
+		# Flush the custom Node2D draw for this route before changing sheets.
+		await process_frame
 		var seen:={}
 		var skin:=art.textures
 		for i in view.next:
@@ -865,6 +887,11 @@ func check_chapters(view:WorldView)->void:
 			failures+=1
 	view.driver_skin=0
 	view.van_skin=0
+	for usage in [TravelArt.SetType.ICON,TravelArt.SetType.GARAGE]:
+		art.select(9,usage)
+		if art.textures.has("ride/canopy"):
+			push_error("Obstacle atlas in menu")
+			failures+=1
 	art.select(TravelArt.chapter("R01"))
 	if art.number!=0 or not art.textures.is_empty():
 		push_error("Chapter carried over to a return delivery")
@@ -894,7 +921,7 @@ func test()->void:
 	check_landings(view)
 	check_hatching(view)
 	check_missed_loads(view)
-	check_chapters(view)
+	await check_chapters(view)
 	for id in Coast.STOPS:
 		var s:=Book.campaign(id)
 		var road:=BrakeRun.new(s,BrakeZone.tour(s))

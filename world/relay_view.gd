@@ -1,5 +1,5 @@
 class_name RelayView
-extends "res://world/ride_art.gd"
+extends "res://world/travel_rides.gd"
 
 var stages:Array
 var time:float
@@ -52,7 +52,7 @@ func _draw()->void:
 func impact(at:Vector2,age:float,passive:bool)->void:
 	var u:=clampf(age/.24,0,1)
 	var reach:=(55.0 if passive else 78.0)*u*(2-u)
-	var tint:=LIGHT if passive else BUTTER
+	var tint:=gleam if passive else (edge if district>0 else BUTTER)
 	for side in [-1,1]:
 		for i in 3:
 			var ray:=Vector2(side,0).rotated(-side*(.21+i*.44))
@@ -66,23 +66,27 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 	var x:float=leg.prop_x+leg.lead
 	var y:float=leg.prop_y
 	var kind:String=leg.obstacle
+	var rope:=outline if district>0 else BLUE
 	if kind=="balloon":
 		# The clip lets go. From here the ball is a separate physics body.
 		var cord:=y-31-(y+5)*smoothstep(0,.35,age)
 		if cord>0:
-			line(x,0,x,cord,3,BLUE)
-			dot(x,cord,6,INK)
-			dot(x,cord,3,BUTTER)
+			line(x,0,x,cord,3,rope)
+			dot(x,cord,6,outline)
+			dot(x,cord,3,edge if district>0 else BUTTER)
 		if age<0:beach_ball(x,y,29,-.21)
 		return
 	if kind=="pinwheel":
-		line(x,y,x,FLOOR,8,INK)
-		line(x-1,y,x-1,FLOOR,4,Color("ffb263"))
-		bar(x-13,FLOOR-16,26,10,TEAL)
-		bar(x-21,FLOOR-9,42,9,INK)
+		line(x,y,x,FLOOR,8,outline)
+		line(x-1,y,x-1,FLOOR,4,edge if district>0 else Color("ffb263"))
+		if district>0:footing(x,63)
+		else:
+			bar(x-13,FLOOR-16,26,10,TEAL)
+			bar(x-21,FLOOR-9,42,9,INK)
 		var turn:=clock*1.3
 		if age>=0:turn+=signf(leg.gain)*17*(1-exp(-age*3.1))
-		pivot_tile(Tile.PINWHEEL,Vector2(x,y),Vector2(80,80),68,turn)
+		if district>0:part("pinwheel",x,y,84,84,turn,.5,.5)
+		else:pivot_tile(Tile.PINWHEEL,Vector2(x,y),Vector2(80,80),68,turn)
 		if age>=0 and age<.53:
 			var t:=age/.53
 			for j in 9:
@@ -90,7 +94,7 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 				var p:=Vector2(x,y)+ray*(36+t*(54+j%3*16))
 				p.y+=72*t*t
 				var tail:=p+ray.rotated(j*1.41+t*6)*(11-7*t)
-				var color:Color=[BUTTER,LIGHT,CORAL][j%3]
+				var color:Color=[edge,gleam,accent][j%3] if district>0 else [BUTTER,LIGHT,CORAL][j%3]
 				draw_line(p,tail,Color(color,1-t*t),5,true)
 		return
 	if kind=="gate":
@@ -99,7 +103,11 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 		if lower<0:return
 		for side in [-1,1]:
 			var u:float=x+side*13
-			if lower>103:line(u,0,u,lower-103,4,BLUE)
+			if lower>103:line(u,0,u,lower-103,4,rope)
+		if district>0:
+			part("gate",x,lower-112,52,112)
+			signal_lamp(x,lower-59,open>.9)
+			return
 		draw_rect(Rect2(x-20,lower-104,40,100),INK)
 		bar(x-24,lower-109,48,10,BLUE)
 		for v in [lower-88,lower-24]:
@@ -114,17 +122,21 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 		if leg.kind=="turn":
 			y=lerpf(y,-42,smoothstep(.24,.70,age))
 			if y<=-40:return
-		if y>25:line(x,0,x,y-25,3,BLUE)
+		if y>25:line(x,0,x,y-25,3,rope)
 		var swing:=0.0 if age<0 else sin(26*age)*1.12*exp(-3.4*age)
-		pivot_tile(Tile.BELL,Vector2(x,y-25),Vector2(80,22),68,swing)
+		if district>0:part("bell",x,y-25,70,70,swing,.5,.135)
+		else:pivot_tile(Tile.BELL,Vector2(x,y-25),Vector2(80,22),68,swing)
 		return
 	var pane:=kind=="glass"
 	var h:=61 if pane else 43
 	var hanger:=y-h-(y+6)*smoothstep(.05,.46,age)
 	if hanger>0:
-		for side in [-1,1]:line(x+side*17,0,x+side*17,hanger,3,Color(BLUE,.8))
+		for side in [-1,1]:line(x+side*17,0,x+side*17,hanger,3,Color(rope,.8))
 	if age<0:
-		if pane:
+		if district>0:
+			var width:=56.0 if pane else 94.0
+			part(kind,x,y,width,124 if pane else 94,0,.5,.5)
+		elif pane:
 			draw_rect(Rect2(x-22,y-h+2,44,2*h),Color("4fc8ed99"))
 			draw_colored_polygon(PackedVector2Array([Vector2(x-21,y-6),Vector2(x+21,y-48),
 				Vector2(x+21,y-23),Vector2(x-21,y+19)]),Color("e4ffffc9"))
@@ -135,6 +147,7 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 			tile(Tile.TARGET,x,y-h-4,97)
 	elif age<.77:
 		var colors:=[CREAM,LIGHT,Color("79dcff")] if pane else [GOLD,CORAL,ROSE]
+		if district>0:colors=[CREAM,foam,Color("79dcff")] if pane else [edge,enamel,gleam]
 		for j in 14:
 			var u:=x+cos(23*j)*(17+age*128)+age*68*signf(leg.gain)
 			var v:=y+sin(j*3.4)*h-age*(33+17*(j%9))+365*age*age
@@ -144,5 +157,5 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 			draw_colored_polygon(PackedVector2Array([Vector2(-7,-8),Vector2(8,3),Vector2(-4,12)]),tint)
 		draw_set_transform(Vector2.ZERO)
 	if hanger>0:
-		bar(x-29,hanger-5,58,11,INK)
-		bar(x-29,hanger-5,58,6,TEAL if pane else CORAL)
+		bar(x-29,hanger-5,58,11,outline)
+		bar(x-29,hanger-5,58,6,edge if district>0 else (TEAL if pane else CORAL))

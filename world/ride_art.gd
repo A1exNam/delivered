@@ -19,6 +19,41 @@ const FLOOR:=598.0
 
 var clock:float
 
+# The renderer lives longer than a route. Reset the colours and filtering
+# when the existing TravelArt object switches back to the original pier.
+var travel:TravelArt
+var district:=-1
+var outline:=INK
+var enamel:=BLUE
+var edge:=GOLD
+var gleam:=LIGHT
+var accent:=TEAL
+var shade:=ROSE
+var liquid:=Color("32cbdf")
+var foam:=Color("acf8eb")
+
+func use_art(art:TravelArt)->void:
+	travel=art
+	if district==art.number:return
+	district=art.number
+	texture_filter=TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if district else TEXTURE_FILTER_PARENT_NODE
+	var palette:Array=TravelArt.Cuts.PALETTES[district-1] if district else [INK,ROSE,BLUE,LIGHT,GOLD,TEAL]
+	outline=palette[0]
+	shade=palette[1]
+	enamel=palette[2]
+	gleam=palette[3]
+	edge=palette[4]
+	accent=palette[5]
+	liquid=Color(["32cbdf","20b9c9","10a699","3fcbf0","45e1db","63f4e4","45c4ce","fd649e","69ceff","ff7135"][district])
+	foam=liquid.lightened(.61) if district else Color("acf8eb")
+
+# Rides use a normalized pivot (centre of top edge unless otherwise specified).
+func part(key:String,x:float,y:float,w:float,h:float,angle:=0.0,ax:=.5,ay:=0.0)->void:
+	var region:Texture2D=travel.textures["ride/"+key]
+	draw_set_transform(Vector2(x,y),angle)
+	draw_texture_rect(region,Rect2(-ax*w,-ay*h,w,h),false)
+	draw_set_transform(Vector2.ZERO)
+
 func tile(id:int,x:float,y:float,w:float,squash:=1.0,angle:=0.0,visible_part:=1.0)->void:
 	var region:=Rect2((id%4)*320,floori(id/4.0)*320,320,320*visible_part)
 	draw_set_transform(Vector2(x,y),angle)
@@ -53,6 +88,9 @@ func pivot_tile(id:int,at:Vector2,pivot:Vector2,w:float,angle:float)->void:
 	tile(id,origin.x,origin.y,w,1.0,angle)
 
 func beach_ball(x:float,y:float,r:float,angle:float)->void:
+	if district>0:
+		part("orb",x,y,r*2,r*2,angle,.5,.5)
+		return
 	var pivot:=Vector2(x,y)+Vector2(-r*.21,-r*.22).rotated(angle)
 	for i in 6:
 		var shape:=PackedVector2Array([pivot])
@@ -80,7 +118,7 @@ func spray(x:float,y:float,age:float)->void:
 			var point:=Vector2(x+side*14,y)+Vector2(velocity.x,435*age-speed)*age
 			if point.y>FLOOR-6:continue
 			var size:=(6-i)*(1-smoothstep(.22,.58,age))
-			var color:=CREAM if i==1 else LIGHT
+			var color:=CREAM if i==1 else (foam if district>0 else LIGHT)
 			var tail:=point-velocity.normalized()*size*1.6
 			draw_line(point,tail,color,size*1.65,true)
 			dot(point.x,point.y,size,color)
@@ -88,8 +126,8 @@ func spray(x:float,y:float,age:float)->void:
 func fountain(x:float,top:float,base:float,age:float)->void:
 	var pulse:=sin(PI*clampf(age/.31,0,1))
 	var h:=base-top
-	var foam:=Color("acf8eb")
-	var water:=Color("32cbdf")
+	var water:=liquid
+	var shine:=foam if district>0 else LIGHT
 	var lip:=top+13+sin(clock*6)*2
 	var width:=minf(24,h*.28)+5*pulse
 	# A narrow throat opens into a crest. The two outer streams spill
@@ -105,7 +143,7 @@ func fountain(x:float,top:float,base:float,age:float)->void:
 		shape.insert(0,Vector2(axis+r,y))
 		if i>1 and i<11:sheen.append(Vector2(axis-r*.55,y))
 	draw_colored_polygon(shape,water)
-	draw_polyline(sheen,LIGHT,4,true)
+	draw_polyline(sheen,shine,4,true)
 	for side in [-1,1]:
 		var phase:float=clock*5+side
 		var reach:=minf(38,h*.46)+pulse*5+3*sin(phase)
@@ -115,7 +153,7 @@ func fountain(x:float,top:float,base:float,age:float)->void:
 			var t:=j/12.0
 			curl.append(Vector2(x+side*(reach*t+3),lip+12-54*t+fall*1.6*t*t))
 		draw_polyline(curl,water,10,true)
-		draw_polyline(curl.slice(3,10),LIGHT,4,true)
+		draw_polyline(curl.slice(3,10),shine,4,true)
 		dot(curl[-1].x,curl[-1].y,5,water)
 		var drop:=fposmod(clock*2.1+side*.24,1.0)
 		var end:=curl[-1]+Vector2(side*(5+drop*12),10+drop*(19+drop*47))
@@ -159,11 +197,15 @@ func elastic(x:float,y:float,w:float,bend:float)->void:
 	for side in [-1,1]:
 		var post:float=x+side*r
 		var foot:float=post+side*4
+		if district>0:
+			part("column",post,anchor,38,FLOOR-anchor-4)
+			part("foot",post,FLOOR-23,60,23)
+			continue
 		line(post,anchor,foot,FLOOR-9,14,Color("9e573d"))
 		line(post-2,anchor,foot-2,FLOOR-9,7,Color("ffb263"))
 		dot(post,anchor,8,Color("ffda8a"))
-		line(foot,FLOOR-27,foot,FLOOR-10,21,BLUE)
-		bar(foot-16,FLOOR-13,32,13,INK)
+		line(foot,FLOOR-27,foot,FLOOR-10,21,enamel)
+		bar(foot-16,FLOOR-13,32,13,outline)
 	# The top cord stays taut between the posts. The lower cord sags
 	# with it and the same mesh stretches when the parcel hits.
 	var upper:=PackedVector2Array()
@@ -174,12 +216,12 @@ func elastic(x:float,y:float,w:float,bend:float)->void:
 		upper.append(Vector2(x+r*u,height))
 		lower.append(Vector2(x+r*u,height+5+19*(1-u*u)))
 		if i>0:
-			draw_line(upper[i-1],lower[i],BLUE,3,true)
-			draw_line(lower[i-1],upper[i],LIGHT,3,true)
-	draw_polyline(lower,TEAL,5,true)
+			draw_line(upper[i-1],lower[i],enamel,3,true)
+			draw_line(lower[i-1],upper[i],gleam,3,true)
+	draw_polyline(lower,accent,5,true)
 	draw_polyline(upper,CREAM,6,true)
 	for side in [-1,1]:
-		bar(x+side*r-10,anchor-3,20,10,CORAL)
+		bar(x+side*r-10,anchor-3,20,10,edge if district>0 else CORAL)
 
 func gelato(x:float,y:float,w:float,bend:float)->void:
 	var top:=FLOOR-w*.63
@@ -242,6 +284,9 @@ func blower(x:float,y:float,w:float,age:float)->void:
 	image("pier/fan_fork",x,hub+18,r*2.3,r*1.65)
 	image("pier/fan_guard",x,hub,r*2,r*2)
 	image("mech/fan",x,hub,r*1.58,r*1.58,clock*445)
+	gusts(x,y,r,age)
+
+func gusts(x:float,y:float,r:float,age:float)->void:
 	var force:=sin(PI*clampf(age/.41,0,1))
 	for j in 3:
 		var u:=fposmod(clock*.89+j*.32,1.0)
@@ -299,22 +344,25 @@ func spring(x:float,y:float,w:float,bend:float,age:float)->void:
 	var scale_y:=1-bend*.013+recoil*.18
 	var cap:=y-14*recoil+size*scale_y*.89
 	var radius:=size*.17
+	helix(x,cap,base,radius,roundi((FLOOR-y+bend)*.017))
+	pedestal(x,base,w*.88)
+	tile(Tile.GLOVE,x,y-14*recoil,size,scale_y)
+
+func helix(x:float,cap:float,base:float,radius:float,revolutions:int)->void:
 	# A continuous helix held at both ends by the sockets. Keep the
 	# number of turns fixed throughout compression and rebound.
-	var turns:=clampi(roundi((FLOOR-y+bend)*.017),2,6)
+	var turns:=clampi(revolutions,2,6)
 	var points:=PackedVector2Array()
 	for i in range(turns*16+1):
 		var angle:=TAU*i/16.0
 		var height:=lerpf(cap,base,i/(turns*16.0))
 		points.append(Vector2(x-radius*cos(angle),height))
-	draw_polyline(points,INK,9,true)
-	draw_polyline(points,BLUE,4,true)
+	draw_polyline(points,outline,9,true)
+	draw_polyline(points,enamel,4,true)
 	for turn in turns:
-		draw_polyline(points.slice(turn*16+8,turn*16+17),LIGHT,4,true)
-	bar(x-radius-4,base-5,radius*2+8,11,INK)
-	bar(x-radius-3,cap-5,radius*2+6,10,INK)
-	pedestal(x,base,w*.88)
-	tile(Tile.GLOVE,x,y-14*recoil,size,scale_y)
+		draw_polyline(points.slice(turn*16+8,turn*16+17),gleam,4,true)
+	bar(x-radius-4,base-5,radius*2+8,11,outline)
+	bar(x-radius-3,cap-5,radius*2+6,10,outline)
 
 func cannon(x:float,y:float,w:float,recoil:float,age:float)->void:
 	# The muzzle is the contact surface. Keep the carriage on the ground.
@@ -359,51 +407,62 @@ func launch_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 		# The fork telescopes out of the pavement once the return stroke starts.
 		var r:=minf(w*.41,(FLOOR-y)*.39)
 		var pivot:=y+r*1.43
-		line(x,pivot,x,FLOOR-8,20,INK)
-		line(x,pivot,x,FLOOR-8,10,GOLD)
-		line(x,FLOOR-32,x,FLOOR-10,32,INK)
-		bar(x-18,FLOOR-34,36,8,TEAL)
-		bar(x-33,FLOOR-12,66,12,INK)
+		line(x,pivot,x,FLOOR-8,20,outline)
+		line(x,pivot,x,FLOOR-8,10,edge)
+		line(x,FLOOR-32,x,FLOOR-10,32,outline)
+		bar(x-18,FLOOR-34,36,8,accent)
+		bar(x-33,FLOOR-12,66,12,outline)
 		for side in [-1,1]:
 			var fork:float=x+r*side
-			line(x,pivot,fork,y-8,17,INK)
-			line(x,pivot,fork,y-8,10,GOLD)
-			dot(fork,y-8,12,ROSE)
-			dot(fork,y-8,7,CORAL)
-			line(fork,y-8,x+13*bounce,y+5-26*bounce,8,INK)
-		bar(x-15,pivot-7,30,12,INK)
-		bar(x-22+13*bounce,y-26*bounce,44,12,TEAL)
+			line(x,pivot,fork,y-8,17,outline)
+			line(x,pivot,fork,y-8,10,edge)
+			dot(fork,y-8,12,shade)
+			dot(fork,y-8,7,gleam if district>0 else CORAL)
+			line(fork,y-8,x+13*bounce,y+5-26*bounce,8,outline)
+		bar(x-15,pivot-7,30,12,outline)
+		bar(x-22+13*bounce,y-26*bounce,44,12,accent)
+		if district>0:
+			part("deck",x+13*bounce,y-26*bounce,52,15)
+			part("foot",x,FLOOR-32,84,32)
 		return
 	# A swinging pinball flipper with a pivot on the outside of the bend.
 	var hinge:=x+w*.30
-	line(hinge,y+20,hinge,FLOOR-10,23,INK)
-	line(hinge-2,y+20,hinge-2,FLOOR-10,11,BLUE)
-	line(hinge,FLOOR-37,hinge,FLOOR-10,34,INK)
-	bar(hinge-19,FLOOR-41,38,9,TEAL)
-	bar(hinge-27,FLOOR-13,54,13,INK)
-	pivot_tile(Tile.FLIPPER,Vector2(hinge,y+w*.19),Vector2(128,36),w,.065+.08*u+.43*bounce)
+	line(hinge,y+20,hinge,FLOOR-10,23,outline)
+	line(hinge-2,y+20,hinge-2,FLOOR-10,11,enamel)
+	line(hinge,FLOOR-37,hinge,FLOOR-10,34,outline)
+	bar(hinge-19,FLOOR-41,38,9,accent)
+	bar(hinge-27,FLOOR-13,54,13,outline)
+	var tilt:=.065+.08*u+.43*bounce
+	if district>0:
+		part("flipper",hinge,y+w*.19,w,w*.36,tilt,.806,.48)
+		part("foot",hinge,FLOOR-34,87,34)
+	else:pivot_tile(Tile.FLIPPER,Vector2(hinge,y+w*.19),Vector2(128,36),w,tilt)
 
 func conveyor(x:float,y:float,w:float,age:float)->void:
 	var half:=w*.31
 	var speedup:=smoothstep(0,.35,age)
 	for side in [-1,1]:
 		var foot:float=x+side*half
-		line(foot,y+66,x,y+23,9,TEAL)
-		line(foot,y+19,foot,FLOOR-5,13,INK)
-		line(foot-1,y+19,foot-1,FLOOR-6,6,BLUE)
-		bar(foot-15,FLOOR-11,30,11,INK)
-	bar(x-w*.5,y,w,34,INK)
-	bar(x-w*.5+5,y+5,w-10,24,BLUE)
+		line(foot,y+66,x,y+23,9,accent)
+		line(foot,y+19,foot,FLOOR-5,13,outline)
+		line(foot-1,y+19,foot-1,FLOOR-6,6,enamel)
+		bar(foot-15,FLOOR-11,30,11,outline)
+	if district>0:
+		for side in [-1,1]:
+			part("column",x+side*half,y+20,38,FLOOR-y-26)
+			part("foot",x+side*half,FLOOR-23,56,23)
+	bar(x-w*.5,y,w,34,outline)
+	bar(x-w*.5+5,y+5,w-10,24,enamel)
 	for side in [-1,1]:
 		var cx:float=x+side*(w*.5-17)
 		var axle:=Vector2(cx,y+17)
-		dot(cx,y+17,12,TEAL)
+		dot(cx,y+17,12,accent)
 		var slit:=Vector2.from_angle(clock*4.5+speedup*2.7)*7
 		draw_line(axle-slit,axle+slit,CREAM,4,true)
 	# One belt splice travels along the top run, then returns underneath.
 	var u:=fposmod(clock*.72+speedup*.44,2.0)
 	var pos:=(1-absf(1-u))*(w-48)
-	bar(x-w*.5+17+pos,y if u<1 else y+29,14,5,LIGHT)
+	bar(x-w*.5+17+pos,y if u<1 else y+29,14,5,gleam)
 	image("mech/belt_arrow",x,y+17,23,16)
 
 func station(kind:String,x:float,y:float,w:float,age:float)->void:
@@ -419,7 +478,7 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 		"shade":
 			line(x,y+15,x,FLOOR-10,10,Color("9e573d"))
 			line(x-1,y+15,x-1,FLOOR-10,5,Color("ffb263"))
-			bar(x-26,FLOOR-14,52,14,BLUE)
+			bar(x-26,FLOOR-14,52,14,enamel)
 			tile(Tile.PARASOL,x,top,w,1-bend*.016)
 		"steel":
 			var size:=minf(w,h)
@@ -444,25 +503,25 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 		"crane":
 			var dir:=sin(3.4*clock)
 			var size:=minf(141.0,w)
-			line(x-17*dir,-2,x,top+22,7,INK)
-			line(x-17*dir+2,-2,x+2,top+22,2,BLUE)
-			draw_arc(Vector2(x,top+2),14,0,TAU,22,INK,7,true)
+			line(x-17*dir,-2,x,top+22,7,outline)
+			line(x-17*dir+2,-2,x+2,top+22,2,enamel)
+			draw_arc(Vector2(x,top+2),14,0,TAU,22,outline,7,true)
 			tile(Tile.WEIGHT,x,top,size,1,.05*dir)
 		"lift":
 			var bottom:=top+w*.47
 			for i in 2:
 				var a:=lerpf(bottom,FLOOR-10,i*.5)
 				var b:=lerpf(bottom,FLOOR-10,i*.5+.5)
-				line(x-42,a,x+42,b,12,BLUE)
-				line(x+42,a,x-42,b,12,TEAL)
-				dot(x,(a+b)*.5,9,INK)
-				dot(x,(a+b)*.5,5,GOLD)
+				line(x-42,a,x+42,b,12,enamel)
+				line(x+42,a,x-42,b,12,accent)
+				dot(x,(a+b)*.5,9,outline)
+				dot(x,(a+b)*.5,5,edge)
 			for side in [-1,1]:
-				dot(x+side*42,(bottom+FLOOR-10)*.5,7,INK)
-			bar(x-55,FLOOR-14,110,14,INK)
+				dot(x+side*42,(bottom+FLOOR-10)*.5,7,outline)
+			bar(x-55,FLOOR-14,110,14,outline)
 			tile(Tile.CRATE,x,top,w*.84)
-			bar(left,bottom,w,14,INK)
-			bar(left,bottom,w,6,GOLD)
+			bar(left,bottom,w,14,outline)
+			bar(left,bottom,w,6,edge)
 		"keys","drum":concert(x,top,w,kind=="drum",age)
 		"ball":
 			# One big ball on a ring or on the surface of a fountain.
@@ -490,7 +549,7 @@ func station(kind:String,x:float,y:float,w:float,age:float)->void:
 			var scale_y:=1-bend*.012
 			tile(Tile.BASKET,x,top,size,scale_y,sway)
 			var flame:=Vector2(x,top)+Vector2(0,size*.77*scale_y).rotated(sway)
-			dot(flame.x,flame.y,6+sin(clock*16)+bend*.61,GOLD)
+			dot(flame.x,flame.y,6+sin(clock*16)+bend*.61,edge)
 			dot(flame.x,flame.y+1,4+bend*.21,CREAM)
 		"bubble":
 			pool(x,w*.72)
@@ -527,18 +586,21 @@ func trigger_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 			var r:=w*.38
 			var base:=y+39
 			# A push button on a striped crossing bollard.
-			line(x,base,x,FLOOR-16,42,INK)
+			line(x,base,x,FLOOR-16,42,outline)
 			for v in [base+26,FLOOR-43]:
-				line(x-19,v+5,x+19,v-5,11,GOLD)
-			bar(x-32,FLOOR-25,64,15,BLUE)
-			bar(x-42,FLOOR-14,84,14,INK)
+				line(x-19,v+5,x+19,v-5,11,edge)
+			bar(x-32,FLOOR-25,64,15,enamel)
+			bar(x-42,FLOOR-14,84,14,outline)
+			if district>0:
+				part("column",x,base,99,FLOOR-base-12)
+				part("foot",x,FLOOR-41,107,41)
 			# The cap slides into the housing, with its lower half hidden.
 			var cap:=base-39+19*fired
 			bar(x-r+4,cap+7,r*2-8,base-cap,color.darkened(.22))
 			bar(x-r,cap,r*2,base-cap-3,color)
 			bar(x-r+14,cap+5,r*.86,5,CREAM)
-			bar(x-w*.45,base-6,w*.9,15,INK)
-			bar(x-w*.33,base+6,w*.66,8,BLUE)
+			bar(x-w*.45,base-6,w*.9,15,outline)
+			bar(x-w*.33,base+6,w*.66,8,enamel)
 			signal_lamp(x,lerpf(base,FLOOR-18,.5),open)
 		"lever":
 			# Open A-frame and two seats let the player see the seesaw tip.
@@ -546,12 +608,13 @@ func trigger_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 			var angle:=deg_to_rad(13-26*fired)
 			for side in [-1,1]:
 				var foot:float=x+side*w*.36
-				line(x,pivot,foot,FLOOR-8,16,INK)
-				line(x,pivot,foot,FLOOR-8,7,TEAL)
-				bar(foot-14,FLOOR-11,28,11,INK)
+				line(x,pivot,foot,FLOOR-8,16,outline)
+				line(x,pivot,foot,FLOOR-8,7,accent)
+				bar(foot-14,FLOOR-11,28,11,outline)
+				if district>0:part("foot",foot,FLOOR-23,59,23)
 			draw_set_transform(Vector2(x,pivot),angle)
-			bar(-w*.5,-9,w,18,INK)
-			bar(-w*.5,-9,w,8,GOLD)
+			bar(-w*.5,-9,w,18,outline)
+			bar(-w*.5,-9,w,8,edge)
 			for side in [-1,1]:
 				var seat:float=side*w*.35
 				bar(seat-w*.14,-19,w*.28,13,color)
@@ -561,19 +624,23 @@ func trigger_pad(kind:String,x:float,y:float,w:float,age:float)->void:
 			var ledge:=y+44
 			for side in [-1,1]:
 				var leg:float=x+side*w*.34
+				if district>0:
+					part("column",leg,ledge,43,FLOOR-ledge-4)
+					part("foot",leg,FLOOR-24,62,24)
+					continue
 				line(leg,ledge,leg,FLOOR,13,Color("904357"))
 				line(leg-3,ledge,leg-3,FLOOR,5,Color("d7794c"))
 				line(leg,ledge+62,x,ledge,9,Color("904357"))
-				bar(leg-12,FLOOR-10,24,10,INK)
-			bar(x-w*.5,ledge,w,22,Color("904357"))
-			bar(x-w*.5,ledge,w,9,GOLD)
+				bar(leg-12,FLOOR-10,24,10,outline)
+			bar(x-w*.5,ledge,w,22,outline if district>0 else Color("904357"))
+			bar(x-w*.5,ledge,w,9,edge)
 			signal_lamp(x,ledge+13,open)
 			for j in 5:
 				var f:=smoothstep(.028*j,.028*j+.074,age)
 				draw_set_transform(Vector2(x+w*(j*.168-.415),y+44),1.39*f)
-				draw_rect(Rect2(-8,-44,17,44),INK)
+				draw_rect(Rect2(-8,-44,17,44),outline)
 				draw_rect(Rect2(-7,-44,14,42),CREAM)
-				line(-7,-23,7,-23,2,INK)
-				dot(0,-34,3,ROSE)
-				for k in 2:dot(-3+k*6,-16+k*9,2.4,INK)
+				line(-7,-23,7,-23,2,outline)
+				dot(0,-34,3,shade)
+				for k in 2:dot(-3+k*6,-16+k*9,2.4,outline)
 				draw_set_transform(Vector2.ZERO)

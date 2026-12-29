@@ -22,6 +22,7 @@ func select(index:int,usage:=SetType.STREET)->void:
 	if usage==SetType.STREET:
 		add_sheet("places",Cuts.PLACES)
 		add_sheet("neighbors",Cuts.NEIGHBORS)
+		add_sheet("rides",Cuts.RIDES,"ride/")
 	if usage!=SetType.ICON:add_sheet("fleet",Cuts.FLEET)
 	if usage!=SetType.GARAGE:add_sheet("goods",Cuts.GOODS,"")
 
