@@ -70,47 +70,7 @@ function rotor(t,small=false){
     },360*i/count))
     d(72,72,small?16:21,deep);d(72,72,small?10:15,trim);d(69,68,5,white)
 }
-function drum(t){
-    const {n,deep,shade,main,trim,light,accent}=t
-    const drumShape=n===2?"14 12H130Q128 61 98 72L113 110H31L46 72Q13 59 14 12":
-        n===3||n===4?"21 9H123L141 85H3Z":"14 9H130Q154 51 115 96H29Q-10 56 14 9"
-    p(drumShape,shade,deep,5)
-    p("23 12H121L114 61Q72 74 30 61Z",main)
-    if([3,4,7,8].includes(n)){
-        sides(()=>{d(38,42,6,light);d(38,59,3,trim)})
-        at(72,47,.48,()=>seal(t,n===8?milk:trim))
-        if(n===8)sides(()=>at(0,53,1,()=>plume(t)))
-    }else{
-        many(5,i=>at(20+i*26,18,1,()=>{
-            p("0 0L13 43L26 0Z",i%2?accent:deep)
-            p("5 0L13 25L21 0Z",i%2?light:trim)
-        }))
-    }
-    const base=n===2?98:84
-    r(19,base-8,106,14,deep,6);r(24,base-5,96,5,trim,2)
-    if(n===2)r(30,104,84,8,accent,4)
-    if(n===3||n===4)r(1,82,142,12,deep,5)
-    r(6,5,132,18,deep,8);r(6,0,132,16,n===5?light:milk,8)
-    many(8,i=>d(19+15*i,13,3,shade))
-}
-function keys(t){
-    const {n,deep,main,shade,trim,light,accent}=t
-    r(2,7,140,43,deep,7);r(5,11,134,32,shade,6)
-    if(n===1||n===2||n===6||n===9){
-        many(8,i=>at(8+i*16,0,1,()=>{
-            const length=65-i*4
-            r(0,5,14,length,deep,6)
-            r(1,0,12,length,i%2?main:trim,5)
-            r(3,3,8,4,light,2);d(7,length-9,3,shade)
-        }))
-    }else{
-        many(8,i=>r(9+i*16,0,14,36,n===5||n===7?light:milk,3))
-        for(const i of [1,2,4,5,6])r(4+i*16,0,9,21,deep,3)
-        p("6 43L138 43L127 61H17Z",main)
-        r(41,49,62,7,accent,3)
-        if(n===8)sides(()=>at(0,27,.88,()=>plume(t)))
-    }
-}
+const {drum,keys}=require("./band.cjs")
 function basin(t){
     const {n,main,shade,light,trim,deep,accent}=t
     const fluid=liquid(t)

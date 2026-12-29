@@ -75,11 +75,36 @@ func underlay(key:String,x:float,y:float,w:float)->void:
 		stand(x,y+size*.75,size*.64)
 	part(key,x,y,size,size)
 
+# A pair of timber braces meets the body below the centre of mass.
+# Their feet stay planted as the parcel compresses the drum skin.
+func trestle(x:float,seat:float,w:float)->void:
+	var foot_y:=FLOOR-9
+	var joint:=lerpf(seat,foot_y,.47)
+	var timber:=Color("914235")
+	var lacquer:=Color("c7422e")
+	var brass:=Color("ffb536")
+	for side in [-1,1]:
+		var foot:float=x+side*w*.32
+		var post:float=x-side*w*.25
+		var tint:=timber if side==-1 else lacquer
+		line(post,seat,foot,foot_y,14,tint)
+		bar(foot-18,foot_y-6,36,14,timber)
+		bar(foot-13,foot_y-10,26,8,lacquer)
+	bar(x-w*.37,seat-7,w*.74,15,timber)
+	bar(x-w*.34,seat-10,w*.68,9,lacquer)
+	dot(x,joint,10,brass)
+	dot(x,joint,4,Color("fff0b0"))
+	for side in [-1,1]:
+		var pin:float=x+side*w*.26
+		dot(pin,seat,3.8,brass)
+
 func instrument(x:float,y:float,w:float,age:float,is_drum:bool,repeated:bool)->void:
 	var strike:=sin(PI*clampf(age/.25,0,1))
 	var height:=w*(.78 if is_drum else .5)
 	var base:=y+height*(.84 if is_drum else .64)
-	if repeated and not is_drum:
+	if is_drum and self.district==1:
+		trestle(x,y+height*(1.0-.09*strike)*.89,w)
+	elif repeated and not is_drum:
 		# A second keyboard in one relay is carried by a musician.
 		underlay("balancer",x,base-9,w*.96)
 	elif repeated or (self.district==8 and not is_drum):
@@ -93,7 +118,11 @@ func instrument(x:float,y:float,w:float,age:float,is_drum:bool,repeated:bool)->v
 	elif self.district==3:
 		underlay("giant",x,base-4,w*.94)
 	else:
-		stand(x,base-9,w*.51)
+		# The goblet's foot narrows below the skin. Support that foot,
+		# not the wider head, and let the rim overlap the socket.
+		var socket:=base-17
+		stand(x,socket,w*.51)
+		bar(x-w*.23,socket,w*.46,14,self.shade)
 	part("drum" if is_drum else "keys",x,y,w,height*(1-.09*strike))
 	if strike>0:
 		for i in 3:
