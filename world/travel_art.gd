@@ -9,20 +9,6 @@ const DARK_SKY:=[4,7,9]
 static func chapter(id:String)->int:
 	return floori(maxi(0,Coast.STOPS.find(id))/10.0)
 
-# Keys are stable campaign address IDs, independent of the displayed order.
-const ALTERNATES:={
-	"41":{"cargo/coffee/cup":"cargo/coffee/special"},
-	"10":{"cargo/coffee/cup":"cargo/coffee/special"},
-	"33":{"cargo/piano/lid":"cargo/piano/paws"},
-	"17":{"cargo/fridge/door":"cargo/fridge/milk"},
-	"48":{"cargo/fridge/door":"cargo/fridge/pantry"},
-	"44":{"cargo/tv/glass":"cargo/tv/kitten"},
-	"55":{"room/fish":"cargo/tank/nano"},
-	"78":{"cargo/coffee/cup":"cargo/coffee/special"},
-	"80":{"cargo/coffee/cup":"cargo/coffee/cosmic"}
-}
-
-var delivery:=""
 var slot:=0
 var parcel:={}
 var cells:Array[AtlasTexture]=[]
@@ -61,15 +47,7 @@ static func fleet(index:int)->Dictionary:
 		fleets[index]=parts
 	return fleets[index]
 
-func parcel_key(key:String)->String:
-	if number==0:return key
-	if delivery=="46" and key.begins_with("cargo/pool/") and key!="cargo/pool/valve" and key!="cargo/pool/puncture":
-		return "cargo/pool/fetch_"+key.get_file()
-	if ALTERNATES.has(delivery):return ALTERNATES[delivery].get(key,key)
-	return key
-
 func select(index:int,usage:=SetType.STREET,address:="")->void:
-	delivery=address
 	slot=order_slot(address) if index==chapter(address) else 0
 	parcel=Orders.ITEMS.get(slot,{})
 	if index==number and usage==active_set:
@@ -87,7 +65,6 @@ func select(index:int,usage:=SetType.STREET,address:="")->void:
 		add_sheet("rides",Cuts.RIDES,"ride/")
 		# Wheels on local obstacles, buses and tables belong to the street.
 		textures["travel/wheel"]=fleet(number).wheel
-	add_sheet("goods",Cuts.GOODS,"")
 
 func add_sheet(page:String,cuts:Dictionary,prefix:="travel/")->void:
 	var atlas:Texture2D=load("res://art/travel/%s%d.png"%[page,number])

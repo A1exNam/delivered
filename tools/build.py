@@ -44,13 +44,13 @@ def verify_hints():
 def verify_fonts(pck):
     # A preload can survive in the source while a preset silently filters
     # the font out of the export. Check the remap and the imported data.
-    for font in ("LilitaOne-Regular", "Outfit-Black", "Outfit-ExtraBold", "Outfit-SemiBold"):
+    for font in ("Kalam-Bold", "LilitaOne-Regular", "Outfit-Black", "Outfit-ExtraBold", "Outfit-SemiBold"):
         remap = Path(f"text/fonts/{font}.ttf.import")
         path = next(line for line in remap.read_text().splitlines() if line.startswith("path="))
         data = Path(json.loads(path[5:]).removeprefix("res://"))
         if remap.as_posix().encode() not in pck or data.read_bytes() not in pck:
             raise SystemExit(f"Missing {font} in the Web pack")
-    for family in ("Lilita", "Outfit"):
+    for family in ("Kalam", "Lilita", "Outfit"):
         if Path(f"text/fonts/{family}-OFL.txt").read_bytes() not in pck:
             raise SystemExit(f"Missing {family} license in the Web pack")
 

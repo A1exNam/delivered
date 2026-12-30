@@ -88,7 +88,7 @@ func words(value:String,x:float,y:float,width:float,fs:int,light:=false) -> void
 	txt.position=group*Vector2(x,y)-txt.size*.5
 
 func part(key:String,x:float,y:float,w:float,h:float,angle:=0.0)->void:
-	pic(travel.parcel_key("cargo/"+key),x,y,w,h,angle)
+	pic("cargo/"+key,x,y,w,h,angle)
 
 func coffee_cup(x:float,y:float,w:float,h:float)->void:
 	part("coffee/cup",x,y,w,h)
@@ -131,25 +131,22 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 			if units==2:part("tv/stand",0,29,60,19)
 			part("tv/body",0,-3,w,h-4)
 			part("tv/glass",0,-3,w,h-4)
-			if p[14] and not travel.number:pic("van/truck_body",-6,-7,54,27)
+			if p[14]:pic("van/truck_body",-6,-7,54,27)
 			if damage:part("tv/crack",0,0,102,60)
 		"stand":part("tv/stand",0,0,w,h)
 		"FR":
 			part("fridge/body",0,0,w,h)
 			if units==2:
 				var spread:float=sin(deg_to_rad(p[10]))
-				# The local doors cover the entire cabinet. Insetting them
-				# exposed the darker backing on all four sides when closed.
-				var panel_width:=w if travel.number else 72.0
+				var panel_width:=72.0
 				var door_width:float=panel_width-14*spread
 				var center:float=(door_width-panel_width)*.5-64*spread
-				part("fridge/door",center,0,door_width,h if travel.number else h-5)
+				part("fridge/door",center,0,door_width,h-5)
 				part("fridge/handle",center+21,13,11,45)
-				if not travel.number:part("fridge/magnet",center-8,-43,17,17,-24)
+				part("fridge/magnet",center-8,-43,17,17,-24)
 		"door":part("fridge/door",0,0,w,h)
 		"AQ":
 			pic("room/fish_tank",0,0,w,h)
-			if travel.number:pic(travel.parcel_key("room/fish"),5+7*sin(clock*2.7),1+2*cos(clock*4),42,28)
 			if damage:part("tank/crack",0,-2,w*.85,h*.8)
 		"PN":
 			if stage==0:part("piano/lid",0,-34,w,27)
@@ -161,14 +158,13 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 		"SO":
 			part("sofa/body",0,0,w,h)
 			if units>=2:part("sofa/cushion",23,-12,43,38,7)
-			if units==3:part("sofa/companion" if travel.number else "sofa/cushion",-22,-12,42,38,-8)
+			if units==3:part("sofa/cushion",-22,-12,42,38,-8)
 		"cushion":part("sofa/cushion",0,0,w,h)
 		"BA":
 			for j in units:
 				var x:=float([0,-27,27][j])+sin(3*clock+j)*2
 				part("balloons/string",x*.5,2,13,80,x*.64)
-				if travel.number:part("balloons/local"+str(j),x,-41+absf(x)*.39,39,55,x*.44)
-				else:pic("cargo/balloons/bunch",x,-41+absf(x)*.39,39,55,x*.44).modulate=Color(["f34c42","ffbd35","1aa49c"][j])
+				pic("cargo/balloons/bunch",x,-41+absf(x)*.39,39,55,x*.44).modulate=Color(["f34c42","ffbd35","1aa49c"][j])
 			part("balloons/weight",0,49,53,30)
 		"PZ":
 			for j in units:
@@ -184,14 +180,13 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 				if damage:part("egg/crack",0,0,w*.74,h*.84)
 		"DU":
 			part("duck/body",0,0,w,h)
-			if travel.number not in [5,6,7]:part("duck/beak",45,-8,24,16)
+			part("duck/beak",45,-8,24,16)
 			if units==2:part("duck/crown",16,-36,31,20)
 		"crown":part("duck/crown",0,0,w,h)
 		"PO":
 			part("pool/"+["folded","stage_1","stage_2","stage_3","open"][stage],0,0,w,h)
 			part("pool/valve",0,3,33,33)
-			if not travel.number:
-				for j in range(4-stage):pic("ui/dot",-15+10*j,22,6,6)
+			for j in range(4-stage):pic("ui/dot",-15+10*j,22,6,6)
 			if damage:part("pool/puncture",w*.33,8,31,28)
 	group=save
 

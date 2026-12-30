@@ -301,7 +301,7 @@ func result_title(r:Dictionary,won:bool)->void:
 		reveal(card,0,smoothstep(0,CARD_FADE,elapsed))
 
 func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
-	var quote:String=TravelNames.REPLIES.get(r.id,comment) if flow.session.coast and won and r.stars>=2 else comment
+	var quote:=comment
 	var slot:=TravelArt.order_slot(r.id) if flow.session.coast else 0
 	if slot and won:quote=TravelArt.Orders.ITEMS[slot].reply
 	var note:="“"+quote+"”"

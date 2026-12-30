@@ -9,6 +9,7 @@ var hit:=-1.0
 var landed:=-1.0
 var pulse:=0.0
 var airborne:=false
+var victory:=-1.0
 var icon:=false
 var wave:=0.0
 var slot:=0
@@ -18,6 +19,7 @@ var loose_index:=0
 var units:=0
 
 func sample(seconds:float,state:Dictionary,result_age:float,release:=INF)->void:
+	victory=result_age if state.get("stars",0)>0 else -1.0
 	release_at=release
 	loose_index=0
 	flight=seconds+(result_age if state.has("hash") else 0.0)
@@ -66,6 +68,9 @@ func paint(canvas:ArtLayer,p:Array,clock:float)->void:
 			22:part(1,CENTER,0,Vector2(0,94))
 			23:part(1,CENTER,0,Vector2(0,44),Vector2(.6,.65))
 			24:part(1,CENTER,0,Vector2(-15,36),Vector2(.45,.45))
+			81,83,87,92,94:
+				var origin_point:Vector2={81:Vector2(38,51),83:Vector2(72,59),87:Vector2(75,38),92:Vector2(99,23),94:Vector2(72,49)}[slot]
+				part(1,origin_point,0,Vector2(72,100)-origin_point,Vector2.ONE*.52)
 			62,64,69,71,74,76:
 				var point:Vector2={62:Vector2(72,40),64:Vector2(47,36),69:Vector2(92,52),71:Vector2(95,78),74:Vector2(72,51),76:Vector2(80,29)}[slot]
 				part(1,point,0,Vector2(72,102)-point,Vector2.ONE*.28)
@@ -81,7 +86,9 @@ func paint(canvas:ArtLayer,p:Array,clock:float)->void:
 	elif slot<=50:cats()
 	elif slot<=60:robots()
 	elif slot<=70:fossils(p)
-	else:orbit()
+	elif slot<=80:orbit()
+	elif slot<=90:heaven()
+	else:underworld(p)
 	layer=null
 
 func cupcakes(p:Array)->void:
@@ -177,6 +184,15 @@ func unit(index:int,loose:=false)->void:
 			pos=Vector2(72+50*cos(phase),57+35*sin(phase))
 			piece=1+index
 			bottom=14
+		90:
+			pos=Vector2(72+x*.88,61+10*sin(index*PI/3))
+			bottom=15
+			scale=.86
+		98:
+			pos=Vector2(72+x*.68,32-8*sin(index*PI/3))
+			angle=(index-1.5)*16
+			bottom=18
+			scale=.8
 	if loose:
 		pos=Vector2(72,116-bottom)
 		angle=0
@@ -373,3 +389,94 @@ func orbit()->void:
 		79:
 			part(0)
 			part(1,Vector2(72,54),wave*4,Vector2(0,-6*pulse))
+
+func heaven()->void:
+	match slot:
+		81:
+			part(0)
+			part(1,Vector2(48,65),wave*10+pulse*12)
+		82:
+			var opened:=1.0 if icon else smoothstep(0,.52,landed)
+			var spread:=.44+.56*opened
+			part(0,Vector2(72,100),0,Vector2.ZERO,Vector2(spread,.54+.46*opened))
+			for side in [-1,1]:
+				part(1,CENTER,0,Vector2(40+side*40*spread,-pulse*5))
+		83:
+			part(0)
+			part(1,Vector2(72,61),0,Vector2.ZERO,Vector2(1+.12*pulse*sin(flight*70),1))
+		84:
+			part(0)
+			for i in 3:
+				part(i+1,Vector2(72,32),(i-1)*32+wave*8+pulse*13,Vector2((i-1)*10,0))
+		85:
+			part(0)
+			part(1,Vector2(72,14),wave*6,Vector2(0,3*wave-pulse*6))
+		86:
+			part(0)
+			var turn:=smoothstep(.05,.46,landed)
+			for side in [-1,1]:
+				part(1,Vector2(29,48),0,Vector2(86 if side==1 else 0,0),Vector2(-side*(1-.76*turn),1))
+		87:
+			part(0)
+			part(1,Vector2(73,38),wave*14+pulse*12,Vector2(0,5*wave-pulse*13))
+		88:
+			part(0)
+			var drip:=fposmod(flight*1.8,1) if airborne else 0.0
+			part(1,CENTER,0,Vector2(0,31*drip),Vector2.ONE,1-drip)
+		89:
+			part(0)
+			for i in 3:
+				var size:=.77 if i!=1 else 1.0
+				part(1,Vector2(72,30),7*wave+(-1 if i==1 else 1)*pulse*21,Vector2(40*(i-1),0),Vector2.ONE*size)
+		90:pack()
+
+func underworld(p:Array)->void:
+	match slot:
+		91:
+			part(0)
+			part(1,CENTER,0,Vector2(0,7*wave-12*pulse))
+		92:
+			part(0)
+			if units==2:part(1,Vector2(99,23),wave*27,Vector2.ZERO,Vector2.ONE*(1+.45*wave))
+		93:
+			part(0)
+			part(1,Vector2(36,64),7*wave+pulse*29)
+		94:
+			part(0)
+			part(1,Vector2(72,67),wave*8,Vector2.ZERO,Vector2(1,1+.2*wave+.2*pulse))
+		95:
+			part(0)
+			part(1,Vector2(72,61),wave*7+10*pulse,Vector2(0,-pulse*9))
+		96:
+			part(0)
+			part(1,Vector2(72,50),0,Vector2.ZERO,Vector2(1,1+.22*wave+.34*pulse))
+		97:
+			part(0)
+			part(1,Vector2(62,31),wave*11+pulse*30)
+		98:pack()
+		99:
+			if p[11]==0 and landed<0:
+				part(0)
+				return
+			var open:=smoothstep(0,.21,landed)
+			for side in [-1,1]:
+				var pin:=Vector2(54,73)
+				var flap:float=side*(wave*11+45*(1-open))
+				part(2,pin,flap,Vector2(36 if side>0 else 0,0),Vector2(-side*(.4+.6*open),1))
+			part(1,Vector2(72,116),0,Vector2.ZERO,Vector2(1,.7+.3*open))
+		100:volcano()
+
+func volcano()->void:
+	part(0)
+	var burst:=smoothstep(0,.22,victory)*(1-smoothstep(.72,1.35,victory))
+	var vent:=Vector2(72,34)
+	part(1,vent,wave*8,Vector2.ZERO,Vector2(1+.65*burst,.87+.14*wave+1.17*burst))
+	if victory<0 or victory>1.8:return
+	for i in 18:
+		var dt:=victory-(i%6)*.075
+		if dt<0:continue
+		var speed:=285+float(i*71%175)
+		var drift:=(i%9-4)*43
+		var travel:=Vector2(drift*dt,-speed*dt+410*dt*dt)
+		if travel.y>32:continue
+		part(2,CENTER,300*dt,vent+travel-CENTER,Vector2.ONE*(.53+.15*(i%4)),1-smoothstep(.57,1.1,dt))
