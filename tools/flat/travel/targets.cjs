@@ -105,7 +105,7 @@ function shutter(t){
         star(36,114,32,main)
     }else if(n===9){
         p("6 2L38 44L66 2L47 50H22Z",main)
-        at(36,116,.55,()=>seal(t))
+        d(36,114,12,trim);p("31 118L26 135H46L41 118",trim)
     }else{
         for(const y of [12,103])p("6 "+y+"l30 17 30 -17v15l-30 17 -30 -17Z",main)
     }

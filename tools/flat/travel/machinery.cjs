@@ -28,16 +28,19 @@ function rotor(t,small=false){
                 p("-10 -4L-8 -47L7 -64H34L12 -37L7 -8Z",light)
                 d(5,-44,7,deep);break
             case 6:
-                p("0 -8Q-32 -60 22 -61Q7 -49 16 -31L7 -33L9 -21Z",main)
-                l("0 -19L4 -48",light,4);break
+                // Three-toed tracks at the tips of the little wooden vanes.
+                l("0 -7V-38",shade,8)
+                at(0,-38,.53,()=>seal(t,accent));break
             case 7:
                 l("0 -4Q-32 -27 13 -48",accent,12)
                 d(14,-46,17,deep);d(14,-46,13,trim);d(16,-43,9,deep);d(12,-48,4,milk);break
             case 8:
                 l("0 -9V-45",shade,6);star(0,-45,50,main);break
             case 9:
-                p("0 -6Q-37 -36 2 -62Q-4 -46 13 -47L20 -61Q32 -24 0 -6",main)
-                p("0 -12Q-15 -41 4 -46Q17 -32 0 -12",trim)
+                // A ring of little ghosts, distinct from the furnace fan.
+                p("0 -8C8 -24 -20 -17 -20 -44C-20 -71 18 -75 20 -47Q21 -26 0 -8","c3abfa")
+                p("0 -8Q13 -21 -7 -36Q-25 -53 -4 -64C-32 -58 -20 -29 -10 -26Q1 -22 0 -8",milk)
+                for(const x of [-7,6])r(x-3,-51,6,13,deep,3)
             }
         }else switch(n){
         case 1:case 6:
@@ -52,9 +55,10 @@ function rotor(t,small=false){
                 for(const u of [-8,8])d(u,-54,11,milk)
                 l("-4 -20V-38",trim,4)
             }else{
-                p("0 -5Q-39 -30 0 -58Q34 -36 0 -5",accent)
-                p("0 -48L-16 -65L16 -65Z",light)
-                d(1,-22,4,deep);l("-9 -31Q-1 -37 8 -31",milk,3)
+                // A feather teaser. A fish here would repeat the wind-up order.
+                p("-6 -8Q-32 -44 17 -66Q21 -48 14 -37L4 -32L12 -32Q11 -20 -6 -8",accent)
+                p("-6 -8Q-5 -43 17 -66Q-19 -48 -17 -27L-10 -25L-15 -20Z",light)
+                l("-4 -10L4 -40",milk,3)
             }
             break
         case 5:case 7:

@@ -72,12 +72,15 @@ tile("peach",()=>{
     p("71 41Q107 72 72 126Q145 90 113 48Q103 30 71 41",gold)
     l("30 72Q30 54 46 53",milk,8)
 })
-tile("coal",()=>{
-    p("12 40L68 6L122 20L141 91L91 138L29 122L3 80Z",plum)
-    p("12 40L68 6L122 20L101 61L38 71Z","97506a")
-    p("38 71L101 61L91 138L29 122Z",ink)
-    p("12 40L50 61L76 54L62 84L86 96L91 138L76 105L49 91L55 70Z",orange)
-    p("75 54L122 20L102 55L64 78Z",gold)
+tile("hourglass",()=>{
+    // Pale glass narrows around a slender stream of hot sand.
+    r(19,15,12,114,"c05551",6);r(113,15,12,114,"c05551",6)
+    p("35 17H109C109 57 81 53 81 72C81 91 109 87 109 127H35C35 87 63 91 63 72C63 53 35 57 35 17",milk)
+    p("41 34H103Q99 47 82 56Q72 64 72 75Q72 64 62 56Q45 47 41 34",orange)
+    l("72 55V108",orange,7)
+    p("35 125Q39 117 72 98Q105 117 109 125",tomato)
+    r(10,4,124,20,gold,9);r(10,120,124,20,gold,9)
+    r(15,4,114,8,sun,4)
 })
 // Objects balanced on a performer's head. Their bases are at y=144.
 tile("hoop",()=>{
@@ -110,10 +113,14 @@ tile("parcel",()=>{
     r(18,39,108,103,teal,11);r(10,31,124,33,sea,8)
     r(59,31,26,111,sun);r(59,31,26,33,milk)
 })
-tile("magma",()=>{
-    d(72,72,71,orange)
-    p("56 4Q109 -6 136 42L111 66L73 50Z M6 54L43 14L57 63L9 99Z M83 69L132 92L105 129L64 137Z M19 115L58 82L42 131Z",plum)
-    p("56 4L73 50L111 66L72 64L58 87L59 52Z",sun)
+tile("crown",()=>{
+    // The points clear the performer's horns. The band rests on its head.
+    p("4 34L43 65L72 2L101 65L140 34L121 124H23Z",gold)
+    p("4 34L43 65L72 2L49 105H20Z",sun)
+    p("140 34L121 124H95L101 65Z",orange)
+    r(17,103,110,39,orange,13);r(17,103,110,27,sun,9)
+    p("72 61L94 90L72 117L50 90Z",red)
+    p("72 61L72 90H50Z",pink)
 })
 // Independently shaped substitutes for named orders and second instruments.
 tile("blimp",()=>{

@@ -10,8 +10,8 @@ static func chapter(id:String)->int:
 	return floori(maxi(0,Coast.STOPS.find(id))/10.0)
 
 # Stage art follows the address, independently of the selected van.
-const PENDANTS:=["","knot","gourd","squeaker","moth","bearing","amber","probe","peach","coal"]
-const BALANCED:={3:"hoop",4:"macaron",5:"cube",7:"crystal",8:"parcel",9:"magma"}
+const PENDANTS:=["","knot","gourd","squeaker","moth","bearing","amber","probe","peach","hourglass"]
+const BALANCED:={3:"hoop",4:"macaron",5:"cube",7:"crystal",8:"parcel",9:"crown"}
 const SHELVES:={
 	12:0,14:2,16:0,19:1,21:2,22:1,24:1,25:2,28:1,30:1,34:2,35:0,38:2,39:0,40:1,
 	41:2,42:1,43:2,44:1,46:2,47:1,49:2,50:1,61:2,62:0,64:1,65:0,69:1,70:2,
@@ -51,7 +51,7 @@ static func order_slot(address:String)->int:
 	var index:=Coast.STOPS.find(address)+1
 	return index if Orders.ITEMS.has(index) else 0
 
-# The 28 large order, resident and obstacle sheets ship at full resolution.
+# The order, resident and obstacle sheets ship at full resolution.
 # Generate the same lower levels as the importer once per loaded sheet.
 # Reuse Godot's resource cache so street, map and Next share one texture
 # and old districts can be freed when the last atlas region is released.

@@ -934,6 +934,31 @@ class RideInventory extends RelayView:
 			seen[picture]=seen.get(picture,0)+1
 		super.part(key,x,y,w,h,angle,ax,ay)
 
+	func leap(x:float,y:float,w:float,age:float)->void:
+		# The partially submerged sprite uses a region draw instead of part().
+		seen["jumper"]=seen.get("jumper",0)+1
+		super.leap(x,y,w,age)
+
+	# Compare the silhouette and large colour blocks as seen at game scale.
+	# Normalize both dimensions to pick up stretched copies, too.
+	var sheets:={}
+	var thumbs:={}
+	func use_art(art:TravelArt)->void:
+		if district!=art.number:
+			sheets.clear()
+			thumbs.clear()
+		super.use_art(art)
+
+	func thumbnail(key:String)->Image:
+		if thumbs.has(key):return thumbs[key]
+		var frame:AtlasTexture=travel.textures["ride/"+key]
+		if not sheets.has(frame.atlas):sheets[frame.atlas]=frame.atlas.get_image()
+		var crop:Image=sheets[frame.atlas].get_region(frame.region)
+		crop.premultiply_alpha()
+		crop.resize(16,16,Image.INTERPOLATE_LANCZOS)
+		thumbs[key]=crop
+		return crop
+
 # These illustrations represent the parcel itself or its prominent motif.
 # This table is independent of the substitutions chosen by the renderer.
 const CARGO_LOOKALIKES:={
@@ -954,7 +979,17 @@ func check_inventory(track:RideInventory,slot:int)->void:
 	if pictures.is_empty():
 		push_error("No ride draw for "+str(slot))
 		failures+=1
+	# A 20% RMS difference catches the two cracked lava balls on 98 and
+	# the two flame wheels on 92, even when stored under distinct names.
+	var checked:=[]
 	for key in pictures:
+		var thumb:=track.thumbnail(key)
+		for other in checked:
+			var metrics:=thumb.compute_image_metrics(track.thumbnail(other),false)
+			if metrics.root_mean_squared<.20*255:
+				push_error("Similar illustrations at %d / %s and %s"%[slot,key,other])
+				failures+=1
+		checked.append(key)
 		if pictures[key]!=1:
 			push_error("Repeated ride at %d / %s"%[slot,key])
 			failures+=1
@@ -962,7 +997,7 @@ func check_inventory(track:RideInventory,slot:int)->void:
 		if pictures.has(key) or art.shelf_key()=="travel/"+key or art.sky_key()=="travel/"+key:
 			push_error("Cargo duplicated at %d / %s"%[slot,key])
 			failures+=1
-	if slot==21 and not (pictures.has("orb") and pictures.has("gourd") and pictures.has("basin")):
+	if slot==21 and not (pictures.has("orb") and pictures.has("gourd") and pictures.has("basin") and pictures.has("jumper")):
 		push_error("Missing or repeated targets on 21")
 		failures+=1
 
