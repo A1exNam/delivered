@@ -182,6 +182,27 @@ def route(browser, device, destination, special_orders):
                 completed=sum(int(r["accepted"]) for r in records))
 
 
+def aim_at_green(page, advance, parked, tick):
+    # The 800x450 close-up shows the live, sub-tick wheel position. The
+    # renderer can start at different fractions of a tick after a reload.
+    strip = Image.open(io.BytesIO(parked)).convert("RGB")
+    green = [x for x in range(strip.width) if strip.getpixel((x, 405)) == (33, 244, 134)]
+    assert green, "Missing green brake zone"
+    center = (green[0] + green[-1]) / 2
+    advance(round((tick - 3) * 1000 / 60))
+    for _ in range(7):
+        shot = page.screenshot()
+        image = Image.open(io.BytesIO(shot)).convert("RGB")
+        dot = [x for x in range(image.width) if min(image.getpixel((x, 414))) > 240]
+        if dot:
+            position = (dot[0] + dot[-1]) / 2
+            if abs(position - center) <= len(green) * .38:
+                return shot
+            assert position < center, ("Drove past green", position, center)
+        advance(16)
+    raise AssertionError("Wheel marker never reached green")
+
+
 def pier_route(browser, destination, stop, tick, rank, flight, landing, miss):
     # From stop 49 onward all earlier IDs are 01..stop-1, in map order or not.
     marks = {f"{i:02}": [3, 0, 0, 0] for i in range(1, stop)}
@@ -200,12 +221,13 @@ def pier_route(browser, destination, stop, tick, rank, flight, landing, miss):
         wait_for_receipt(page, advance=advance)
 
     advance(300)
-    check_parked(snap("start"))
+    parked = snap("start")
+    check_parked(parked)
     start_van(page, "keyboard", advance)
     tap(page, "keyboard")  # Miss early, then retry from a parked van.
     check_miss("miss", miss)
     if stop == 100:
-        # Brake beyond the old right edge. The cake must reach the street
+        # Brake beyond the old right edge. The castle must reach the street
         # before the receipt, even with the camera at the far end of the pier.
         tap(page, "keyboard")
         advance(100)
@@ -218,10 +240,8 @@ def pier_route(browser, destination, stop, tick, rank, flight, landing, miss):
     advance(100)
     check_parked(page.screenshot())
     start_van(page, "keyboard", advance)
-    # Start has consumed one physics step. The rendered wheel can already
-    # be up to a tick into the approach, depending on the frame fraction.
-    advance(round((tick - .5) * 1000 / 60))
-    snap("aim")
+    aim = aim_at_green(page, advance, parked, tick)
+    (destination / f"{stop:02}-aim.png").write_bytes(aim)
     tap(page, "keyboard")
     advance(flight)
     snap("flight")

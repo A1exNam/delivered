@@ -838,6 +838,18 @@ func check_ride_sheet(view:WorldView,spec:LevelSpec)->void:
 func check_order(view:WorldView,icon:ArtLayer,spec:LevelSpec,slot:int)->void:
 	var art:=view.travel
 	icon.travel.select(art.number,TravelArt.SetType.ICON,spec.id)
+	if art.cells[0].atlas!=icon.travel.cells[0].atlas:
+		push_error("Duplicate street and icon sheet at "+str(slot))
+		failures+=1
+	if slot==5 or slot%10==1:
+		var sheets:=[art.cells[0].atlas]
+		if art.number>0:
+			sheets.append(art.textures["ride/deck"].atlas)
+			sheets.append(art.textures["travel/"+TravelArt.Cuts.NEIGHBORS.keys()[0]].atlas)
+		for sheet:Texture2D in sheets:
+			if not sheet.get_image().has_mipmaps():
+				push_error("Unfiltered district sheet "+sheet.resource_path)
+				failures+=1
 	icon.begin()
 	icon.cargo_icon(spec.cargo,0,0,96)
 	icon.end()

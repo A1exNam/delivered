@@ -17,8 +17,24 @@ static func order_slot(address:String)->int:
 	var index:=Coast.STOPS.find(address)+1
 	return index if Orders.ITEMS.has(index) else 0
 
+# The 28 large order, resident and obstacle sheets ship at full resolution.
+# Generate the same lower levels as the importer once per loaded sheet.
+# Reuse Godot's resource cache so street, map and Next share one texture
+# and old districts can be freed when the last atlas region is released.
+static func scaled_sheet(page:String,index:int)->Texture2D:
+	var path:="res://art/travel/%s%d.png"%[page,index]
+	var source:Texture2D=load(path)
+	if page=="places" or source is ImageTexture:return source
+	var pixels:=source.get_image()
+	if pixels==null or pixels.generate_mipmaps()!=OK:
+		push_error("Cannot build mipmaps for "+path)
+		return source
+	var sheet:=ImageTexture.create_from_image(pixels)
+	sheet.take_over_path(path)
+	return sheet
+
 func load_orders()->void:
-	var atlas:Texture2D=load("res://art/travel/orders%d.png"%number)
+	var atlas:=scaled_sheet("orders",number)
 	for index in 6*roundi(atlas.get_height()/268.0):
 		var region:=Rect2(index%6*300+6,floori(index/6.0)*268+6,288,256)
 		cells.append(PierArt.region(atlas,region))
@@ -67,7 +83,7 @@ func select(index:int,usage:=SetType.STREET,address:="")->void:
 		textures["travel/wheel"]=fleet(number).wheel
 
 func add_sheet(page:String,cuts:Dictionary,prefix:="travel/")->void:
-	var atlas:Texture2D=load("res://art/travel/%s%d.png"%[page,number])
+	var atlas:=scaled_sheet(page,number)
 	for key in cuts:
 		var frame:=AtlasTexture.new()
 		frame.atlas=atlas
