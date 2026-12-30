@@ -931,8 +931,33 @@ func check_order(view:WorldView,icon:ArtLayer,spec:LevelSpec,slot:int)->void:
 # hardware (beams, feet and decks) is shared by design.
 class RideInventory extends RelayView:
 	var seen:={}
+	var plume_base:=Vector2.INF
+	var jet_joined:=true
+
+	func fountain(x:float,top:float,base:float,age:float)->void:
+		plume_base=Vector2(x,base)
+		super.fountain(x,top,base,age)
+
+	# The source is painted over the stream. Its centre must cover the end
+	# of the plume, and the spring must stay blue-green down into the rock.
+	func joins_plume(key:String,box:Rect2)->bool:
+		if not box.has_point(plume_base) or not is_equal_approx(plume_base.x,box.get_center().x):return false
+		var pixels:=illustration_image(key)
+		var middle:=floori(pixels.get_width()*.5)
+		var depth:=floori((plume_base.y-box.position.y)/box.size.y*pixels.get_height())
+		if pixels.get_pixel(middle,depth).a<.9:return false
+		if self.district==2:
+			for row in floori(pixels.get_height()*.25):
+				var c:=pixels.get_pixel(middle,row)
+				if c.a<.5 and row<depth:continue
+				if c.a<.5 or minf(c.g,c.b)<=c.r:return false
+		return true
+
 	func part(key:String,x:float,y:float,w:float,h:float,angle:=0.0,ax:=.5,ay:=0.0)->void:
 		var picture:=self.travel.illustration(key)
+		if key=="source" and self.district not in [5,7]:
+			jet_joined=jet_joined and joins_plume(picture,Rect2(x-ax*w,y-ay*h,w,h))
+			plume_base=Vector2.INF
 		if picture not in ["foot","column","deck"]:
 			seen[picture]=seen.get(picture,0)+1
 		super.part(key,x,y,w,h,angle,ax,ay)
@@ -952,11 +977,14 @@ class RideInventory extends RelayView:
 			thumbs.clear()
 		super.use_art(art)
 
-	func thumbnail(key:String)->Image:
-		if thumbs.has(key):return thumbs[key]
+	func illustration_image(key:String)->Image:
 		var frame:AtlasTexture=travel.textures["ride/"+key]
 		if not sheets.has(frame.atlas):sheets[frame.atlas]=frame.atlas.get_image()
-		var crop:Image=sheets[frame.atlas].get_region(frame.region)
+		return sheets[frame.atlas].get_region(frame.region)
+
+	func thumbnail(key:String)->Image:
+		if thumbs.has(key):return thumbs[key]
+		var crop:=illustration_image(key)
 		crop.premultiply_alpha()
 		crop.resize(16,16,Image.INTERPOLATE_LANCZOS)
 		thumbs[key]=crop
@@ -979,6 +1007,9 @@ const CARGO_LOOKALIKES:={
 func check_inventory(track:RideInventory,slot:int)->void:
 	var art:=track.travel
 	var pictures:=track.seen
+	if not track.jet_joined:
+		push_error("Detached fountain at stop "+str(slot))
+		failures+=1
 	if pictures.is_empty():
 		push_error("No ride draw for "+str(slot))
 		failures+=1
@@ -1098,6 +1129,8 @@ func check_chapters(view:WorldView)->void:
 			continue
 		view.van_skin=slot%SessionState.SKINS.size()
 		probe.seen.clear()
+		probe.jet_joined=true
+		probe.plume_base=Vector2.INF
 		view.paint(spec,0,-1,[],{},1,road)
 		check_ride_sheet(view,spec)
 		# Flush the custom Node2D draw for this route before changing sheets.

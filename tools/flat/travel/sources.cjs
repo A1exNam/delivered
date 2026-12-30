@@ -19,18 +19,24 @@ function source(t){
         o(72,86,20,11,trim)
         many(5,i=>d(50+i*11,i%2?70:77,5,"fff094"))
         break
-    case 2: // a spring between rocks under the reeds
+    case 2: { // a spring between rocks under the reeds
         for(const [x,y,a] of [[22,90,-18],[21,94,5],[109,87,20],[104,96,7]]){
             leaf(x,y,1,a,"175958");leaf(x,y,.75,a+9,"7fb843")
         }
         p("14 97L6 68L29 37L43 37L57 6H89L116 45L137 84L124 103Z",shade)
         p("18 74L49 32L58 7H87L104 29L72 33L53 64Z",main)
-        p("71 27L93 20L87 10L63 9Z",light)
-        p("61 17Q71 46 40 95L101 98Q80 66 84 17Z","14acb4")
-        l("68 32q2 24 -13 44M78 40l3 13","b1f5de",5)
+        // The animated jet runs behind the rock. Carry its colour over the
+        // crest so no strip of stone cuts the column off from the cascade.
+        const water="10a699"
+        p("86 27L100 25L88 9L75 11Z",light)
+        p("57 9Q69 46 40 95L101 98Q80 66 87 9Z",water)
+        o(72,10,23,6,water)
+        l("52 10Q54 14 63 14M84 13L90 11","b1f5de",3)
+        l("68 24Q70 52 55 76M78 40l3 13","b1f5de",5)
         o(73,95,67,13,accent);o(70,94,43,9,"72e0ca")
         for(const [x,y] of [[22,90],[124,97],[46,102]])o(x,y,15,7,deep)
         break
+    }
     case 3: // hydrant
         sides(()=>{
             r(15,38,43,35,shade,6);r(36,33,16,45,deep,5)
