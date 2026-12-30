@@ -30,6 +30,7 @@ static func scaled_sheet(page:String,index:int)->Texture2D:
 		push_error("Cannot build mipmaps for "+path)
 		return source
 	var sheet:=ImageTexture.create_from_image(pixels)
+	if page=="orders":sheet.set_meta(&"order_mask",CargoContact.mask_for(pixels))
 	sheet.take_over_path(path)
 	return sheet
 

@@ -8,7 +8,7 @@ const SAUCERS:={"07":ContactSolver.SAUCER_X,"49":RelayShot.LAST_SAUCER_X,"R02":2
 const WINDOW_RIGHT:=BrakeRun.WINDOW_RIGHT
 const CAMERA_X:=BrakeRun.CAMERA_X
 const CROSSING_TIME:=.38
-const ROAD_TOP:=612.0
+const ROAD_TOP:=CargoContact.STREET
 const ROAD_HEIGHT:=108.0
 const STRIP_HEIGHT:=14.0
 var road_offset:=0.0
@@ -183,6 +183,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		if s.cargo.id=="CA":poses=fallen_tiers(poses)
 		poses=display_poses(poses)
 		contact_shadows(poses)
+		var missed:=road!=null and road.grade==0
 		for k in range(poses.size()-1,-1,-1):
 			var p:Array=poses[k]
 			if p[13] or p[0] in ["cup","beach_ball"]:continue
@@ -195,9 +196,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 				pic("mech/ripple",p[1],surface+2,126,14,0,.8)
 				# Only the near edge passes in front of a floating duck.
 				if p[6]==0:pic("pier/buoy",s.target(physical),surface,138*pool_scale(),38*pool_scale())
-			elif p[0]=="CA" and p[8]==3:
-				whole_cake(p,clock)
-			else:cargo_pose(p,clock)
+			else:flying_cargo(p,clock,missed)
 			if p[0]=="AQ" and p[14] and absf(p[5])>150 and s.order==19:
 				pic("room/lamp",s.tx,s.floor_y-26,33,53)
 			if not self.travel.number and p[0]=="AQ" and (s.order in [19,20,51] or not s.relay.is_empty()) and state.get("stars",0)==3:
@@ -208,7 +207,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		# A detached cup is in front of the tray, including at the saucer.
 		for p in poses:
 			if p[0]!="cup" or p[13]:continue
-			cargo_pose(p,clock)
+			flying_cargo(p,clock,missed)
 			if p[7]=="saucer":
 				pic("fx/glint",p[1]-16,p[2]-18,17,17)
 		group=Transform2D.IDENTITY
@@ -315,14 +314,27 @@ func fallen_tiers(poses:Array)->Array:
 	display[2][1]-=offset
 	return display
 
+static func cargo_foot(p:Array)->float:
+	var a:=deg_to_rad(p[5])
+	if p[0]=="EG":return p[2]+(p[3]+(p[4]-p[3])*absf(cos(a)))*.5
+	return p[2]+(absf(sin(a))*p[3]+absf(cos(a))*p[4])*.5
+
+func flying_cargo(p:Array,clock:float,missed:bool)->void:
+	var first:=next
+	var on_road:bool=p[7]=="ground"
+	if p[0]=="CA" and p[8]==3:whole_cake(p,clock)
+	else:cargo_pose(p,clock)
+	# The skeleton breaks up on impact and each bone lands on its own.
+	if on_road and self.travel.slot==70:return
+	if on_road or (missed and p[7]=="" and p[6]<0):
+		CargoContact.align(sprites,first,next,ROAD_TOP if on_road else cargo_foot(p))
+
 func contact_shadows(poses:Array)->void:
 	for p in poses:
 		if p[13] or p[7] in ["","water"]:continue
 		var a:=deg_to_rad(p[5])
 		var rx:float=(absf(cos(a))*p[3]+absf(sin(a))*p[4])*.5
-		var ry:float=(absf(sin(a))*p[3]+absf(cos(a))*p[4])*.5
-		if p[0]=="EG":ry=(p[3]+(p[4]-p[3])*absf(cos(a)))*.5
-		var y:float=p[2]+ry
+		var y:=cargo_foot(p)
 		if p[7]=="saucer" and not s.id in SAUCERS:dish(p[1],y,46)
 		pic("coast/shadow",p[1],y+1,rx*2.25,clampf(rx*.23,5,15),0,.68)
 

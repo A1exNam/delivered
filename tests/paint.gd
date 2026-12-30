@@ -763,6 +763,53 @@ func check_relay_cups(view:WorldView,s:LevelSpec,shot:Dictionary)->void:
 			push_error("Tilted or floating coffee on "+s.id)
 			failures+=1
 
+# Sample actual alpha under the drawn sprites, independently of the
+# contact hull. The transparent margin of an atlas frame is not a foot.
+var street_images:={}
+
+func painted_row(piece:Sprite2D,y:float)->bool:
+	if not street_images.has(piece.texture):street_images[piece.texture]=piece.texture.get_image()
+	var pixels:Image=street_images[piece.texture]
+	var rect:=piece.get_rect()
+	var box:=piece.transform*rect
+	if y<box.position.y or y>=box.end.y:return false
+	var inverse:=piece.transform.affine_inverse()
+	for x in range(floori(box.position.x),ceili(box.end.x)):
+		var local:=inverse*Vector2(x+.5,y)
+		if not rect.has_point(local):continue
+		var point:=Vector2i(local-rect.position)
+		if pixels.get_pixelv(point).a>=.48:return true
+	return false
+
+func check_street_contact(view:WorldView,shot:Dictionary)->void:
+	var still:Array[Transform2D]=[]
+	for age in [.8,2.1]:
+		view.begin()
+		view.parcel_art.sample(shot.time,shot,age)
+		for p in shot.parts:
+			if p[13] or p[7]!="ground" or p[0]=="beach_ball":continue
+			var first:=view.next
+			view.flying_cargo(p,age,true)
+			var touching:=false
+			var tag:=view.s.id+" / "+str(p[0])
+			for i in range(first,view.next):
+				var piece:=view.sprites[i]
+				if age>1:
+					if i>=still.size() or not piece.transform.is_equal_approx(still[i]):
+						push_error("Resting part drifted on "+tag)
+						failures+=1
+					continue
+				still.append(piece.transform)
+				var contact:=painted_row(piece,WorldView.ROAD_TOP-1.5)
+				touching=touching or contact
+				if painted_row(piece,WorldView.ROAD_TOP+2) or (view.travel.slot==70 and not contact):
+					push_error("Bad street contact on "+tag)
+					failures+=1
+			if age<1 and not touching:
+				push_error("Order suspended above street on "+tag)
+				failures+=1
+		view.end()
+
 func check_missed_loads(view:WorldView)->void:
 	for id in Coast.STOPS:
 		var s:=Book.campaign(id)
@@ -774,6 +821,7 @@ func check_missed_loads(view:WorldView)->void:
 		road.brake(stop-1)
 		var drop:=LaunchPlan.throw_at(road)
 		var shot:=drop.run()
+		view.travel.select(TravelArt.chapter(id),TravelArt.SetType.STREET,id)
 		view.paint(s,stop-1,shot.time,shot.parts,shot,2,road)
 		var b:=drop.core
 		var screen_x:=b.x+view.position.x
@@ -781,6 +829,13 @@ func check_missed_loads(view:WorldView)->void:
 				or screen_x<b.rx() or screen_x>1280-b.rx() or b.y+b.ry()>720):
 			push_error("Late miss disappeared before settling on "+id)
 			failures+=1
+		check_street_contact(view,shot)
+		for tick in [0.0,road.zone.entry-.1,road.zone.middle+road.zone.half_time+.1]:
+			var miss:=BrakeRun.new(s,road.zone)
+			miss.brake(tick)
+			check_street_contact(view,LaunchPlan.throw_at(miss).run())
+		street_images.clear()
+	view.travel.select(0)
 	# Glancing misses must show the consequences of hitting the pavement.
 	for sample in [["23",81,"hatch"],["08",82,"loose_cup"]]:
 		var s:=Book.campaign(sample[0])

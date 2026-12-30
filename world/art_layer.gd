@@ -161,8 +161,9 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 			if units==3:part("sofa/cushion",-22,-12,42,38,-8)
 		"cushion":part("sofa/cushion",0,0,w,h)
 		"BA":
+			var sway:=0.0 if p[7]=="ground" else 2.0
 			for j in units:
-				var x:=float([0,-27,27][j])+sin(3*clock+j)*2
+				var x:=float([0,-27,27][j])+sin(3*clock+j)*sway
 				part("balloons/string",x*.5,2,13,80,x*.64)
 				pic("cargo/balloons/bunch",x,-41+absf(x)*.39,39,55,x*.44).modulate=Color(["f34c42","ffbd35","1aa49c"][j])
 			part("balloons/weight",0,49,53,30)

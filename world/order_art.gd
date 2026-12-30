@@ -12,6 +12,7 @@ var airborne:=false
 var victory:=-1.0
 var icon:=false
 var wave:=0.0
+var motion_time:=0.0
 var slot:=0
 var layer:ArtLayer
 var release_at:=INF
@@ -48,6 +49,13 @@ func paint(canvas:ArtLayer,p:Array,clock:float)->void:
 	units=p[8]
 	icon=canvas.travel.active_set==TravelArt.SetType.ICON
 	wave=0.0 if icon else sin(clock*4.8)
+	motion_time=flight
+	if p[7]=="ground" and landed>=0:
+		# Let attached planets and other moving parts coast to a stop. The
+		# hatch and breakup animations still use the real impact time.
+		var dt:=minf(landed,.35)
+		motion_time=flight-landed+dt*(1-dt/.70)
+		wave*=1.0-smoothstep(0,.35,landed)
 	var foot:float=p[4]*.5
 	var mount:=Vector2(0,0.0 if icon else foot)
 	var stretch:=0.0 if icon else pulse*.049
@@ -144,7 +152,7 @@ func sunweave()->void:
 		23:part(1,CENTER,0,lift)
 		24:part(1,Vector2(81,56),wave*3+pulse*10)
 		25:part(1,Vector2(63,30),wave*5-15*pulse,lift)
-		26:part(1,CENTER,0,Vector2(wave*5,cos(flight*11)*4))
+		26:part(1,CENTER,0,Vector2(wave*5,cos(motion_time*11)*4))
 		27:part(1,CENTER,0,Vector2(0,pulse*6))
 		28:part(1,Vector2(72,74),wave*6,lift)
 		29:part(1,CENTER,0,Vector2(wave*14,0))
@@ -174,13 +182,13 @@ func unit(index:int,loose:=false)->void:
 			pos=Vector2(72,88-index*25)
 			bottom=13
 		73:
-			pos.y-=6+6*sin(3*flight+index*2)
+			pos.y-=6+6*sin(3*motion_time+index*2)
 			bottom=16
 		78:
-			pos.y-=18+9*sin(3*flight+index*2)
+			pos.y-=18+9*sin(3*motion_time+index*2)
 			angle=wave*10
 		80:
-			var phase:=index*PI*.5+flight*2.7
+			var phase:=index*PI*.5+motion_time*2.7
 			pos=Vector2(72+50*cos(phase),57+35*sin(phase))
 			piece=1+index
 			bottom=14
@@ -364,6 +372,10 @@ func diplodocus(x:float)->void:
 		pos.y-=(18+6*i)*4*dt*(1-dt)+6*sin(PI*smoothstep(duration,duration+.15,drop))
 		var angle:=lerp_angle(frame.get_rotation(),deg_to_rad([0,174,65,-135,87][i]),dt)
 		part(i,pin,rad_to_deg(angle),pos-pin)
+		if dt>.65:
+			var bone:=layer.sprites[layer.next-1]
+			var edge_at_rest:=CargoContact.bottom(bone)+finish.y-pos.y
+			bone.position.y+=(CargoContact.STREET-edge_at_rest)*smoothstep(.65,1,dt)
 
 func orbit()->void:
 	match slot:
