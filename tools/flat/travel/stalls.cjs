@@ -170,11 +170,9 @@ function booth(t){
         for(let i=0;i<5;i++)r(7+i*21,1,18,134,"ea6840",3)
         p("20 140V85A38 38 0 0 1 96 85V140Z","ffe1ab")
         p("28 140V86A30 30 0 0 1 88 86V140Z",deep)
-        o(55,125,23,7,shade);d(68,122,11,"cce73e")
-        l("64 114q6 5 1 16",milk,3)
+        o(55,126,27,8,shade);o(55,122,27,7,light)
         r(2,0,112,13,accent,4);r(0,136,116,8,shade,3)
-        r(36,24,44,12,milk)
-        for(const x of [36,80])for(const y of [25,35])d(x,y,8,milk)
+        r(34,22,48,13,trim,6)
         return
     }
     r(9,0,98,141,n===8?"fff5d5":main,6)
@@ -229,12 +227,13 @@ function chest(t){
     r(7,65,130,18,shade,7)
     if(n===5||n===7){
         r(36,14,72,48,deep,10)
-        at(72,38,.44,()=>seal(t,n===5?light:trim))
+        if(n===5)l("46 43L57 34L70 45L93 27",light,5)
+        else for(const i of [0,1,2])r(49+17*i,39-i*7,9,15+i*7,trim,4)
         for(const x of [15,118])r(x,23,10,30,light,4)
     }else{
         r(3,0,138,16,shade,6)
         for(const x of [22,109])r(x,0,12,79,n===3?light:trim,4)
-        at(72,40,.44,()=>seal(t,n===8?milk:trim))
+        r(50,22,44,13,shade,5);r(55,25,34,5,light,2)
     }
 }
 module.exports={roof,column,foot,booth,lip,chest,plume,sides}

@@ -156,7 +156,7 @@ func sunweave()->void:
 		27:part(1,CENTER,0,Vector2(0,pulse*6))
 		28:part(1,Vector2(72,74),wave*6,lift)
 		29:part(1,CENTER,0,Vector2(wave*14,0))
-		30:part(1,Vector2(65,62),wave*5+12*pulse)
+		30:part(1,Vector2(52,36),wave*2.5+5*pulse)
 
 # The four loose bodies are still simulated individually. Arrange them
 # over their launch positions just before the last spring releases them.

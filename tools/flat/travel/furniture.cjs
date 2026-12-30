@@ -69,7 +69,7 @@ function curio(t){
         p("26 62H84Q102 90 76 111H34Q9 89 26 62Z",main)
         p("71 64H84Q102 90 76 111H56Q77 89 71 64Z",shade)
         r(17,58,77,11,shade,4)
-        if(n===2)many(4,i=>p((20+18*i)+" 80l9 -9 9 9 -9 9Z",i%2?trim:milk))
+        if(n===2)l("25 86Q49 99 83 84",trim,6)
         else p("24 78L41 91L54 78L69 91L88 78L85 89L69 101L54 90L41 101L25 90",light)
         break
     case 3:case 4:
@@ -115,8 +115,8 @@ function trophy(t){
             l("69 43Q98 31 94 58Q90 76 73 79",accent,9)
             p("31 15H69V40Q100 74 68 111H30Q-3 72 31 40Z",main)
             r(25,11,50,12,shade,5)
-            p("14 65H84V89H14Z",accent)
-            for(const x of [16,38,60])p(x+" 77l11 -10 11 10 -11 10Z",trim)
+            p("15 61Q47 75 84 61L86 80Q49 94 13 80Z",accent)
+            l("22 91Q49 100 76 91",trim,4)
         }else{
             // A fossil on a wooden stand.
             r(20,101,66,11,shade,5);r(47,80,13,22,shade)

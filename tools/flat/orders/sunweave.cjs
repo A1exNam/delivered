@@ -35,15 +35,22 @@ module.exports=order=>{
         rect(22,74,100,16,wood,8);weave(72,78,84,12)
     },()=>{rect(40,39,64,35,teal,14);weave(72,57,58,14);rect(27,69,90,9,mint,4)})
     order(24,"Carved Rhino","Carved from a single log!","timber",()=>{
-        line("23 56 Q10 57 10 82",wood,5)
-        ;[28,48,72,91].forEach((x,i)=>path(x+" 75 h17 v40 h-15 l-4 -5Z",i%2?bark:wood))
-        path("24 92 Q4 39 48 35 L76 36 L97 55 L96 88 Q69 103 24 92",wood)
-        path("23 61 L41 40 H70 L84 55 L53 49",tan)
-        weave(55,69,49,17)
+        // A heavy shoulder, a low belly and a polished bevel along the back.
+        line("24 55 Q12 59 12 78",bark,5)
+        path("12 70 Q3 78 9 87 L15 78",bark)
+        path("39 82 H57 L58 108 H39Z M86 77 H101 L105 108 H86Z",bark)
+        path("19 71 C15 44 31 34 48 34 Q66 34 78 27 Q94 26 97 51 L91 87 L94 116 H71 L68 95 Q56 99 40 92 L39 116 H17 L23 87Z",wood)
+        path("22 68 Q21 38 47 37 Q68 36 78 29 L85 39 Q68 46 64 68 Q57 89 40 85Z","c86b37")
+        path("23 55 Q29 35 48 34 L62 33 Q40 40 37 50Z",tan)
+        path("68 89 Q61 58 79 46 Q69 73 79 87Z",bark)
     },()=>{
-        path("80 46 L72 24 L96 36 L101 49 L127 67 L135 91 L109 98 L77 79Z","cd6932")
-        path("107 64 L108 44 L119 58 L136 27 L135 71Z",milk);eye(102,66,4)
-        path("115 81 L130 76 L137 89 L121 94",bark)
+        path("86 52 Q72 47 72 26 Q90 26 93 47 M90 44 Q89 29 107 26 L101 49Z",bark)
+        path("76 33 Q86 33 88 47Z",tan)
+        path("73 66 Q72 36 98 41 L116 62 L132 70 Q141 80 134 94 Q115 102 98 89 L78 85Z","d5773a")
+        path("104 55 Q112 49 112 37 L119 56 Q130 41 133 20 Q142 48 126 70Z",milk)
+        path("75 65 Q86 84 111 78 L115 95 Q99 94 79 83Z",wood)
+        path("109 79 Q121 70 136 74 L136 92 Q119 100 112 94Z",bark)
+        eye(97,61,4.6);oval(128,80,4,3,tan)
     })
     order(25,"Balafon","Strike up the band!","timber",()=>{
         ;[22,45,68,91,114].forEach((x,i)=>{oval(x,85,12,25-3*i,orange);oval(x-4,83,4,10,raffia)})
@@ -82,14 +89,26 @@ module.exports=order=>{
         rect(36,60,72,53,clay);weave(72,75,72,16);weave(72,96,72,16)
     },()=>{path("26 47 L50 39 H95 L119 47 L95 55 H50Z",bark);rect(53,39,38,16,sea,4)})
     order(30,"Festival Cloth","What beautiful colours!","weave",()=>{
-        rect(20,24,87,92,teal,9);oval(105,70,27,46,leaf)
-        oval(105,70,25,46,raffia);oval(106,70,17,35,teal);oval(106,70,10,24,tan);oval(106,70,5,14,bark)
-        many(3,i=>at(34+i*19,70,1,()=>{
-            path("0 -46 L9 -23 L0 0 L-9 -23Z M0 0 L9 23 L0 46 L-9 23Z",i===1?orange:raffia)
-        }))
-        rect(71,24,7,92,clay,3)
+        // A bolt on a wooden dowel. The return underneath the free end
+        // keeps the fabric continuous when the fringe lifts in flight.
+        rect(5,30,134,13,bark,6)
+        rect(15,9,97,54,dyed,24)
+        oval(112,36,23,27,dyed)
+        oval(112,36,16,20,sea);oval(112,36,10,14,dyed)
+        oval(112,36,6,8,tan)
+        path("15 36 Q14 9 38 9 H112 Q86 9 89 41 L98 92 Q104 111 126 104 Q119 116 101 116 H30Z",teal)
+        path("23 28 Q26 16 39 15 H95 L90 21 H43 Q31 21 23 28",sea)
+        path("62 77 H102 Q104 111 126 104 Q120 116 96 116 H61Z",dyed)
     },()=>{
-        path("19 61 H78 Q80 100 90 112 H10 Q22 86 19 61",clay);weave(49,83,65,21)
-        many(8,i=>line(16+i*10+" 108 v6",raffia,4))
+        // Woven sunset over two hills, with the selvedge following the fold.
+        many(10,i=>line(12+9*i+" 98 l-2 14",i%2?raffia:tan,4))
+        path("15 35 H90 C97 55 81 80 101 104 H6 Q23 76 15 35",tomato)
+        path("15 35 H90 Q92 41 91 45 H16Z",raffia)
+        dot(59,67,16,sun)
+        path("16 57 Q35 52 63 77 L94 89 L99 101 H9 Q17 82 16 57",clay)
+        path("13 80 C46 85 59 51 90 61 Q87 83 101 104 H6Z",dyed)
+        path("10 90 Q38 97 61 82 Q75 73 90 76 L93 87 Q80 85 60 95 Q39 106 8 97Z",sea)
+        path("10 95 Q38 102 64 90 Q79 84 93 86 L95 91 Q81 89 65 96 Q40 108 8 100Z",raffia)
+        path("8 100 Q39 106 64 96 Q81 90 95 91 L101 104 H6Z",teal)
     })
 }

@@ -9,6 +9,40 @@ const DARK_SKY:=[4,7,9]
 static func chapter(id:String)->int:
 	return floori(maxi(0,Coast.STOPS.find(id))/10.0)
 
+# Stage art follows the address, independently of the selected van.
+const PENDANTS:=["","knot","gourd","squeaker","moth","bearing","amber","probe","peach","coal"]
+const BALANCED:={3:"hoop",4:"macaron",5:"cube",7:"crystal",8:"parcel",9:"magma"}
+const SHELVES:={
+	12:0,14:2,16:0,19:1,21:2,22:1,24:1,25:2,28:1,30:1,34:2,35:0,38:2,39:0,40:1,
+	41:2,42:1,43:2,44:1,46:2,47:1,49:2,50:1,61:2,62:0,64:1,65:0,69:1,70:2,
+	72:0,75:0,78:0,80:0,81:1,83:0,84:1,86:0,87:1,89:0,90:1,91:1,100:1
+}
+# Avoid putting the delivery itself on a ride, or adding a second copy
+# of a featured object in a different role on the same route.
+const SUBSTITUTES:={
+	16:{"airship":"blimp"},
+	25:{"keys":"strings"}, 35:{"orb":"canary"}, 40:{"source":"sprinkler"},
+	42:{"weight":"moth"}, 44:{"weight":"seedling"}, 47:{"weight":"flask"},
+	49:{"carrier":"blimp"}, 57:{"stage":"cube","keys":"pipes"},
+	61:{"stage":"cliff","airship":"pinecone"},
+	68:{"keys":"strings"}, 69:{"orb":"fanleaf"}, 70:{"stage":"cliff"},
+	72:{"canopy":"awning","source":"portal","stage":"starfish"},
+	73:{"weight":"comet"}, 76:{"airship":"blimp"}, 78:{"weight":"flask","source":"portal","crystal":"cube"},
+	80:{"orb":"starfish","paper":"kite"},
+	89:{"bell":"triangle"}, 91:{"source":"vent"}, 96:{"stage":"basalt","keys":"cymbals"}
+}
+
+func shelf_key()->String:
+	return "travel/shelf"+str(SHELVES.get(slot,(slot-1)%3))
+
+func sky_key()->String:
+	return "travel/horizon" if slot in [21,31,70,80,82,100] else "travel/sky"
+
+func illustration(key:String)->String:
+	if key=="pendant":key=PENDANTS[number]
+	if key=="balance":key=BALANCED[number]
+	return SUBSTITUTES.get(slot,{}).get(key,key)
+
 var slot:=0
 var parcel:={}
 var cells:Array[AtlasTexture]=[]
@@ -22,7 +56,7 @@ static func order_slot(address:String)->int:
 # Reuse Godot's resource cache so street, map and Next share one texture
 # and old districts can be freed when the last atlas region is released.
 static func scaled_sheet(page:String,index:int)->Texture2D:
-	var path:="res://art/travel/%s%d.png"%[page,index]
+	var path:="res://art/travel/"+page+("" if page=="variants" else str(index))+".png"
 	var source:Texture2D=load(path)
 	if page=="places" or source is ImageTexture:return source
 	var pixels:=source.get_image()
@@ -80,6 +114,10 @@ func select(index:int,usage:=SetType.STREET,address:="")->void:
 		add_sheet("places",Cuts.PLACES)
 		add_sheet("neighbors",Cuts.NEIGHBORS)
 		add_sheet("rides",Cuts.RIDES,"ride/")
+		add_sheet("variants",Cuts.VARIANTS,"ride/")
+		if number in [2,3,6,7,8,9]:
+			var horizon:Texture2D=load("res://art/travel/horizon%d.png"%number)
+			textures["travel/horizon"]=PierArt.region(horizon,Rect2(Vector2.ZERO,horizon.get_size()))
 		# Wheels on local obstacles, buses and tables belong to the street.
 		textures["travel/wheel"]=fleet(number).wheel
 

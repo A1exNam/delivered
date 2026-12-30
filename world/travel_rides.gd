@@ -37,7 +37,7 @@ func booth(x:float,y:float,w:float)->void:
 			draw_rect(Rect2(x-width*.5,FLOOR-rise*(i+1),width,rise*.46),self.enamel)
 		footing(x,w*1.1)
 	part("booth",x,foot-height,w*.89,height)
-	part("canopy",x,y,w,cap)
+	part("awning" if self.travel.slot==82 else "canopy",x,y,w,cap)
 
 func stall(x:float,y:float,w:float)->void:
 	var r:=w*.16
@@ -109,7 +109,7 @@ func instrument(x:float,y:float,w:float,age:float,is_drum:bool,repeated:bool)->v
 			stand(x+side*w*.29,base-18,w*.31)
 		deck(x,base-7,w*.93)
 	elif not is_drum:
-		var join:=base-17 if self.district==7 else base-8
+		var join:=base-17 if self.district==7 or self.travel.slot in [61,70,96] else base-8
 		underlay("stage",x,join,w*1.1)
 		if self.district==7:deck(x,base-6,w*.87)
 	elif self.district==3:
@@ -120,7 +120,10 @@ func instrument(x:float,y:float,w:float,age:float,is_drum:bool,repeated:bool)->v
 		var socket:=base-17
 		stand(x,socket,w*.51)
 		bar(x-w*.23,socket,w*.46,14,self.shade)
-	part("drum" if is_drum else "keys",x,y,w,height*(1-.09*strike))
+	var instrument_key:="drum" if is_drum else "keys"
+	if repeated:
+		instrument_key="congas" if is_drum else ("gong" if self.travel.slot in [57,96] else "pipes")
+	part(instrument_key,x,y,w,height*(1-.09*strike))
 	if strike>0:
 		for i in 3:
 			var dx:=(i-1)*w*.27
@@ -147,19 +150,29 @@ func leap(x:float,y:float,w:float,age:float)->void:
 	var now:=lerpf(FLOOR-size+3*sin(clock*4),y,up)
 	var turn:=.09*sin(clock*3)*(1-up)
 	if up>0:turn+=.29*sin(PI*clampf(age*2,-1,1))
-	# Crop against the inside of the pool so no feet protrude below the rim.
+	# Water and back rim first. The bird is in front of the water surface,
+	# with just a small ripple at the waterline in front of its feet.
+	part("basin",x,FLOOR-w*.39,w,w*.39)
+	var waterline:=FLOOR-w*.245
 	var section:Texture2D=self.travel.textures["ride/jumper"]
-	var ratio:=clampf((pool_y+11-now)/size,0,1)
+	var ratio:=clampf((waterline-now)/size,0,1)
+	turn*=smoothstep(.72,1.0,ratio)
 	draw_set_transform(Vector2(x,now),turn)
 	draw_texture_rect_region(section,Rect2(-size*.5,0,size,size*ratio),
 		Rect2(0,0,section.get_width(),section.get_height()*ratio))
 	draw_set_transform(Vector2.ZERO)
-	part("basin",x,FLOOR-w*.39,w,w*.39)
+	if ratio<1.0:
+		var ripple:=w*.29*smoothstep(1.0,.91,ratio)
+		ellipse(x,waterline,ripple,3.8,self.foam)
 	spray(x,pool_y,age+.45 if age<0 else age-.27)
 
 func pearl(x:float,y:float,w:float,age:float)->void:
 	var size:=minf(w*.91,FLOOR-y-31)
-	part("basin",x,FLOOR-w*.29,w*.75,w*.29)
+	# A bubble wand stands in its own short neck.
+	bar(x-w*.18,FLOOR-20,w*.36,20,self.shade)
+	draw_set_transform(Vector2(x,FLOOR-21),0,Vector2(1,.35))
+	draw_arc(Vector2.ZERO,w*.29,0,TAU,32,self.edge,7,true)
+	draw_set_transform(Vector2.ZERO)
 	if age<0:
 		part("bubble",x,y,size,size,.05*sin(clock*2))
 		for i in 4:
@@ -200,7 +213,7 @@ func route_station(kind:String,x:float,y:float,w:float,age:float,repeated:bool)-
 	var bend:=sin(PI*clampf(age/.18,0,1))*8.0
 	var top:=y+bend
 	var h:=FLOOR-top
-	if kind=="spring" or (kind=="lift" and self.district==3) or (kind=="fan" and self.district==8 and not repeated):
+	if kind=="spring" or (kind=="lift" and self.district==3 and self.travel.slot!=31) or (kind=="fan" and self.district==8 and not repeated):
 		rising_actor(x,top,w,age)
 		return
 	if self.district==7 and kind=="ball":
@@ -212,7 +225,7 @@ func route_station(kind:String,x:float,y:float,w:float,age:float,repeated:bool)-
 		return
 	match kind:
 		"roof":
-			if self.district==1:
+			if self.district==1 and self.travel.slot!=17:
 				underlay("stage",x,top+w*.21,w*.95)
 				part("canopy",x,top,w,w*.5)
 			elif self.district==7:underlay("stage",x,top,w*1.06)
@@ -221,12 +234,9 @@ func route_station(kind:String,x:float,y:float,w:float,age:float,repeated:bool)-
 			stand(x,top+w*.17,w*.33)
 			if self.district==7:
 				part("weight",x,top,w,w*.86)
-			else:part("canopy",x,top,w,w*.5)
+			else:part("awning",x,top,w,w*.5)
 		"steel":
-			var count:=maxi(2,roundi(h/(w*.57)))
-			for i in count:
-				var tier:=h/count
-				part("chest",x,top+i*tier,w*(1.0-.09*(i%2)),tier+1)
+			cargo_tower(x,top,FLOOR,w)
 		"board":
 			stand(x-w*.19,top+9,w*.52)
 			line(x-w*.19,top+76,x+w*.33,top+10,10,self.edge)
@@ -248,7 +258,10 @@ func route_station(kind:String,x:float,y:float,w:float,age:float,repeated:bool)-
 			var rail:=top+w*.455
 			scissors(x,rail+8,FLOOR-11,w)
 			deck(x,FLOOR-16,w*.89)
-			part("chest",x,top,w*.84,w*.49)
+			# A scissor lift carries a padded seat, distinct from stacked freight.
+			bar(x-w*.35,top+8,w*.7,w*.43,self.shade)
+			bar(x-w*.42,top,w*.84,w*.23,self.enamel)
+			bar(x-w*.27,top+w*.27,w*.54,w*.06,self.edge)
 			deck(x,rail,w)
 		"fan":district_fan(x,y,w,age)
 		"keys","drum":instrument(x,top,w,age,kind=="drum",repeated)
@@ -259,19 +272,21 @@ func route_station(kind:String,x:float,y:float,w:float,age:float,repeated:bool)-
 		"jet":district_jet(x,top,w,age)
 		"ball":
 			var radius:=minf(w*.43,(h-40)*.46)
-			var lip:=FLOOR-w*.39
-			fountain(x,top+radius*1.75,lip+w*.12,age)
-			part("basin",x,lip,w,w*.39)
+			var lip:=FLOOR-w*.22
+			bar(x-w*.33,lip,w*.66,FLOOR-lip,self.shade)
+			ellipse(x,lip,w*.42,w*.09,self.enamel)
+			fountain(x,top+radius*1.75,lip,age)
+			bar(x-w*.22,lip,w*.44,7,self.edge)
 			beach_ball(x,top+radius,radius,.14*sin(clock*2)+bend*.065)
 		"dolphin":leap(x,top,w,age)
 		"bubble":pearl(x,y,w,age)
 		"cups":
 			var size:=minf(w,(h-34)*.73)
 			var radius:=(h-size-28)*.5
+			bar(x-w*.38,FLOOR-24,w*.76,24,self.shade)
+			bar(x-w*.46,FLOOR-32,w*.92,14,self.edge)
 			part("balancer",x,top+radius*2,size,size)
-			part("basin",x,FLOOR-w*.39,w,w*.39)
-			beach_ball(x,top+radius,radius,.15*sin(clock*2)+bend*.063)
-			spray(x,FLOOR-40,age)
+			part("balance",x,top+radius,2*radius,2*radius,.09*sin(clock*2)+bend*.035,.5,.5)
 		"net":elastic(x,y,w,bend)
 		"vault":turret(x,top,w,age)
 		"turn":

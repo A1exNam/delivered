@@ -923,8 +923,55 @@ func check_order(view:WorldView,icon:ArtLayer,spec:LevelSpec,slot:int)->void:
 		push_error("Order mismatch at "+str(slot))
 		failures+=1
 
+# Inspect the actual draw commands so a newly added stop can't quietly
+# reuse the same illustration for two different targets. Structural
+# hardware (beams, feet and decks) is shared by design.
+class RideInventory extends RelayView:
+	var seen:={}
+	func part(key:String,x:float,y:float,w:float,h:float,angle:=0.0,ax:=.5,ay:=0.0)->void:
+		var picture:=self.travel.illustration(key)
+		if picture not in ["foot","column","deck"]:
+			seen[picture]=seen.get(picture,0)+1
+		super.part(key,x,y,w,h,angle,ax,ay)
+
+# These illustrations represent the parcel itself or its prominent motif.
+# This table is independent of the substitutions chosen by the renderer.
+const CARGO_LOOKALIKES:={
+	11:["giant"],14:["shelf1"],16:["airship","shelf2"],17:["stage"],18:["carrier"],
+	21:["sky","shelf1"],22:["shelf2","weight"],24:["carrier","shelf2"],25:["keys"],
+	27:["drum"],28:["jumper","balancer"],31:["booth","sky"],34:["shelf0","stock"],
+	35:["orb","shelf1"],40:["source"],41:["orb","shelf1"],42:["weight","carrier","shelf0"],
+	44:["chest"],45:["source","stage"],49:["carrier","shelf0"],52:["weight"],57:["stage"],
+	61:["orb","stage"],62:["shelf1"],65:["shelf2"],68:["keys"],69:["carrier"],70:["sky"],
+	71:["comet"],72:["canopy","source","stage","airship"],78:["crystal"],
+	80:["sky","orb","paper","shelf2"],82:["sky"],83:["stage","shelf2"],87:["shelf2"],
+	89:["bell"],90:["carrier"],91:["source"],96:["stage","keys"],100:["sky"]
+}
+
+func check_inventory(track:RideInventory,slot:int)->void:
+	var art:=track.travel
+	var pictures:=track.seen
+	if pictures.is_empty():
+		push_error("No ride draw for "+str(slot))
+		failures+=1
+	for key in pictures:
+		if pictures[key]!=1:
+			push_error("Repeated ride at %d / %s"%[slot,key])
+			failures+=1
+	for key in CARGO_LOOKALIKES.get(slot,[]):
+		if pictures.has(key) or art.shelf_key()=="travel/"+key or art.sky_key()=="travel/"+key:
+			push_error("Cargo duplicated at %d / %s"%[slot,key])
+			failures+=1
+	if slot==21 and not (pictures.has("orb") and pictures.has("gourd") and pictures.has("basin")):
+		push_error("Missing or repeated targets on 21")
+		failures+=1
+
 # Run the 100-stop visuals alongside the original order and letter checks.
 func check_chapters(view:WorldView)->void:
+	if view.relay_view!=null:view.relay_view.free()
+	var probe:=RideInventory.new()
+	view.relay_view=probe
+	view.add_child(probe)
 	var art:=view.travel
 	var icon:=ArtLayer.new()
 	var orders:={}
@@ -950,10 +997,12 @@ func check_chapters(view:WorldView)->void:
 				check_ride_sheet(view,spec)
 			continue
 		view.van_skin=slot%SessionState.SKINS.size()
+		probe.seen.clear()
 		view.paint(spec,0,-1,[],{},1,road)
 		check_ride_sheet(view,spec)
 		# Flush the custom Node2D draw for this route before changing sheets.
 		await process_frame
+		check_inventory(probe,slot)
 		var seen:={}
 		var skin:=art.textures
 		for i in view.next:
@@ -967,10 +1016,10 @@ func check_chapters(view:WorldView)->void:
 		check_order(view,icon,spec,slot)
 		var surface:="travel/counter" if spec.tray.is_empty() else "ride/deck"
 		if spec.rooms[0][3]=="nest":surface="travel/basket"
-		if not seen.has(surface) or not seen.has("travel/shelf"+str((slot-1)%3)):
+		if not seen.has(surface) or not seen.has(art.shelf_key()):
 			push_error("Missing district furniture on "+id)
 			failures+=1
-		for key in ["travel/sky","travel/roof","travel/house","travel/room","travel/road","travel/crest"]:
+		for key in [art.sky_key(),"travel/roof","travel/house","travel/room","travel/road","travel/crest"]:
 			if not seen.has(key):
 				push_error("Missing "+key+" on "+id)
 				failures+=1

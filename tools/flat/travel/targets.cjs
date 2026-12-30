@@ -29,7 +29,7 @@ function chime(t){
         if(n===5||n===7){
             r(10,27,76,33,deep,13)
             for(const x of [37,59])r(x-4,34,8,17,light,4)
-        }else at(48,44,.34,()=>seal(t,n===8?main:trim))
+        }else l("32 45Q32 33 41 30",light,5)
         if(n===1){r(22,18,52,7,trim,2);r(16,54,64,5,trim,2)}
         if(n===9)p("26 24L9 8L19 43 M69 24L85 8L77 43",trim)
     }
@@ -53,7 +53,9 @@ function paper(t){
         p("6 5H106V77L56 110L6 77Z",main)
         p("6 67L56 97L106 67V78L56 110L6 78Z",shade)
         r(3,3,106,12,n===3?accent:trim,5)
-        at(56,50,.6,()=>seal(t,milk));break
+        if(n===3)l("27 42L56 61L85 42",milk,11)
+        else {d(58,51,25,trim);d(68,42,21,main)}
+        break
     case 5:
         r(10,5,92,102,shade,15);r(10,5,92,27,main,10)
         many(3,i=>d(28+i*14,18,4,i===2?accent:light))
@@ -61,10 +63,11 @@ function paper(t){
     case 6:
         p("56 2Q146 54 56 110Q-34 54 56 2",main)
         p("56 2Q-34 54 56 110Z",shade)
-        at(56,55,.61,()=>seal(t,milk));break
+        l("48 81L64 36M54 61L39 49M58 48L78 43",trim,6);break
     case 7:
         o(56,55,47,51,main);o(60,48,38,43,shade)
-        at(56,54,.76,()=>seal(t));break
+        p("24 40L93 29L67 84L52 55L24 40",trim)
+        p("36 79L52 55L93 29L59 65Z",light);break
     case 8:
         p("6 1H106V80L56 109L6 80Z",milk)
         p("6 65L56 90L106 65V79L56 109L6 79Z",main)
@@ -82,7 +85,7 @@ function pane(t){
     r(1,0,62,10,main,4)
     p("2 123H62L51 144H13Z",main)
     for(const x of [18,46])d(x,131,3,trim)
-    at(32,97,.32,()=>seal(t,white))
+    glint(43,98,15)
     glint(16,24,17)
 }
 function shutter(t){

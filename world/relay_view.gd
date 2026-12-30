@@ -19,6 +19,7 @@ func paint(spec:LevelSpec,physical:float,elapsed:float,data:Dictionary,poses:Arr
 func _draw()->void:
 	var trigger:=-1.0
 	var used:={}
+	var props:=[]
 	for i in stages.size()-1:
 		var leg:Dictionary=stages[i]
 		var x:=RelayLayout.surface_x(leg,clock)
@@ -35,9 +36,15 @@ func _draw()->void:
 		route_station(leg.kind,x,y,width,age,used.has(leg.kind))
 		used[leg.kind]=true
 		if leg.obstacle!="":
-			var hit:=float(events.get("prop"+str(i),-1))
-			prop(leg,trigger,time-hit if hit>=0 else -1.0)
+			props.append([leg,trigger,float(events.get("prop"+str(i),-1))])
 		if leg.kind in ["switch","lever","domino"]:trigger=age
+	# Hanging targets and their cords are in front of every station.
+	# Capture the gate driver when visiting the leg, before later switches.
+	for entry in props:
+		var kind:String=entry[0].obstacle
+		var hit:float=entry[2]
+		prop(entry[0],entry[1],time-hit if hit>=0 else -1.0,used.has(kind))
+		used[kind]=true
 	# A moving platform may have left the impact point by the next frame.
 	for j in range(contacts.size()-1,-1,-1):
 		var event:Array=contacts[j]
@@ -49,7 +56,7 @@ func _draw()->void:
 		elif event[1]=="dock" and not bodies.is_empty():
 			impact(Vector2(event[2],event[3]+bodies[0][4]*.5),age,false)
 	for p in bodies:
-		if p[0]=="beach_ball" and not p[13]:beach_ball(p[1],p[2],29,deg_to_rad(p[5]))
+		if p[0]=="beach_ball" and not p[13]:pendant(p[1],p[2],deg_to_rad(p[5]))
 
 func impact(at:Vector2,age:float,passive:bool)->void:
 	var u:=clampf(age/.24,0,1)
@@ -64,7 +71,11 @@ func impact(at:Vector2,age:float,passive:bool)->void:
 			draw_line(tail,tip,color,4.5-2*u,true)
 			dot(tip.x,tip.y,2.4*(1-u),color)
 
-func prop(leg:Dictionary,trigger:float,age:float)->void:
+func pendant(x:float,y:float,angle:float)->void:
+	if self.district>0:part("pendant",x,y,58,58,angle,.5,.5)
+	else:beach_ball(x,y,29,angle)
+
+func prop(leg:Dictionary,trigger:float,age:float,repeated:bool)->void:
 	var x:float=leg.prop_x+leg.lead
 	var y:float=leg.prop_y
 	var kind:String=leg.obstacle
@@ -75,7 +86,7 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 		if cord>0:
 			line(x,0,x,cord,3,rope)
 			dot(x,cord,6,self.edge if self.district>0 else BUTTER)
-		if age<0:beach_ball(x,y,29,-.21)
+		if age<0:pendant(x,y,-.21)
 		return
 	if kind=="pinwheel":
 		line(x,y,x,FLOOR,8,self.shade if self.district>0 else Color("ea8250"))
@@ -124,7 +135,7 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 			if y<=-40:return
 		if y>25:line(x,0,x,y-25,3,rope)
 		var swing:=0.0 if age<0 else sin(26*age)*1.12*exp(-3.4*age)
-		if self.district>0:part("bell",x,y-25,70,70,swing,.5,.135)
+		if self.district>0:part("clapper" if repeated else "bell",x,y-25,70,70,swing,.5,.135)
 		else:pivot_tile(Tile.BELL,Vector2(x,y-25),Vector2(80,22),68,swing)
 		return
 	var pane:=kind=="glass"
@@ -135,7 +146,8 @@ func prop(leg:Dictionary,trigger:float,age:float)->void:
 	if age<0:
 		if self.district>0:
 			var width:=56.0 if pane else 94.0
-			part(kind,x,y,width,124 if pane else 94,0,.5,.5)
+			var picture:=("prism" if pane else "kite") if repeated else kind
+			part(picture,x,y,width,124 if pane else 94,0,.5,.5)
 		elif pane:
 			draw_rect(Rect2(x-22,y-h+2,44,2*h),Color("4fc8ed99"))
 			draw_colored_polygon(PackedVector2Array([Vector2(x-21,y-6),Vector2(x+21,y-48),

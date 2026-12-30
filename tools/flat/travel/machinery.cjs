@@ -121,7 +121,9 @@ function stock(t){
         case 4:
             o(-2,26,17,13,accent);p("7 27L22 15V37Z",light);d(-10,22,3,deep);break
         case 5:
-            r(-9,6,18,14,trim,3);r(-16,12,32,33,deep,5);r(-10,18,20,19,light,3);break
+            r(-17,16,34,28,deep,5);r(-11,21,22,17,light,3)
+            for(const x of [-11,0,11])l(x+" 17V9",trim,4)
+            break
         case 7:
             d(0,27,19,i===1?accent:light);d(0,23,11,white);d(-1,23,6,deep);break
         case 8:star(0,26,44,trim);break

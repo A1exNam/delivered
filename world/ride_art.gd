@@ -51,7 +51,7 @@ func use_art(art:TravelArt)->void:
 
 # Rides use a normalized pivot (centre of top edge unless otherwise specified).
 func part(key:String,x:float,y:float,w:float,h:float,angle:=0.0,ax:=.5,ay:=0.0)->void:
-	var region:Texture2D=travel.textures["ride/"+key]
+	var region:Texture2D=travel.textures["ride/"+travel.illustration(key)]
 	draw_set_transform(Vector2(x,y),angle)
 	draw_texture_rect(region,Rect2(-ax*w,-ay*h,w,h),false)
 	draw_set_transform(Vector2.ZERO)

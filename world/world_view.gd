@@ -441,7 +441,7 @@ func backdrop()->void:
 	if self.travel.number:
 		# Distant landmarks move more slowly than the kerb during flight.
 		var sky_shift:=float(s.order%4)*19+minf(108,pan*.07)
-		pic("travel/sky",730-sky_shift,306,1460,612)
+		pic(self.travel.sky_key(),730-sky_shift,306,1460,612)
 		for j in 5:pic("travel/verge",180+j*360-fposmod(.73*pan,360),536,360,152)
 		pic("travel/road",640,666,1280,108)
 		for j in 6:pic("world/lane_mark",63+289*j-fposmod(pan,289),689,117,6,0,.68)
@@ -522,8 +522,9 @@ func paint_wall(left:float,right:float)->void:
 	if s.id=="23":key="groves"
 	elif s.id in ["14","29"]:key="sunset"
 	elif s.id=="38":key="sails"
-	elif s.cargo.id=="CF":key="coffee"
-	elif s.cargo.id in ["DU","AQ"]:key="shoal"
+	elif s.cargo.id=="CF":key="groves"
+	elif s.cargo.id=="DU":key="shoal"
+	elif s.cargo.id=="AQ":key="sails"
 	elif s.cargo.id=="CA":key="meadow"
 	elif s.id=="36":key="sails"
 	var space:=minf(414,right-left-90)
@@ -646,8 +647,7 @@ func furnish(k:int,cy:float,h:float,open_room:bool)->void:
 		if decor.get(s.reply,false):souvenir(s.reply,shelf.x,shelf.y,true)
 		else:
 			# Source order and map order differ. Vary keepsakes on consecutive stops.
-			var design:=Coast.STOPS.find(s.id)%3
-			pic("travel/shelf"+str(design),shelf.x,shelf.y-56,106,112)
+			pic(self.travel.shelf_key(),shelf.x,shelf.y-56,106,112)
 		return
 	if not s.bus.is_empty():
 		pic("room/interior",x,cy,window_width,h)

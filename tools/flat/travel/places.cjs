@@ -1,5 +1,5 @@
 const {rect:r,oval:o,dot:d,path:p,line:l,at,group:g,glint,milk,white}=require("../draw.cjs")
-const {seal,leaf,cloud,lantern,planet}=require("./motifs.cjs")
+const {seal,leaf,cloud}=require("./motifs.cjs")
 const horizon=require("./horizon.cjs")
 const furniture=require("./furniture.cjs")
 
@@ -104,10 +104,14 @@ function roof(t){
         p("264 8L264 85Q232 50 264 8",main)
         break
     case 7:
-        p("2 61Q60 29 131 35Q161 0 264 0T397 35Q468 29 526 61Q480 90 264 90T2 61",light)
-        p("149 35Q196 2 264 2T379 35Z",accent)
-        p("2 61Q258 46 526 61Q472 90 264 90T2 61",shade)
-        for(const x of [115,264,413])o(x,66,34,8,trim)
+        // Two banks of prismatic solar panels on a raised spine.
+        p("2 75L69 19H459L526 75Z",shade)
+        for(let i=0;i<6;i++)at(264,0,1,()=>{
+            const x=(i-3)*64
+            p(x+" 16h57l"+(i-2)*14+" 43h-70Z",i%2?main:light)
+        })
+        r(4,58,520,24,shade,12);r(36,65,456,8,trim,4)
+        r(203,3,122,21,accent,10)
         break
     case 8:
         p("0 75L264 0L528 75Z","fff4d8")
@@ -136,13 +140,14 @@ function facade(t){
         case 1:
             r(0,0,34,458,shade);r(0,0,21,458,main)
             r(0,391,45,56,accent,4);r(0,437,55,19,deep,4)
-            l("49 6V67",shade,4);lantern(t,49,101,.88)
+            l("49 6V107",shade,4)
+            r(35,47,28,32,trim,12);r(37,87,24,52,main,7)
+            r(34,83,30,9,trim,4)
             break
         case 2:
             p("0 0H63Q34 252 63 490H0",shade)
-            for(const y of [65,190,315])at(0,y,1,()=>{
-                p("0 -52L44 0L0 52Z",accent);p("0 -29L24 0L0 29Z",trim)
-            })
+            p("0 10Q57 81 13 182Q-10 257 30 380L0 335Z",accent)
+            p("0 212Q23 178 38 87Q38 200 0 263Z",trim)
             break
         case 3:
             r(0,0,29,475,shade)
@@ -227,7 +232,8 @@ function interior(t){
         p("159 157L215 89L272 135L309 113V176H159","5ab69a")
         for(const a of [-33,0,37])leaf(203,174,1.04,a,a===0?shade:main)
     }else if(n===7){
-        planet(231,83,1.23,accent,trim)
+        l("178 113L224 47L264 76L288 38",main,3)
+        for(const [x,y] of [[178,113],[224,47],[264,76],[288,38]])glint(x,y,24,trim)
         glint(185,60,14,milk);glint(274,109,17,milk)
         p("159 155Q258 131 309 153V176H159",shade)
     }else if(n===8){
@@ -260,45 +266,52 @@ function crest(t){
     const {n,deep,trim,main,shade,accent,light}=t
     switch(n){
     case 1:
-        for(const [x,y,z] of [[33,68,1],[190,68,1],[93,86,.68]])r(x,y,z*131,7,accent,4)
-        p("114 60Q182 61 227 57L253 40Q243 73 221 74H146Z",shade)
-        r(172,6,6,56,shade)
-        p("167 8L128 53H167Z",main);p("183 10Q216 28 222 51H183Z",accent)
+        // A single cherry branch with a trailing spray.
+        l("8 78Q164 14 325 53 M134 40L195 15 M233 44Q274 66 302 76",shade,8)
+        for(const [x,y,z] of [[74,55,1],[190,18,.74],[282,71,.87],[321,49,.74]]){
+            at(x,y,z,()=>{for(let j=0;j<5;j++)at(0,0,1,()=>o(0,-12,9,12,main),j*72);d(0,0,7,trim)})
+        }
         break
     case 2:
         d(193,46,39,trim)
         p("1 76Q92 39 186 70T359 72Q305 99 170 85T1 76",shade)
-        p("127 71L132 47L91 30L132 39L170 14L142 49L145 71",deep)
-        o(167,20,47,10,accent);o(93,30,34,8,accent)
+        for(const [x,y,z] of [[62,26,1],[134,46,.65],[258,35,.76]])at(x,y,z,()=>{
+            p("-39 -15Q-22 -18 0 0Q20 -18 38 -9Q8 -6 0 11Q-12 -4 -39 -15",deep)
+        })
         break
     case 3:
-        p("100 28Q73 -2 57 23Q47 38 62 50Q47 65 57 78Q73 104 100 72H260Q287 104 303 78Q313 65 298 50Q313 38 303 23Q287 -2 260 28Z",milk)
-        at(180,51,.72,()=>seal(t,shade))
+        // Collar with a brass buckle and a tag.
+        r(32,23,296,37,shade,16);r(40,29,280,12,main,6)
+        r(104,17,50,48,trim,6);r(112,25,34,32,shade,4)
+        l("111 41H132",trim,6);d(232,67,26,trim);d(232,56,4,shade)
         break
     case 4:
-        l("21 77C81 77 69 21 117 44C146 59 92 77 102 49C126 -2 204 91 267 63",shade,8)
-        d(269,48,42,main)
-        l("238 29Q274 39 279 81 M250 18Q290 30 292 69 M238 66Q243 48 257 44",light,8)
+        p("22 76L79 25L122 62L184 10L230 54L270 20L338 77H22Z",shade)
+        for(const x of [75,182,268])r(x-9,46,18,26,trim,8)
+        l("10 81H348",main,8)
         break
     case 5:
-        r(94,16,162,69,shade,13);r(255,35,14,30,main,4)
-        for(const x of [106,142,178,214])r(x,26,28,49,x===214?main:light,6)
+        l("25 24H114L170 79H318M38 66H107L166 17H253L293 49H327",shade,10)
+        for(const [x,y] of [[25,24],[38,66],[318,79],[327,49]]){d(x,y,15,main);d(x,y,7,light)}
         break
     case 6:
-        for(const [x,y,a] of [[66,65,58],[139,36,82],[220,66,79],[295,34,62]])at(x,y,.69,()=>seal(t,shade),a)
+        p("33 74L127 14L160 45L222 3L329 77Z",shade)
+        p("176 35L222 3L265 32L217 22L211 42L203 23Z",trim)
+        l("60 89H208M228 89H297",main,7)
         break
     case 7:
-        planet(180,49,1.34,shade,trim)
+        p("71 71L212 18L282 64L183 53L131 86L155 52Z",shade)
+        p("155 52L212 18L183 53L131 86Z",accent)
         glint(66,57,38,deep);glint(290,35,28,deep)
         break
     case 8:
         cloud(136,83,.93,"a6caec");cloud(231,83,.74,"85b1e4")
-        at(181,48,.94,()=>seal(t,shade))
+        d(185,41,33,main);p("80 74Q120 44 185 63Q218 35 277 72Q186 109 80 74",milk)
         break
     case 9:
-        p("0 73L84 47L116 56L158 21H203L235 53L270 36L360 74Q194 104 0 73",deep)
-        p("158 21H203L227 46L197 39L191 66L175 37L131 58Z",light)
-        p("167 21H193L204 34L179 27L156 37Z",trim)
+        p("5 44L101 12L186 28L262 15L354 48L244 79L127 68Z",deep)
+        p("5 44L105 29L160 51L221 30L292 43L354 48L230 46L163 65L102 41Z",light)
+        p("102 34L163 57L223 38L164 48Z",trim)
     }
 }
 module.exports=(t,add)=>{

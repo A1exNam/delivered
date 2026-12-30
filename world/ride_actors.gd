@@ -30,7 +30,7 @@ func winding_neck(x:float,y:float,w:float,pulse:float)->void:
 		var pos:=points[j]
 		dot(pos.x+radius*(.68 if j%2 else 1.1),pos.y,radius*.14,self.edge)
 	part("giant",x,y,size,size,.046*pulse)
-	part("basin" if serpent else "foot",x,FLOOR-w*.39,w,w*.39)
+	part("foot",x,FLOOR-w*.39,w,w*.39)
 
 func toss_trunk(x:float,y:float,w:float,pulse:float,age:float)->void:
 	var size:=minf(w*1.02,FLOOR-y-36)
@@ -107,7 +107,13 @@ func juggle_planet(x:float,y:float,w:float,pulse:float)->void:
 func rising_actor(x:float,y:float,w:float,age:float)->void:
 	var pulse:=sin(PI*clampf(age/.29,0,1))
 	match self.district:
-		1:winding_neck(x,y,w,pulse)
+		1:
+			if self.travel.slot==11:
+				var bud:=minf(FLOOR-y,w)
+				helix(x,y+bud*.65,FLOOR-18,w*.16,3)
+				part("foot",x,FLOOR-w*.39,w,w*.39)
+				part("jumper",x,y,bud,bud,.05*pulse)
+			else:winding_neck(x,y,w,pulse)
 		6:
 			var size:=minf(FLOOR-y,w*1.08)
 			# A gliding pterosaur rises from the fern patch.
@@ -129,10 +135,7 @@ func rising_actor(x:float,y:float,w:float,age:float)->void:
 				part("booth",x,bottom+21,w,body_height)
 				part("canopy",x,bottom-10,w*1.12,w*.56)
 			else:
-				var count:=maxi(1,roundi(depth/(w*.6)))
-				var tier:=depth/count
-				for i in count:
-					part("chest",x+5*(i%2),bottom+tier*i,w,tier+1)
+				cargo_tower(x,bottom,FLOOR,w)
 				line(x-w*.59,bottom+16,x-w*.26,bottom-4,10,Color("cc6240"))
 				line(x+w*.59,bottom+16,x+w*.26,bottom-4,10,Color("f1ac55"))
 			part("giant",x,y,size,size,.049*pulse)
@@ -183,23 +186,53 @@ func district_jet(x:float,y:float,w:float,age:float)->void:
 		fountain(x,y,lip+size*.14,age)
 	part("source",x,lip,size,size*.75)
 
+# One decorated lid over a stack of plain parcels, with a single
+# pair of vertical straps. Never stamp the same picture on every tier.
+func cargo_tower(x:float,top:float,base:float,w:float)->void:
+	var head:=minf(base-top,w*.58)
+	var rest:=base-top-head
+	var count:=maxi(1,roundi(rest/(w*.56)))
+	if rest>1:
+		for i in count:
+			var width:=w*(.91+.055*(i%2))
+			var tint:=self.shade if i%2 else self.enamel
+			var y:=top+head+i*rest/count
+			bar(x-width*.5,y,width,rest/count+1,tint)
+			bar(x-width*.52,y,width*1.04,minf(9,rest/count),self.gleam)
+		for side in [-1,1]:
+			var u:float=x+side*w*.26
+			line(u,top+head,u,base,w*.058,self.edge)
+	part("chest",x,top,w,head)
+
 func convey(x:float,y:float,w:float,age:float)->void:
 	var kick:=sin(PI*clampf(age/.36,0,1))
 	var tilt:=.032*sin(clock*3.1)+.14*kick
 	var width:=w*1.15
 	var height:=width*112/144
+	if self.travel.slot==24:
+		# A travelling handcart keeps the carving unique to the order.
+		var radius:=w*.17
+		var axle:=FLOOR-radius
+		var base:=axle-radius*.6
+		line(x+w*.33,base,x+w*.69,base-w*.32,9,self.outline)
+		for i in 5:
+			var u:=x+(i-2)*w*.15
+			line(u,y+6,u+(x-u)*.2,base,w*.15,Color("d6813a") if i%2 else Color("ffc767"))
+			ellipse(u,y+5,w*.075,4,Color("9b452d"))
+		for t in [.19,.76]:bar(x-w*.41,lerpf(y,base,t),w*.82,8,self.accent)
+		bar(x-w*.49,base-10,w*.98,19,self.shade)
+		for side in [-1,1]:
+			var hub:float=x+side*w*.31
+			draw_set_transform(Vector2(hub,axle),x/radius)
+			draw_texture_rect(self.travel.textures["travel/wheel"],Rect2(-radius,-radius,2*radius,2*radius),false)
+			draw_set_transform(Vector2.ZERO)
+		return
 	if self.district in [2,3,6]:
 		# Saddles sit behind the animals' heads. A goods rack moves with them.
 		var dx:=width*(.14 if self.district!=3 else .18)
 		var base:=FLOOR-height+width*(.22 if self.district==3 else .15)
 		var rack:=w*.82
-		var count:=maxi(1,roundi((base-y)/(rack*.49)))
-		var tier:=(base-y)/count
-		for i in count:
-			part("chest",x,y+i*tier,rack,tier+1)
-		for side in [-1,1]:
-			var post:float=x+side*rack*.29
-			line(post,y+2,post,base,5,self.outline)
+		cargo_tower(x,y,base,rack)
 		part("carrier",x+dx,FLOOR-height,width,height)
 		return
 	if self.district==1:
@@ -238,10 +271,15 @@ func lyre(x:float,y:float,w:float,age:float)->void:
 	var size:=minf(w*1.18,FLOOR-y)
 	var angle:=sin(PI*clampf(age/.25,0,1))
 	var seat:=y+size*.86
-	if FLOOR-seat>32:
+	if FLOOR-seat>32 or self.travel.slot==83 or self.district==9:
 		part("column",x,seat,w*.63,FLOOR-seat-6)
 		part("foot",x,FLOOR-w*.47,w*1.21,w*.47)
-	part("stage",x,y,size,size)
+	if self.district==9 or self.travel.slot==83:
+		# A Y-shaped slingshot has a real fork under the two cord ends.
+		line(x,seat,x,y+size*.46,17,self.shade)
+		for side in [-1,1]:line(x,y+size*.51,x+side*size*.35,y+7,15,self.enamel)
+		bar(x-size*.17,seat-7,size*.34,14,self.edge)
+	else:part("stage",x,y,size,size)
 	# Deflection of the elastic cord follows the contact instead of the frame.
 	var a:=size*.35
 	for side in [-1,1]:
