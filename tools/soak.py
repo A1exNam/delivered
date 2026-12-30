@@ -3,10 +3,11 @@ import json, os, time, sys, statistics, math
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from route_test import tap as tap_field, wait_for_receipt
+from browser import launch_chromium
 out=Path(sys.argv[1])
 out.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'), args=['--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
+    browser=launch_chromium(p)
     page=browser.new_page(viewport={'width':800,'height':450})
     errors=[]
     page.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)

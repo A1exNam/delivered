@@ -4,6 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageStat
 from route_test import tap as tap_field, wait_for_receipt
+from browser import launch_chromium
 web=Path(sys.argv[1]).resolve()
 dest=Path(sys.argv[2]).resolve()
 dest.mkdir(parents=True,exist_ok=True)
@@ -36,7 +37,7 @@ def tap(x,y,delay=750):
 def storage():
     return frame.evaluate('''async()=>[Object.keys(localStorage),Object.keys(sessionStorage),document.cookie,(await indexedDB.databases()).map(x=>x.name)]''')
 with sync_playwright() as pw:
-    b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
+    b=launch_chromium(pw)
     results['chromium']=b.version
     for dpr in [1,2]:
         width,height=800,450

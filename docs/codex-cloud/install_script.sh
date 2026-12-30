@@ -4,10 +4,14 @@ set -euo pipefail
 umask 077
 cd /workspace
 test "$(uname -sm)" = "Linux x86_64"
-for tool in git curl unzip sha512sum python3 zip chromium; do command -v "$tool" >/dev/null; done
+for tool in git curl unzip sha512sum python3 zip; do command -v "$tool" >/dev/null; done
 git --version
 python3 -c 'from playwright.sync_api import sync_playwright'
-chromium --version
+if command -v chromium >/dev/null; then
+  chromium --version
+else
+  echo "Chromium не найден. После checkout проекта выполните: python3 tools/chromium_runner.py --install-only"
+fi
 root=/workspace/.godot-4.8
 exe=Godot_v4.8-stable_linux.x86_64
 tpl="$root/data/godot/export_templates/4.8.stable"

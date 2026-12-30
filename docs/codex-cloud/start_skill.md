@@ -13,6 +13,8 @@ cd /workspace/delivered
 export PATH="/workspace/.godot-4.8/bin:$PATH"
 godot --headless --version
 cat /workspace/.godot-4.8/data/godot/export_templates/4.8.stable/version.txt
+python3 tools/chromium_runner.py --install-only
+export CHROMIUM="$(python3 tools/browser.py)"
 ```
 Ожидаются 4.8.stable.official.6b1d9928d и 4.8.stable. Используй godot или godot4 из пользовательского PATH. Системный /usr/local/bin/godot имеет другую версию. Обёртка задаёт каталоги XDG только для Godot. Установка сохранена в /workspace/.godot-4.8. Постоянные службы не нужны. Для установки с нуля используй скрипт установки среды. Нужны HTTPS к github.com и release-assets.githubusercontent.com.
 
@@ -44,4 +46,4 @@ echo "$out"
 ```bash
 python3 -m http.server 8060 --bind 127.0.0.1 --directory "$out/release"
 ```
-Проверь HTTP 200 для index.html, index.js, index.pck и index.wasm и тип application/wasm для WASM. Открывай через HTTP, не через file://. В Python Playwright доступен Chromium через executable_path="/usr/bin/chromium", headless=True, args=["--use-angle=swiftshader"] для локальной проверки WebGL 2 без GPU. Проверь запуск, консоль, отрисовку, ввод мышью и касанием, адаптацию к размеру iframe. Останови свой тестовый сервер по завершении. Не считай локальную проверку прохождением проверки CrazyGames.
+Проверь HTTP 200 для index.html, index.js, index.pck и index.wasm и тип application/wasm для WASM. Открывай через HTTP, не через file://. В Python Playwright используй путь из `CHROMIUM`, который можно получить командой `python3 tools/browser.py`, и аргументы `--use-angle=swiftshader` и `--disable-dev-shm-usage` для локальной проверки WebGL 2 без GPU. В ограниченном контейнере добавь `CHROMIUM_NO_SANDBOX=1`. Проверь запуск, консоль, отрисовку, ввод мышью и касанием, адаптацию к размеру iframe. Останови свой тестовый сервер по завершении. Не считай локальную проверку прохождением проверки CrazyGames.

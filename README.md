@@ -270,7 +270,7 @@ godot --headless --path . --script res://tests/run_all.gd
 
 Для Codex Cloud используйте [инструкцию по настройке среды с Install script и Start skill](docs/codex-cloud/README.md).
 
-Для команд ниже используйте корень проекта. Нужны Godot 4.8 stable с соответствующими экспортными шаблонами, Python 3.10+ и Pillow. Для браузерных тестов нужны Python Playwright 1.45 или новее с поддержкой Clock и Chromium. При другом пути задайте переменную `CHROMIUM`. Тесты здесь запускались на Linux с Python 3.12.14. Не включайте оптимизацию Python `-O`, она отключает проверки assert.
+Для команд ниже используйте корень проекта. Нужны Godot 4.8 stable с соответствующими экспортными шаблонами, Python 3.10+ и Pillow. Для браузерных тестов нужны Python Playwright 1.45 или новее с поддержкой Clock и Chromium. Команда `python3 tools/chromium_runner.py --install-only` сначала проверяет фактический запуск уже доступного Chromium и скачивает Chrome for Testing только при провале этой проверки. При другом пути задайте переменную `CHROMIUM`. Тесты здесь запускались на Linux с Python 3.12.14. Не включайте оптимизацию Python `-O`, она отключает проверки assert.
 
 Основная команда создаёт новый каталог вне проекта, проверяет контрольную сумму физики и согласованность подсказок, импортирует ресурсы, запускает проект, основную сцену, тесты, контрольный бросок и экспорт. В результате получаются каталог `web/`, `DELIVERED-web.zip`, `sizes.json` и журналы шагов. Существующий непустой каталог защищён от перезаписи.
 
@@ -321,6 +321,41 @@ godot --headless --path . --export-release "Web" ../build/web/index.html
 Автономный HTML содержит движок, ресурсы и аудиомодули. Нужен современный браузер с WebGL 2, WebAssembly и DecompressionStream. Локальные файлы могут быть запрещены политикой устройства. Тогда используйте HTTP.
 
 ### Тесты в браузере
+
+Для запуска Web-сборки в Chromium одной командой используйте запускатель. Он
+собирает проект, поднимает loopback HTTP-сервер с `application/wasm` и открывает
+ссылку в Chromium. Сначала проверяется фактический headless-запуск найденного
+браузера. Chrome for Testing скачивается в каталог `.chromium` только после
+провала этой проверки.
+
+```sh
+python3 tools/chromium_runner.py --install-only
+python3 tools/chromium_runner.py --fresh
+```
+
+Для уже готового экспорта укажите каталог `web`:
+
+```sh
+python3 tools/chromium_runner.py --web-dir ../release/web --skip-build
+```
+
+Запускатель также можно использовать в среде без GUI. В этом режиме HTTP-сервер
+остаётся доступен по напечатанному адресу, а браузер запускается отдельно:
+
+```sh
+python3 tools/chromium_runner.py --web-dir ../release/web --skip-build --no-browser
+```
+
+Путь к другому браузеру задаётся через `CHROMIUM`. В ограниченном контейнере с
+запрещённым sandbox добавьте `CHROMIUM_NO_SANDBOX=1`.
+
+Браузерные тесты автоматически используют тот же найденный Chromium:
+
+Для блокирующей проверки на отдельной машине GitHub Actions используйте workflow
+[`browser-tests.yml`](.github/workflows/browser-tests.yml). Он устанавливает
+Godot 4.8, экспортные шаблоны и Chrome for Testing, затем запускает Godot,
+Web-экспорт и Playwright-тесты. Артефакты браузерных прогонов сохраняются даже
+при ошибке.
 
 ```sh
 python3 tools/web_test.py ../release/web ../build/iframe

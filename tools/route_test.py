@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright
+from browser import launch_chromium
 
 SITE = "http://127.0.0.1:8060"
 SAVE_KEY = "delivered.coast.v1"
@@ -283,8 +284,7 @@ if __name__=="__main__":
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             with sync_playwright() as pw:
-                browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM","/usr/bin/chromium"),
-                    args=["--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
+                browser=launch_chromium(pw)
                 reports=[]
                 if args.pier:
                     for case in PIER:

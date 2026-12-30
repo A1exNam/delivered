@@ -2,6 +2,7 @@
 import tempfile, pathlib, os, sys, shutil, json, subprocess, threading, functools, http.server
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+from browser import launch_chromium
 src=Path.cwd()
 dest=Path(sys.argv[1]).resolve()
 dest.mkdir(parents=True,exist_ok=True)
@@ -62,7 +63,7 @@ class Local(http.server.SimpleHTTPRequestHandler):
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Local,directory=web))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
-    b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--enable-unsafe-swiftshader'])
+    b=launch_chromium(pw)
     page=b.new_page(viewport={'width':1280,'height':720})
     messages=[]
     def record(msg):
