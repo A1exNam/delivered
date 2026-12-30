@@ -799,7 +799,7 @@ func check_missed_loads(view:WorldView)->void:
 func check_tour_van(view:WorldView,spec:LevelSpec,road:BrakeRun,seen:Dictionary)->void:
 	var crew:=TravelArt.fleet(view.van_skin)
 	var pieces:=[]
-	var cargo:=false
+	var cargo:=view.travel.slot>0
 	for key:String in TravelArt.Cuts.GOODS:
 		if seen.has(key):cargo=true
 	if not cargo or TravelNames.goods(spec,true).is_empty():
@@ -871,6 +871,29 @@ func check_parcel_icon(icon:ArtLayer,spec:LevelSpec,seen:Dictionary,chapter:int)
 			push_error("Wrong parcel on "+spec.id+" / "+key)
 			failures+=1
 
+# A district order must use the same local layers on the rack and in the
+# menu, with a different sheet from every other chapter and no old props.
+func check_order(view:WorldView,icon:ArtLayer,spec:LevelSpec,slot:int)->void:
+	var art:=view.travel
+	icon.travel.select(art.number,TravelArt.SetType.ICON,spec.id)
+	icon.begin()
+	icon.cargo_icon(spec.cargo,0,0,96)
+	icon.end()
+	var rack:=[]
+	for i in view.next:
+		var texture:=view.sprites[i].texture
+		if texture is AtlasTexture and texture in art.cells and texture!=art.cells[art.parcel.base]:rack.append(texture.region)
+	var preview:=[]
+	for i in icon.next:
+		var texture:=icon.sprites[i].texture as AtlasTexture
+		if texture==null or texture.atlas.resource_path!="res://art/travel/orders%d.png"%art.number or not Rect2(Vector2.ZERO,texture.atlas.get_size()).encloses(texture.region):
+			push_error("Foreign order layer at "+str(slot))
+			failures+=1
+		else:preview.append(texture.region)
+	if rack.is_empty() or rack!=preview or art.slot!=slot or icon.travel.slot!=slot or TravelNames.goods(spec,true)!=art.parcel.name or art.parcel.reply.is_empty():
+		push_error("Order mismatch at "+str(slot))
+		failures+=1
+
 # Run the 100-stop visuals alongside the original order and letter checks.
 func check_chapters(view:WorldView)->void:
 	var art:=view.travel
@@ -884,6 +907,9 @@ func check_chapters(view:WorldView)->void:
 			failures+=1
 		var road:=BrakeRun.new(spec,BrakeZone.tour(spec))
 		if slot<=10:
+			if slot in [5,10]:
+				view.paint(spec,0,-1,[],{},1,road)
+				check_order(view,icon,spec,slot)
 			if not spec.relay.is_empty():
 				view.paint(spec,0,-1,[],{},1,road)
 				check_ride_sheet(view,spec)
@@ -903,8 +929,9 @@ func check_chapters(view:WorldView)->void:
 			if name_key==null:continue
 			seen[name_key]=item.transform*item.get_rect()
 		check_tour_van(view,spec,road,seen)
-		check_parcel_icon(icon,spec,seen,art.number)
-		if spec.cargo.id=="FR":
+		if slot<=30:check_order(view,icon,spec,slot)
+		else:check_parcel_icon(icon,spec,seen,art.number)
+		if not art.slot and spec.cargo.id=="FR":
 			# A smaller closed door leaves a dark rim from the shelf behind it.
 			var body_bounds:Rect2=seen.get("cargo/fridge/body",Rect2())
 			var door_bounds:Rect2=seen.get(art.parcel_key("cargo/fridge/door"),Rect2())

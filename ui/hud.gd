@@ -141,8 +141,12 @@ func goods_name(spec:LevelSpec)->String:
 
 func parcel_icon(spec:LevelSpec,x:float,y:float,extent:float)->void:
 	# Next and the route map may preview a different world than the street.
-	self.travel.select(TravelArt.chapter(spec.id) if flow.session.coast else 0,TravelArt.SetType.ICON,spec.id)
+	self.travel.select(TravelArt.chapter(spec.id) if flow.session.coast else 0,TravelArt.SetType.ICON,spec.id if flow.session.coast else "")
 	cargo_icon(spec.cargo,x,y,extent)
+
+func destination(s:LevelSpec)->String:
+	if flow.session.coast and TravelArt.order_slot(s.id):return English.CARGO_GOAL%English.floor_name(s)
+	return English.delivery_goal(s)
 
 func ready_tour()->void:
 	var s:=flow.level
@@ -154,7 +158,7 @@ func ready_tour()->void:
 	else:
 		street_line("#"+flow.session.number(s.id)+"   "+stop_name(s),31,141,554,59,true)
 		var goal:="Aim for the "+English.floor_name(s)
-		if TourGoals.task(s.id)!="learn":goal=English.delivery_goal(s)
+		if TourGoals.task(s.id)!="learn":goal=destination(s)
 		if s.id=="27":goal="Deliver to the upper pool"
 		if s.id=="42":goal="Catch the moving bus"
 		street_line(goal,34,197,528,31)
@@ -230,12 +234,12 @@ func ready_street()->void:
 	btn("order",357,65,273,78,false,"#%s   %s"%[flow.session.number(s.id),stop_name(s)],"",24)
 	if s.id=="01" and flow.attempt_id==0 and not series:
 		street_line(English.TITLE,28,141,195,30,true)
-	street_line(English.ORDER_PROMPT[s.id] if flow.special_order() else English.delivery_goal(s),30,192,616,29,true)
+	street_line(English.ORDER_PROMPT[s.id] if flow.special_order() else destination(s),30,192,616,29,true)
 	if series:
 		paper(547,421,478,170)
 		text_at(English.PLAYER_TRIES%(flow.series.player+1) if flow.series.duel else English.ATTEMPTS,547,369,430,23)
 		text_at(goods_name(s),547,418,441,34,false,true)
-		text_at(English.delivery_goal(s) if flow.session.coast and TravelArt.chapter(s.id)>0 else English.TASKS[s.cargo.id],547,471,445,23)
+		text_at(destination(s) if flow.session.coast and (TravelArt.chapter(s.id)>0 or TravelArt.order_slot(s.id)) else English.TASKS[s.cargo.id],547,471,445,23)
 	elif s.letter!="":
 		paper(455,379,364,82)
 		text_at(s.letter,455,379,338,24)
@@ -298,6 +302,8 @@ func result_title(r:Dictionary,won:bool)->void:
 
 func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
 	var quote:String=TravelNames.REPLIES.get(r.id,comment) if flow.session.coast and won and r.stars>=2 else comment
+	var slot:=TravelArt.order_slot(r.id) if flow.session.coast else 0
+	if slot and won:quote=TravelArt.Orders.ITEMS[slot].reply
 	var note:="“"+quote+"”"
 	if r.get("new_skin","")!="":
 		note=r.new_skin+" crew unlocked in Garage!"
@@ -306,7 +312,7 @@ func result_feedback(r:Dictionary,won:bool,series:bool,comment:String)->void:
 	elif not won and not series:note=brake_advice()
 	elif flow.special_order() and r.id=="05" and r.stars==3:note=English.THREE_FLOORS
 	elif flow.special_order() and r.id=="07" and r.stars==3:note=English.CUP_SAVED
-	elif flow.level.cargo.id=="CF":note=English.fact(r,true)
+	elif not slot and flow.level.cargo.id=="CF":note=English.fact(r,true)
 	elif series:note=English.TRY_COUNT%flow.series.shots[flow.series.player].size()
 	var feedback:=text_at(note,313,121,512,26,false,not won,true)
 	# Size the whole sentence once. Only the launch hint is typed.

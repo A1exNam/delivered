@@ -2,6 +2,7 @@ class_name TravelArt
 extends RefCounted
 
 const Cuts=preload("res://world/travel_regions.gd")
+const Orders=preload("res://world/order_book.gd")
 const DARK_SKY:=[4,7,9]
 
 # Address IDs predate the current map. Return deliveries have no chapter.
@@ -22,6 +23,19 @@ const ALTERNATES:={
 }
 
 var delivery:=""
+var slot:=0
+var parcel:={}
+var cells:Array[AtlasTexture]=[]
+
+static func order_slot(address:String)->int:
+	var index:=Coast.STOPS.find(address)+1
+	return index if Orders.ITEMS.has(index) else 0
+
+func load_orders()->void:
+	var atlas:Texture2D=load("res://art/travel/orders%d.png"%number)
+	for index in 6*roundi(atlas.get_height()/268.0):
+		var region:=Rect2(index%6*300+6,floori(index/6.0)*268+6,288,256)
+		cells.append(PierArt.region(atlas,region))
 var number:=0
 var textures:Dictionary={}
 enum SetType {STREET, ICON}
@@ -56,10 +70,16 @@ func parcel_key(key:String)->String:
 
 func select(index:int,usage:=SetType.STREET,address:="")->void:
 	delivery=address
-	if index==number and usage==active_set:return
+	slot=order_slot(address) if index==chapter(address) else 0
+	parcel=Orders.ITEMS.get(slot,{})
+	if index==number and usage==active_set:
+		if slot and cells.is_empty():load_orders()
+		return
+	cells.clear()
 	textures.clear()
 	number=index
 	active_set=usage
+	if slot:load_orders()
 	if number==0:return
 	if usage==SetType.STREET:
 		add_sheet("places",Cuts.PLACES)

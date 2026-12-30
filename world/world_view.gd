@@ -102,6 +102,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	plan_storeys()
 	state=data
 	facts=state.get("facts",{})
+	if self.travel.slot:self.parcel_art.sample(elapsed,state,age)
 	time=clock
 	road_offset=BrakeRun.road_offset(s)
 	var impact:=-1.0
@@ -703,6 +704,8 @@ func landing_spot(venue:String,aim:float,y:float)->void:
 	var porcelain:=s.cargo.id in ["CA","CF","PZ"]
 	if venue=="nest":
 		if not s.tray.is_empty():basket(aim,y,133)
+	elif self.travel.slot:
+		place(self.travel.cells[self.travel.parcel.base],aim,y,144,128)
 	elif porcelain:
 		# Leave a gap for the fourth cup on the right.
 		dish(aim,y,104 if s.id=="07" else 132)
@@ -774,7 +777,7 @@ func room(k:int) -> void:
 			if s.id=="05":seat=aim-gate+116
 			people(cast[0],seat,expr,bottom)
 			if cast.size()==2:people(cast[1],53,expr,bottom)
-		if k==0 and s.cargo.id=="AQ" and s.id!="R01":
+		if k==0 and s.cargo.id=="AQ" and s.id!="R01" and not self.travel.slot:
 			pic("room/bowl",gate+181,floor_y-25,64,51)
 			var fish_x:=gate+181
 			if response!=3:pic("room/fish",fish_x,floor_y-23,35,23)
@@ -981,14 +984,14 @@ func finish_effects()->void:
 		group.origin.y=0.0 if ev[1]=="ground" else -flight_lift(ev[0],contact)
 		if ev[1].begins_with("note"):
 			pic("fx/note",ev[2],ev[3]-55-86*dt,40,40,9,1-dt*2)
-		if ev[1]=="hatch":
+		if ev[1]=="hatch" and not self.travel.slot:
 			for j in [-1,1]:
 				pic("cargo/egg/shell_"+("left" if j<0 else "right"),ev[2]+j*(26+165*dt),ev[3]-8-192*dt+525*dt*dt,25,21,j*310*dt,1-dt*2.6)
-		if ev[1]=="swing" or ev[1]=="door":
+		if not self.travel.slot and ev[1] in ["swing","door"]:
 			pic("cargo/fridge/magnet",ev[2]-120*dt,ev[3]+429*dt*dt,25,25,490*dt)
-		if ev[1]=="loose_cup":pic("cargo/coffee/lid",ev[2]+83*dt,ev[3]-161*dt+435*dt*dt,21,6,290*dt)
+		if not self.travel.slot and ev[1]=="loose_cup":pic("cargo/coffee/lid",ev[2]+83*dt,ev[3]-161*dt+435*dt*dt,21,6,290*dt)
 		if ev[4]<75 and ev[1] not in ["pop","detach","hatch"]:continue
-		var key:="fx/crumb" if s.cargo.id=="CA" else "fx/impact_ray"
+		var key:="fx/crumb" if s.cargo.id=="CA" and self.travel.slot in [0,5] else "fx/impact_ray"
 		if ev[1]=="water":key="fx/splash"
 		for j in 5:
 			var a:float=j*.85+1

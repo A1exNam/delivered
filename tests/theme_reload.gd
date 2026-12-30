@@ -6,7 +6,7 @@ extends SceneTree
 var cached:Array[GDScript]=[]
 
 func _init()->void:
-	var fields:=RegEx.create_from_string('(?<!")\\b(travel|district|outline|enamel|edge|gleam|accent|shade|liquid|foam)\\b')
+	var fields:=RegEx.create_from_string('(?<!")\\b(travel|parcel_art|district|outline|enamel|edge|gleam|accent|shade|liquid|foam)\\b')
 	for path in ["res://world/ride_art.gd","res://world/art_layer.gd"]:
 		var base:GDScript=load(path)
 		if base==null:

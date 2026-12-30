@@ -24,6 +24,7 @@ var group:=Transform2D.IDENTITY
 var order:=0
 var van_skin:=0
 var travel:=TravelArt.new()
+var parcel_art:=OrderArt.new()
 
 func begin() -> void:
 	next=0
@@ -107,6 +108,10 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 	var damage:int=p[9]
 	var stage:int=p[11]
 	group=group*Transform2D(deg_to_rad(p[5]),Vector2(p[1],p[2]))
+	if travel.slot:
+		parcel_art.paint(self,p,clock)
+		group=save
+		return
 	match kind:
 		"CA":
 			# Each band ends at its own support. A little overlap hides the
@@ -191,7 +196,7 @@ func cargo_pose(p:Array, clock:=0.0) -> void:
 	group=save
 
 func cargo_icon(c:CargoSpec,x:float,y:float,extent:float)->void:
-	var size:=extent/maxf(c.w,c.h)
+	var size:=extent/(134.0 if travel.slot else maxf(c.w,c.h))
 	group=Transform2D(0,Vector2.ONE*size,0,Vector2(x,y))
 	cargo_pose([c.id,0,0,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false])
 	group=Transform2D.IDENTITY

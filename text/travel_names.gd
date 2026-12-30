@@ -44,11 +44,15 @@ const REPLIES:={
 const COURIERS:=["Cat","Mei","Kito","Scout","Ginger","Echo","Rex","Vega","Dawn","Ash"]
 
 static func goods(spec:LevelSpec,coast:bool)->String:
+	var slot:=TravelArt.order_slot(spec.id) if coast else 0
+	if slot:return TravelArt.Orders.ITEMS[slot].name
 	var chapter:=TravelArt.chapter(spec.id) if coast else 0
 	if chapter==0:return spec.cargo.title
 	return GOODS[chapter-1][Coast.STOPS.find(spec.id)%10]
 
 static func title(spec:LevelSpec,coast:bool)->String:
 	if not coast:return spec.title
+	var slot:=TravelArt.order_slot(spec.id)
+	if slot:return TravelArt.Orders.ITEMS[slot].name
 	return {"11":"Dim Sum Tower","06":"Pup Cup Run","15":"Bone Run","10":"Treat Break",
 		"58":"Bot Parade","59":"Power Station","72":"Saucer Rally","99":"Phoenix Nest"}.get(spec.id,spec.title)
