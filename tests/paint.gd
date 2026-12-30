@@ -929,7 +929,7 @@ func check_chapters(view:WorldView)->void:
 			if name_key==null:continue
 			seen[name_key]=item.transform*item.get_rect()
 		check_tour_van(view,spec,road,seen)
-		if slot<=60:check_order(view,icon,spec,slot)
+		if slot<=80:check_order(view,icon,spec,slot)
 		else:check_parcel_icon(icon,spec,seen,art.number)
 		if not art.slot and spec.cargo.id=="FR":
 			# A smaller closed door leaves a dark rim from the shelf behind it.

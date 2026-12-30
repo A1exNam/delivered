@@ -66,6 +66,9 @@ func paint(canvas:ArtLayer,p:Array,clock:float)->void:
 			22:part(1,CENTER,0,Vector2(0,94))
 			23:part(1,CENTER,0,Vector2(0,44),Vector2(.6,.65))
 			24:part(1,CENTER,0,Vector2(-15,36),Vector2(.45,.45))
+			62,64,69,71,74,76:
+				var point:Vector2={62:Vector2(72,40),64:Vector2(47,36),69:Vector2(92,52),71:Vector2(95,78),74:Vector2(72,51),76:Vector2(80,29)}[slot]
+				part(1,point,0,Vector2(72,102)-point,Vector2.ONE*.28)
 			37,39,42,44,48,51,53:
 				var pin:Vector2={37:Vector2(72,82),39:Vector2(130,92),42:Vector2(62,23),44:Vector2(97,42),48:Vector2(46,34),51:Vector2(22,99),53:Vector2(21,88)}[slot]
 				part(1,pin,0,Vector2(72,99)-pin,Vector2(.6,.6))
@@ -76,7 +79,9 @@ func paint(canvas:ArtLayer,p:Array,clock:float)->void:
 	elif slot<=30:sunweave()
 	elif slot<=40:dogs(p)
 	elif slot<=50:cats()
-	else:robots()
+	elif slot<=60:robots()
+	elif slot<=70:fossils(p)
+	else:orbit()
 	layer=null
 
 func cupcakes(p:Array)->void:
@@ -149,6 +154,7 @@ func unit(index:int,loose:=false)->void:
 	var angle:=0.0
 	var scale:=1.0
 	var bottom:=24.0
+	var piece:=1
 	match slot:
 		32:
 			pos=Vector2(72+x*.83,62-14*sin(index*PI/3))
@@ -160,17 +166,27 @@ func unit(index:int,loose:=false)->void:
 			if index<3:align=0.0
 			pos=Vector2(72,88-index*25)
 			bottom=13
-		59:
-			pass
+		73:
+			pos.y-=6+6*sin(3*flight+index*2)
+			bottom=16
+		78:
+			pos.y-=18+9*sin(3*flight+index*2)
+			angle=wave*10
+		80:
+			var phase:=index*PI*.5+flight*2.7
+			pos=Vector2(72+50*cos(phase),57+35*sin(phase))
+			piece=1+index
+			bottom=14
 	if loose:
 		pos=Vector2(72,116-bottom)
 		angle=0
 	else:
 		pos=pos.lerp(target,align)
 		angle*=1-align
-	part(1,CENTER,angle,pos-CENTER,Vector2.ONE*scale)
+	part(piece,CENTER,angle,pos-CENTER,Vector2.ONE*scale)
 
 func pack()->void:
+	loose_index=units
 	part(0)
 	for i in units:unit(i)
 
@@ -271,3 +287,89 @@ func robots()->void:
 		60:
 			if airborne:part(1,Vector2(72,114),0,Vector2.ZERO,Vector2(1,1.8+.6*sin(flight*33)))
 			part(0)
+
+func fossils(p:Array)->void:
+	match slot:
+		61:
+			if p[11]==0 and landed<0:part(0)
+			else:
+				var pop:=sin(PI*smoothstep(0,.35,landed))
+				part(1,Vector2(72,116),0,Vector2.ZERO,Vector2(1-pop*.08,1+pop*.15))
+		62:
+			part(1,Vector2(72,77),wave*5+pulse*10)
+			part(0)
+		63:
+			part(0)
+			part(1,CENTER,0,Vector2.ZERO,Vector2.ONE,1-.38*pulse)
+		64:
+			part(0)
+			part(1,Vector2(47,36),wave*12,Vector2.ZERO,Vector2.ONE*(1+.25*wave))
+		65:
+			var turn:=360*smoothstep(0,.82,hit)
+			for i in 2:part(i,CENTER,turn)
+		66:
+			part(1,Vector2(30,77),-3+wave*2+pulse*11)
+			part(0)
+		67:
+			part(0)
+			part(1,Vector2(72,53),wave*8+60*smoothstep(0,.35,hit))
+		68:
+			part(0)
+			part(1,Vector2(72,25),wave*8+pulse*16,Vector2(0,-pulse*8))
+		69:
+			part(0)
+			part(1,Vector2(78,61),wave*4+pulse*14)
+		70:diplodocus(p[1])
+
+func diplodocus(x:float)->void:
+	# The base still follows the sliding physics body. Each mounted piece
+	# falls from its own pivot on a miss, with a shorter rebound for the legs.
+	var drop:float=flight-facts.get("ground",INF)
+	if drop<0:
+		part(0)
+		part(1)
+		part(2,Vector2(85,59),wave*4+pulse*9)
+		part(3,Vector2(44,59),wave*12-pulse*16)
+		part(4)
+		return
+	# Resolve each pivot in street space. The simulated core can finish
+	# upside down, but gravity on detached bones must always point down.
+	var frame:=layer.group
+	layer.group=Transform2D.IDENTITY
+	var pins:=[Vector2(72,111),Vector2(64,62),Vector2(109,34),Vector2(27,71),Vector2(72,87)]
+	var rest:=[Vector2(72,112),Vector2(58,103),Vector2(134,93),Vector2(4,105),Vector2(89,92)]
+	for i in 5:
+		var duration:=.29+.046*i
+		var dt:=clampf(drop/duration,0,1)
+		var pin:Vector2=pins[i]
+		var start:=frame*pin
+		var finish:Vector2=rest[i]+Vector2(x-72,612-116)
+		var pos:=start.lerp(finish,dt)
+		pos.y-=(18+6*i)*4*dt*(1-dt)+6*sin(PI*smoothstep(duration,duration+.15,drop))
+		var angle:=lerp_angle(frame.get_rotation(),deg_to_rad([0,174,65,-135,87][i]),dt)
+		part(i,pin,rad_to_deg(angle),pos-pin)
+
+func orbit()->void:
+	match slot:
+		71:
+			part(0,Vector2(90,73),wave*9,Vector2.ZERO,Vector2(1+.12*wave,1))
+			part(1)
+		72:
+			part(0)
+			part(1,CENTER,0,Vector2.ZERO,Vector2.ONE,.67+wave*.32)
+		73,78,80:pack()
+		74:
+			part(0)
+			part(1,Vector2(72,51),wave*8+pulse*16)
+		75:
+			part(0)
+			part(1,Vector2(72,68),wave*8+pulse*10)
+		76:
+			part(0)
+			part(1,Vector2(72,55),wave*8+11*pulse)
+		77:
+			part(0)
+			part(1,Vector2(72,41),0,Vector2.ZERO,Vector2(1,1+.38*wave+.36*pulse))
+		79:
+			part(0)
+			part(1,Vector2(72,54),wave*4,Vector2(0,-6*pulse))
