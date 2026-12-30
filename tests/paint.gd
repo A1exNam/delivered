@@ -1028,8 +1028,14 @@ func check_flight_camera(view:WorldView,spec:LevelSpec,slot:int)->void:
 				if not sim.events.any(func(e):return absf(e[0]-hit)<.00001 and e[5]==spec.cargo.id):
 					push_error("Camera peak without contact on "+str(slot))
 					failures+=1
-				if lens.magnification(hit)<=maxf(lens.magnification(hit-.12),lens.magnification(hit+.12)):
+				var peak:float=lens.magnification(hit)
+				if peak<=maxf(lens.magnification(hit-.12),lens.magnification(hit+.12)):
 					push_error("No distinct camera peak on "+str(slot))
+					failures+=1
+				# The first and last contacts can fall inside the camera fades.
+				var full_peak:bool=hit>=.49 and hit<=lens.landing-.08
+				if peak>1.304001 or (full_peak and not is_equal_approx(peak,1.304)):
+					push_error("Unexpected impact zoom on %d: %.5f"%[slot,peak])
 					failures+=1
 				step+=1
 			else:frame_time=INF
@@ -1038,7 +1044,7 @@ func check_flight_camera(view:WorldView,spec:LevelSpec,slot:int)->void:
 			view.paint(spec,road.pressed_at,sim.t,poses,data,sim.t,road)
 			var pose:Array=view.display_poses(poses)[0]
 			var screen:=view.to_global(Vector2(pose[1]+view.flight_offset(sim.t),pose[2]))
-			if not Rect2(85,65,1110,590).has_point(screen) or (contact and view.scale.x<1.32):
+			if not Rect2(85,65,1110,590).has_point(screen) or not is_equal_approx(view.scale.x,lens.magnification(sim.t)):
 				push_error("Flight framing on %d at %.3f, %s"%[slot,sim.t,screen])
 				failures+=1
 			if lens.follow(sim.t)>.999 and absf(screen.x-640)>1:

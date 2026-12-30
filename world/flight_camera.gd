@@ -4,7 +4,7 @@ extends RefCounted
 # rendering at a different frame rate must show exactly the same framing.
 const MID:=Vector2(640,360)
 const CRUISE:=1.19
-const PEAK:=1.38
+const PEAK:=1.304
 const RESET:=.28
 const BOUNCES:=["pad","awning","lift","spring","net","arm","wall","rail"]
 var road:BrakeRun
