@@ -881,10 +881,13 @@ func check_ride_sheet(view:WorldView,spec:LevelSpec)->void:
 		failures+=1
 		return
 	if art.number==0:return
-	var path:="res://art/travel/rides%d.png"%art.number
-	for key in TravelArt.Cuts.RIDES:
+	check_ride_regions(art,spec,"res://art/travel/rides%d.png"%art.number,TravelArt.Cuts.RIDES)
+	check_ride_regions(art,spec,"res://art/travel/variants.png",TravelArt.VariantCuts.REGIONS)
+
+func check_ride_regions(art:TravelArt,spec:LevelSpec,path:String,regions:Dictionary)->void:
+	for key in regions:
 		var frame:AtlasTexture=art.textures.get("ride/"+key)
-		if frame==null or frame.atlas.resource_path!=path or frame.region!=TravelArt.Cuts.RIDES[key] or not Rect2(Vector2.ZERO,frame.atlas.get_size()).encloses(frame.region):
+		if frame==null or frame.atlas.resource_path!=path or frame.region!=regions[key] or not Rect2(Vector2.ZERO,frame.atlas.get_size()).encloses(frame.region):
 			push_error("Wrong obstacle region on "+spec.id+" / "+key)
 			failures+=1
 

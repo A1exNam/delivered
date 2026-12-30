@@ -118,46 +118,7 @@ const RIDES:={
 	"stage":Rect2(312,1216,288,288),
 }
 
-const VARIANTS:={
-	"knot":Rect2(8,8,216,216),
-	"gourd":Rect2(240,8,216,216),
-	"squeaker":Rect2(472,8,216,216),
-	"moth":Rect2(704,8,216,216),
-	"bearing":Rect2(936,8,216,216),
-	"amber":Rect2(1168,8,216,216),
-	"probe":Rect2(1400,8,216,216),
-	"peach":Rect2(1632,8,216,216),
-	"hourglass":Rect2(8,240,216,216),
-	"hoop":Rect2(240,240,216,216),
-	"macaron":Rect2(472,240,216,216),
-	"cube":Rect2(704,240,216,216),
-	"crystal":Rect2(936,240,216,216),
-	"parcel":Rect2(1168,240,216,216),
-	"crown":Rect2(1400,240,216,216),
-	"blimp":Rect2(1632,240,216,216),
-	"pinecone":Rect2(8,472,216,216),
-	"canary":Rect2(240,472,216,216),
-	"congas":Rect2(472,472,216,168),
-	"pipes":Rect2(704,472,216,108),
-	"gong":Rect2(936,472,216,108),
-	"strings":Rect2(1168,472,216,108),
-	"cymbals":Rect2(1400,472,216,108),
-	"triangle":Rect2(1632,472,216,216),
-	"clapper":Rect2(8,704,216,216),
-	"kite":Rect2(240,704,216,216),
-	"prism":Rect2(472,704,216,216),
-	"sprinkler":Rect2(704,704,216,162),
-	"vent":Rect2(936,704,216,162),
-	"portal":Rect2(1168,704,216,162),
-	"starfish":Rect2(1400,704,216,216),
-	"flask":Rect2(1632,704,216,216),
-	"basalt":Rect2(8,936,216,216),
-	"cliff":Rect2(240,936,216,216),
-	"fanleaf":Rect2(472,936,216,216),
-	"awning":Rect2(704,936,216,108),
-	"comet":Rect2(936,936,216,216),
-	"seedling":Rect2(1168,936,216,216),
-}
+const VARIANTS:=preload("res://world/travel_variants.gd").REGIONS
 
 const CAB_MODELS:=[0,0,2,1,0,0,2,3,3,2]
 

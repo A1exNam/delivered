@@ -2,6 +2,8 @@ class_name TravelArt
 extends RefCounted
 
 const Cuts=preload("res://world/travel_regions.gd")
+# The editor can still have the district tables from before the shared sheet.
+const VariantCuts=preload("res://world/travel_variants.gd")
 const Orders=preload("res://world/order_book.gd")
 const DARK_SKY:=[4,7,9]
 
@@ -114,7 +116,7 @@ func select(index:int,usage:=SetType.STREET,address:="")->void:
 		add_sheet("places",Cuts.PLACES)
 		add_sheet("neighbors",Cuts.NEIGHBORS)
 		add_sheet("rides",Cuts.RIDES,"ride/")
-		add_sheet("variants",Cuts.VARIANTS,"ride/")
+		add_sheet("variants",VariantCuts.REGIONS,"ride/")
 		if number in [2,3,6,7,8,9]:
 			var horizon:Texture2D=load("res://art/travel/horizon%d.png"%number)
 			textures["travel/horizon"]=PierArt.region(horizon,Rect2(Vector2.ZERO,horizon.get_size()))
