@@ -56,12 +56,21 @@ def _safe_extract(archive: zipfile.ZipFile, destination: Path) -> None:
     archive.extractall(destination)
 
 
+def _restore_launch_permissions(executable: Path) -> None:
+    # ZipFile drops Unix executable bits. Chrome also starts Crashpad during
+    # its real launch, even when the version probe succeeds without it.
+    for binary in (executable, executable.with_name("chrome_crashpad_handler")):
+        if binary.is_file() and not binary.is_symlink() and not os.access(binary, os.X_OK):
+            binary.chmod(binary.stat().st_mode | 0o100)
+
+
 def install_chromium(destination: Path) -> Path:
     """Download the latest stable Chrome for Testing for Linux x86_64."""
 
     destination = destination.resolve()
     executable = destination / "chrome-linux64" / "chrome"
     if executable.exists():
+        _restore_launch_permissions(executable)
         if _is_runnable(executable):
             return executable
         version = subprocess.run(
@@ -95,7 +104,7 @@ def install_chromium(destination: Path) -> Path:
         destination.mkdir(parents=True)
         with zipfile.ZipFile(archive_path) as archive:
             _safe_extract(archive, destination)
-        executable.chmod(0o755)
+        _restore_launch_permissions(executable)
     finally:
         shutil.rmtree(temporary, ignore_errors=True)
     if not executable.is_file():
