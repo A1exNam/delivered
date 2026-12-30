@@ -33,6 +33,7 @@ func _ready()->void:
 	game.attempt_started.connect(audio.drive)
 	game.brake_applied.connect(audio.brake)
 	game.launched.connect(audio.launch)
+	game.launched.connect(func(_power:float):world.lens.start(game.road,game.sim))
 	game.crashed.connect(audio.crash)
 	game.result_committed.connect(func(_shot:Dictionary):game.session.save_local())
 	game.impact.connect(audio.contact)

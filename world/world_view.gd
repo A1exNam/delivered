@@ -52,6 +52,9 @@ var s:LevelSpec
 var gate:=0.0
 var elapsed:=-1.0
 var pan:=0.0
+const FlightCamera=preload("res://world/flight_camera.gd")
+var lens:=FlightCamera.new()
+var sky_extension:AtlasTexture
 
 # Give the load room to leave the rack, then ease into a tracking shot.
 # The centre of the wheel stays fixed relative to the strip throughout
@@ -126,8 +129,27 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	# Keep the distant scenery and the controls steady during the jolt.
 	var center:=road_offset+(road.center(drive_frame) if road!=null else Ballistics.van(drive_frame))
 	pan=pier_pan(center,poses)
+	var anchor:=FlightCamera.MID
+	var zoom:=1.0
+	var displayed:=poses
+	if elapsed<0 or impact>=0:
+		if lens.road!=null:
+			lens.reset()
+			sky_extension=null
+	elif not poses.is_empty():
+		displayed=display_poses(fallen_tiers(poses) if s.cargo.id=="CA" else poses)
+		if road!=null and lens.road==road:
+			var t:=elapsed+(age if state.has("hash") else 0.0)
+			var lock:=lens.follow(t)
+			zoom=lens.magnification(t)
+			# Use the actual drawn centre including the rack offset and floor
+			# correction. Ignore detached targets, loose tiers and cups.
+			var focus:=Vector2(displayed[0][1]+flight_offset(elapsed),displayed[0][2])
+			pan=lerpf(pan,focus.x-CAMERA_X-road_offset-anchor.x,lock)
+			anchor.y=minf(lerpf(anchor.y,focus.y,lock),720.0-anchor.y/zoom)
 	position=Vector2(-CAMERA_X-road_offset-pan,0)+shake
 	group.origin=-position
+	if anchor.y*zoom<FlightCamera.MID.y-.01:extend_sky()
 	backdrop()
 	paint_brake_mark(road,braking,drive_frame)
 	group=Transform2D.IDENTITY
@@ -180,8 +202,7 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		if self.travel.slot==41:yarn(tail,poses[0])
 		else:trail(tail)
 		group.origin.x=flight_offset(elapsed)
-		if s.cargo.id=="CA":poses=fallen_tiers(poses)
-		poses=display_poses(poses)
+		poses=displayed
 		contact_shadows(poses)
 		var missed:=road!=null and road.grade==0
 		for k in range(poses.size()-1,-1,-1):
@@ -214,6 +235,9 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	if not hatched:finish_effects()
 	if impact>=0:wreck_effects(center,impact,force)
 	end()
+	# Transform only the world. The HUD, receipt and input remain in pixels.
+	scale=Vector2.ONE*zoom
+	if zoom>1.0:position=position*zoom+(FlightCamera.MID-anchor*zoom)
 
 func trail(tail:Array)->void:
 	for k in range(maxi(0,tail.size()-11),tail.size(),2):
@@ -437,19 +461,31 @@ func paint_brake_mark(road:BrakeRun,braking:float,drive_frame:float)->void:
 		detail.z_index=order+1
 		detail.track(z,road.pressed_at if braking>=0 else drive_frame,BRAKE_COLORS)
 
+func sky_key()->String:
+	if self.travel.number:return self.travel.sky_key()
+	return "coast/"+["noon","golden","blue"][Coast.hour(s.id)]
+
+# High arcs can expose the area above the original canvas. Extend the
+# clear top corner without stretching landmarks or duplicating the sun.
+func extend_sky()->void:
+	var key:=sky_key()
+	var sky:Texture2D=self.travel.textures[key] if self.travel.number else texture_for(key)
+	if sky_extension==null or sky_extension.atlas!=sky:
+		sky_extension=PierArt.region(sky,Rect2(2,2,6,6))
+	place(sky_extension,640,-144,1920,544)
+
 func backdrop()->void:
 	if self.travel.number:
 		# Distant landmarks move more slowly than the kerb during flight.
-		var sky_shift:=float(s.order%4)*19+minf(108,pan*.07)
-		pic(self.travel.sky_key(),730-sky_shift,306,1460,612)
+		var sky_shift:=clampf(float(s.order%4)*19+pan*.07,0,168)
+		pic(sky_key(),730-sky_shift,306,1460,612)
 		for j in 5:pic("travel/verge",180+j*360-fposmod(.73*pan,360),536,360,152)
 		pic("travel/road",640,666,1280,108)
 		for j in 6:pic("world/lane_mark",63+289*j-fposmod(pan,289),689,117,6,0,.68)
 		return
 	var hour:=Coast.hour(s.id)
-	var horizon:String=["noon","golden","blue"][hour]
 	var shift:=float(s.order%3)*44.0
-	pic("coast/"+horizon,705-shift-minf(57,pan*.06),301,1460,612)
+	pic(sky_key(),705-clampf(shift+pan*.06,-20,145),301,1460,612)
 	for j in 3:
 		var drift:=fmod(time*11,1600)
 		var gx:=727.0+j*57-drift-shift

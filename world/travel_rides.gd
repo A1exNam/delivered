@@ -248,7 +248,7 @@ func route_station(kind:String,x:float,y:float,w:float,age:float,repeated:bool)-
 		"crane":
 			var swing:=sin(3.4*clock)
 			var size:=minf(w,h)
-			line(x-17*swing,-2,x,top+4,6,self.outline)
+			line(x-17*swing*(1-CEILING/top),CEILING,x,top+4,6,self.outline)
 			draw_arc(Vector2(x,top),10,0,TAU,22,self.outline,5,true)
 			part("weight",x,top,size,size*.86,swing*.06)
 		"lift":

@@ -84,7 +84,7 @@ func prop(leg:Dictionary,trigger:float,age:float,repeated:bool)->void:
 		# The clip lets go. From here the ball is a separate physics body.
 		var cord:=y-31-(y+5)*smoothstep(0,.35,age)
 		if cord>0:
-			line(x,0,x,cord,3,rope)
+			line(x,CEILING,x,cord,3,rope)
 			dot(x,cord,6,self.edge if self.district>0 else BUTTER)
 		if age<0:pendant(x,y,-.21)
 		return
@@ -114,7 +114,7 @@ func prop(leg:Dictionary,trigger:float,age:float,repeated:bool)->void:
 		if lower<0:return
 		for side in [-1,1]:
 			var u:float=x+side*13
-			if lower>103:line(u,0,u,lower-103,4,rope)
+			if lower>103:line(u,CEILING,u,lower-103,4,rope)
 		if self.district>0:
 			part("gate",x,lower-112,52,112)
 			signal_lamp(x,lower-59,open>.9)
@@ -133,7 +133,7 @@ func prop(leg:Dictionary,trigger:float,age:float,repeated:bool)->void:
 		if leg.kind=="turn":
 			y=lerpf(y,-42,smoothstep(.24,.70,age))
 			if y<=-40:return
-		if y>25:line(x,0,x,y-25,3,rope)
+		if y>25:line(x,CEILING,x,y-25,3,rope)
 		var swing:=0.0 if age<0 else sin(26*age)*1.12*exp(-3.4*age)
 		if self.district>0:part("clapper" if repeated else "bell",x,y-25,70,70,swing,.5,.135)
 		else:pivot_tile(Tile.BELL,Vector2(x,y-25),Vector2(80,22),68,swing)
@@ -142,7 +142,7 @@ func prop(leg:Dictionary,trigger:float,age:float,repeated:bool)->void:
 	var h:=61 if pane else 43
 	var hanger:=y-h-(y+6)*smoothstep(.05,.46,age)
 	if hanger>0:
-		for side in [-1,1]:line(x+side*17,0,x+side*17,hanger,3,Color(rope,.8))
+		for side in [-1,1]:line(x+side*17,CEILING,x+side*17,hanger,3,Color(rope,.8))
 	if age<0:
 		if self.district>0:
 			var width:=56.0 if pane else 94.0

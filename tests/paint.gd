@@ -966,6 +966,61 @@ func check_inventory(track:RideInventory,slot:int)->void:
 		push_error("Missing or repeated targets on 21")
 		failures+=1
 
+func check_flight_camera(view:WorldView,spec:LevelSpec,slot:int)->void:
+	var lens:=view.lens
+	var zone:=BrakeZone.tour(spec)
+	for offset in [0.0,1.08]:
+		var road:=BrakeRun.new(spec,zone)
+		road.brake(zone.middle+offset*zone.half_time)
+		var sim:=LaunchPlan.throw_at(road)
+		var before:=sim.snapshot()
+		lens.start(road,sim)
+		if sim.snapshot()!=before or not sim.events.is_empty() or lens.magnification(0)!=1:
+			push_error("Camera changed launch "+str(slot))
+			failures+=1
+		var frame_time:=.52
+		var step:=0
+		while sim.result.is_empty():
+			sim.step()
+			# On an exact step boundary the next step resolves the contact.
+			var contact:=step<lens.hits.size() and sim.t>lens.hits[step]+.000001
+			if not contact and sim.t<frame_time:continue
+			if contact:
+				var hit:float=lens.hits[step]
+				if not sim.events.any(func(e):return absf(e[0]-hit)<.00001 and e[5]==spec.cargo.id):
+					push_error("Camera peak without contact on "+str(slot))
+					failures+=1
+				if lens.magnification(hit)<=maxf(lens.magnification(hit-.12),lens.magnification(hit+.12)):
+					push_error("No distinct camera peak on "+str(slot))
+					failures+=1
+				step+=1
+			else:frame_time=INF
+			var data:={"facts":sim.facts,"events":sim.events}
+			var poses:Array=sim.snapshot()[1]
+			view.paint(spec,road.pressed_at,sim.t,poses,data,sim.t,road)
+			var pose:Array=view.display_poses(poses)[0]
+			var screen:=view.to_global(Vector2(pose[1]+view.flight_offset(sim.t),pose[2]))
+			if not Rect2(85,65,1110,590).has_point(screen) or (contact and view.scale.x<1.32):
+				push_error("Flight framing on %d at %.3f, %s"%[slot,sim.t,screen])
+				failures+=1
+			if lens.follow(sim.t)>.999 and absf(screen.x-640)>1:
+				push_error("Lost the parcel on "+str(slot))
+				failures+=1
+		var shot:=sim.result
+		if step!=lens.hits.size() or (offset==0.0 and not spec.relay.is_empty() and step!=spec.relay.stages.size()-1):
+			push_error("Incorrect number of camera contacts "+str(slot))
+			failures+=1
+		view.age=.36
+		view.paint(spec,road.pressed_at,shot.time,shot.parts,shot,shot.time,road)
+		if view.scale!=Vector2.ONE or lens.follow(shot.time+view.age)!=0:
+			push_error("Did not return to normal framing "+str(slot))
+			failures+=1
+		view.age=0.0
+		view.paint(spec,0,-1,[],{},0,BrakeRun.new(spec,zone))
+		if lens.road!=null or view.scale!=Vector2.ONE or view.pan!=0.0:
+			push_error("Camera persisted through retry "+str(slot))
+			failures+=1
+
 # Run the 100-stop visuals alongside the original order and letter checks.
 func check_chapters(view:WorldView)->void:
 	if view.relay_view!=null:view.relay_view.free()
@@ -988,6 +1043,7 @@ func check_chapters(view:WorldView)->void:
 			push_error("Wrong chapter at stop "+str(slot))
 			failures+=1
 		var road:=BrakeRun.new(spec,BrakeZone.tour(spec))
+		check_flight_camera(view,spec,slot)
 		if slot<=10:
 			if slot in [5,10]:
 				view.paint(spec,0,-1,[],{},1,road)

@@ -16,6 +16,7 @@ const GOLD:=Color("ffba30")
 const BUTTER:=Color("ffe678")
 const CREAM:=Color("fff9e6")
 const FLOOR:=598.0
+const CEILING:=-380.0 # Keep suspended props tethered during high arcs.
 
 var clock:float
 
