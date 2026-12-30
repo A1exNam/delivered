@@ -11,6 +11,7 @@ var pointer:=-1
 var capture:=""
 var hover:=""
 var focus_index:=-1
+var default_action:=""
 var pending:=""
 var key_mode:=false
 var field:=false
@@ -103,8 +104,11 @@ func _input(e:InputEvent)->void:
 		elif e.is_action_pressed("pause_game"):shortcut="pause"
 		elif e.is_action_pressed("mute_game"):shortcut="sound"
 		elif e.keycode in [KEY_TAB,KEY_UP,KEY_RIGHT,KEY_DOWN,KEY_LEFT]:navigate(e)
-		elif e.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] and focus_id()!="":
-			pending=focus_id()
+		elif e.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
+			var target:=focus_id()
+			if target=="":target=default_action
+			if target=="" or held or block_space or pointer!=-1:return
+			pending=target
 			block_space=e.keycode==KEY_SPACE
 		else:return
 		viewport.set_input_as_handled()

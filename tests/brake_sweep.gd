@@ -19,7 +19,8 @@ func _init()->void:
 	var most:=0
 	var from_start:=0
 	for id in Coast.STOPS+neighbors:
-		game.prepare(id,true)
+		game.prepare(id)
+		game.drive()
 		var zone:=game.road.zone
 		var colors:=WorldView.brake_colors(game.road,game.special_order())
 		var duration:=2000*zone.half_time/BrakeZone.HZ
@@ -34,7 +35,8 @@ func _init()->void:
 		var streaks:={}
 		var slot:=Coast.STOPS.find(id)
 		for press in limit:
-			game.prepare(id,true)
+			game.prepare(id)
+			game.drive()
 			for i in press:game.advance(false)
 			game.advance(true)
 			for i in 460:

@@ -25,10 +25,16 @@ func render()->void:
 				issue+=1
 	if g.phase=="READY":
 		var load_top:=g.level.ramp_y-g.level.cargo.h
-		for label in labels:
-			if label.text in ["Front wheel on green","Aim for green"] and label.get_rect().end.y>load_top-6:
+		if not labels.any(func(label):return label.text=="Start van") or app.input.hit(Vector2(148,270))!="start":
+			issue+=1
+			push_error("Missing Start button on "+g.level.id)
+		for item in app.input.items:
+			if item[0]=="start" and item[1].end.y>load_top-6:
 				issue+=1
-				push_error("Launch prompt overlaps cargo "+g.level.id)
+				push_error("Start overlaps cargo "+g.level.id)
+	if (app.input.default_action=="start")!=(g.phase=="READY"):
+		push_error("Unexpected keyboard start on "+g.phase)
+		issue+=1
 	if g.phase in ["READY","DRIVE","FLIGHT"] and labels.any(func(label):return label.text.contains("Release") or label.text.contains("Hold ") or label.text.contains("to save!")):
 		issue+=1
 		push_error("Obsolete launch hint "+g.level.id)
@@ -145,7 +151,8 @@ func check_world_transitions(g:GameFlow)->void:
 	var world:WorldView=app.world
 	for chapter in range(1,10):
 		var slot:=10*chapter
-		g.prepare(Coast.STOPS[slot-1],true)
+		g.prepare(Coast.STOPS[slot-1])
+		g.drive()
 		g.advance(true,g.road.zone.middle)
 		for j in 450:
 			if g.phase=="RESULT":break
@@ -181,7 +188,8 @@ func check_world_transitions(g:GameFlow)->void:
 
 func check_strip_receipts(g:GameFlow)->void:
 	for item in [["35",.4,1],["05",.2,2],["07",0,3],["24",.6,0]]:
-		g.prepare(item[0],true)
+		g.prepare(item[0])
+		g.drive()
 		g.advance(true,g.road.zone.middle+item[1]*g.road.zone.half_time*2)
 		for j in 410:
 			if g.phase=="RESULT":break
@@ -214,7 +222,8 @@ func result_frame(t:float)->void:
 func check_result_motion(g:GameFlow)->void:
 	var hud:DeliveryHUD=app.hud
 	for won in [true,false]:
-		g.prepare("01",true)
+		g.prepare("01")
+		g.drive()
 		app.refresh()
 		release_load(g,150 if won else 100)
 		for j in 362:

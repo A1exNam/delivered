@@ -8,7 +8,8 @@ var errors:=0
 var grades:=[0,0,0,0]
 
 func play(game:GameFlow,id:String,press:int)->int:
-	game.prepare(id,true)
+	game.prepare(id)
+	game.drive()
 	for i in press:
 		if game.phase!="DRIVE":break
 		game.advance(false)

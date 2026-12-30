@@ -160,8 +160,9 @@ func dispatch(action:String)->void:
 			hud.duo=false
 			hud.selected_key=g.level.id
 			g.push("CHALLENGE")
+		"start":g.drive()
 		"primary":g.primary()
-		"retry","restart":g.retry(action=="retry")
+		"retry","restart":g.retry()
 		"hint":
 			g.guide=1
 			if g.phase=="PAUSED":g.back()

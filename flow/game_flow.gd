@@ -20,10 +20,8 @@ var phase:="BOOT"
 var session:=SessionState.new()
 var series:=Challenges.new()
 var level:LevelSpec
-const INTRO_TICKS:=60
 const IMPACT_TICKS:=3
 var freeze_ticks:=0
-var intro:=0
 var tick:=0
 var road:BrakeRun
 var sim:ShotSim
@@ -44,12 +42,11 @@ var backup:={}
 func _init()->void:
 	prepare("01")
 
-func prepare(id:String,immediate:=false)->void:
+func prepare(id:String)->void:
 	run_id+=1
 	phase="READY"
 	stack.clear()
 	level=session.level_for(id)
-	intro=0
 	sim=null
 	result={}
 	locked=false
@@ -67,7 +64,6 @@ func prepare(id:String,immediate:=false)->void:
 	else:
 		zone=BrakeZone.new(level,goal_bands(),goal_bands(true),Coast.ideal(id))
 	road=BrakeRun.new(level,zone)
-	if immediate:drive()
 
 func refresh_width()->void:
 	if road.grade<0 and not road.zone.classic:
@@ -120,9 +116,9 @@ func goal_met()->bool:
 func receipt_checks()->Array:
 	return [result.stars>0,result.stars>1,result.stars>2]
 
-func retry(immediate:=true)->void:
+func retry()->void:
 	var assistance:=guide
-	prepare(level.id,immediate)
+	prepare(level.id)
 	if mode=="campaign":guide=assistance
 
 func drive()->void:
@@ -133,12 +129,8 @@ func drive()->void:
 	attempt_started.emit()
 
 func advance(pressed:bool,press_time:=-1.0)->void:
+	# Only the Start button calls drive(). A field press cannot start a parked van.
 	match phase:
-		"READY":
-			intro+=1
-			if pressed or intro>=INTRO_TICKS:
-				drive()
-				if pressed:approach(true)
 		"DRIVE":approach(pressed,press_time)
 		"FLIGHT","SETTLE":fly()
 		"RESULT":
@@ -224,12 +216,12 @@ func primary()->void:
 		elif series.shots[series.player].size()==3:
 			series.pass_device()
 			phase="PASS"
-		else:prepare(level.id,true)
+		else:prepare(level.id)
 	elif result.ending!="":
 		ending=result.ending
 		push("SUMMARY",session.endings.keys().find(ending))
 	elif not goal_met():retry()
-	elif not level.id.begins_with("R"):prepare(next_order(),true)
+	elif not level.id.begins_with("R"):prepare(next_order())
 	elif not last_story.is_empty():restore(last_story)
 	else:
 		prepare(session.recommended)
@@ -258,7 +250,7 @@ func back()->void:
 func pause()->void:
 	if phase in ["DRIVE","FLIGHT","SETTLE","READY","RESULT"]:push("PAUSED")
 
-const SAVED_FIELDS:=["road","intro","phase","level","result","sim","page","tab","mode","tick","previous","trace","guide","freeze_ticks"]
+const SAVED_FIELDS:=["road","phase","level","result","sim","page","tab","mode","tick","previous","trace","guide","freeze_ticks"]
 
 func bookmark()->Dictionary:
 	var saved:={"stack":stack.duplicate()}

@@ -229,7 +229,8 @@ func check_brake_inputs()->void:
 			require(not miss.invalid and miss.stars==0 and not miss.facts.has("entry0"),"Lift rescued miss on %s at %d"%[key,frame])
 	for id in Coast.STOPS+neighbors():
 		for offset in [-.50001,-.5,-.35,-.15,0.0,.151,.351,.5,.50001]:
-			tour.prepare(id,true)
+			tour.prepare(id)
+			tour.drive()
 			var z:=tour.road.zone
 			var press:float=z.middle+2*z.half_time*offset
 			for i in floori(press):tour.advance(false)
@@ -247,7 +248,8 @@ func check_brake_inputs()->void:
 			require((tour.sim.result.stars>0)==(grade>0),"Physical arrival "+tag)
 			require(is_equal_approx(tour.road.center(press),tour.road.center(press+12)),"Axle stays put "+tag)
 			require(tour.road.perfect==(grade==3),"Green only "+tag)
-		tour.prepare(id,true)
+		tour.prepare(id)
+		tour.drive()
 		for i in 500:
 			if tour.phase=="RESULT":break
 			tour.advance(false)
@@ -258,7 +260,8 @@ func check_crashes()->void:
 		f=GameFlow.new()
 		f.session.coast=mode=="tour"
 		if mode=="series":f.challenge("01",false)
-		f.prepare("01",true)
+		f.prepare("01")
+		f.drive()
 		while f.road.center(f.tick+1)+BrakeRun.NOSE<f.road.wall_x(f.tick+1):f.advance(false)
 		f.advance(true)
 		for j in 470:
@@ -292,7 +295,8 @@ func check_tour_goals()->void:
 	require(not f.assisted(),"The next stop has no extra help")
 	require(shoot(132).stars==3 and f.session.can_play("36"),"Only the strip unlocks next level")
 	for id in ["35","05","07","20","24","49","50"]:
-		f.prepare(id,true)
+		f.prepare(id)
+		f.drive()
 		var z:=f.road.zone
 		f.advance(true,z.middle+.92*z.half_time)
 		var no_contacts:=f.grade_order({"score":[0,0,0,0],"stars":0,"facts":{},"photos":[]})
@@ -302,7 +306,8 @@ func check_tour_guidance()->void:
 	var tour:=GameFlow.new()
 	tour.session.coast=true
 	for id in Coast.STOPS:
-		tour.prepare(id,true)
+		tour.prepare(id)
+		tour.drive()
 		tour.guide=1
 		var cues:=0
 		for i in tour.road.zone.middle+1:
@@ -331,6 +336,10 @@ func check_coast()->void:
 		var id:=f.level.id
 		var n:=f.road.zone.aim
 		require(f.session.number(id)=="%02d"%slot and f.session.recommended==id,"Stop "+id)
+		# Wait longer than the entire approach, then tap outside the Start button.
+		for i in 600:f.advance(false)
+		f.advance(true)
+		require(f.phase=="READY" and f.attempt_id==slot-1 and f.tick==0 and f.road.frame==0 and f.road.pressed_at<0 and f.sim==null,"Parked before stop "+id)
 		var r:=shoot(n)
 		var expected:=mini(9,floori(slot/10.0))
 		require(r.stars>0 and f.session.main_count==slot,"Clear stop "+id+" "+str(n))

@@ -62,6 +62,7 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             def snap(name):
                 page.screenshot(path=str(out/(name+".png")))
                 print(name,page.evaluate("delays"),flush=True)
+            click(148,270)
             tap_field(page,"mouse")
             opening=wait_for_receipt(page,complete=False)
             (out/"before_skip.png").write_bytes(opening)
@@ -72,7 +73,8 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Local,dir
             snap("initial")
             # Aim for the centre on the fourth try (127 driving ticks on #01).
             for attempt,delay in enumerate([600,1100,1450,round(127*1000/60)]):
-                click(156,630,delay)
+                click(156,630)
+                click(148,270,delay)
                 tap_field(page,"mouse")
                 shot=wait_for_receipt(page)
                 assert (sample(shot,(71,597,109,605))>174)==(attempt==3), (attempt,delay)

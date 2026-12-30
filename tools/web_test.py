@@ -92,13 +92,13 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width':800,'height':450})
         page.wait_for_timeout(800)
         results["before_peak_%d"%dpr]=frame.evaluate("peak")
-        # Automatic driving can already have ended while measuring resizes.
-        # Enter the map via Pause and select the cake for a fresh approach.
+        # Enter the map via Pause and start the cake order explicitly.
         tap(1215,57)
         tap(640,500)
         snap('routes_%d'%dpr)
         frame.evaluate('bench.length=0')
-        tap(179,239,3383)
+        tap(179,239)
+        tap(148,270,2117)
         frames('drive_%d'%dpr)
         tap_field(page,'touch')
         wait_for_receipt(page)

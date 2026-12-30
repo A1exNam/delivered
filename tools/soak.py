@@ -40,10 +40,10 @@ with sync_playwright() as p:
     click(1215,57)
     click(640,530)
     while time.monotonic()-start<1200:
-        # Keep the same six approaches as the campaign progresses. Selecting
-        # an order from Levels includes one second of reading time.
+        # Count each approach from the Start press.
         for delay in [2383,960,3000,1450,2150,350]:
-            click(178,244,1000+delay)
+            click(178,244)
+            click(148,270,delay)
             tap_field(page,"mouse")
             wait_for_receipt(page,timeout=14)
             click(1215,57)
@@ -52,13 +52,14 @@ with sync_playwright() as p:
         key()
         click(782,580)
         click(560,210)
-        click(640,634,3500)
+        click(640,634)
         for player in range(2):
             for attempt in range(3):
+                click(148,270,2500)
                 tap_field(page,"mouse")
                 wait_for_receipt(page,timeout=14)
-                click(139,635,2500 if attempt<2 else 680)
-            if player==0:click(640,520,3500)
+                click(139,635)
+            if player==0:click(640,520)
         key()
         key()
         loops+=1

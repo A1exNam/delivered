@@ -58,15 +58,31 @@ def wait_for_receipt(page, *, complete=True, timeout=9, advance=None):
     raise AssertionError("Missing complete receipt" if complete else "Missed the reveal")
 
 
-def tap(page, device, primary=False):
+def tap_at(page, device, x, y):
     """Use a complete, single input, with no delay before release."""
-    x,y = (97,394) if primary else (330,208)
     if device=="keyboard":
         page.keyboard.press("Space")
     elif device=="touch":
         page.touchscreen.tap(x,y)
     else:
         page.mouse.click(x,y)
+
+
+def tap(page, device, primary=False):
+    x, y = (97,394) if primary else (330,208)
+    tap_at(page, device, x, y)
+
+
+def start_van(page, device, advance):
+    tap_at(page, device, 93, 169)
+    advance(17)  # Consume Start before counting the approach.
+
+
+def check_parked(shot):
+    # The left edge of Start van stays red in both desktop and touch layouts.
+    image = Image.open(io.BytesIO(shot)).convert("RGB")
+    r, g, b = image.getpixel((26,169))
+    assert r>185 and g<115 and b<100, "Missing Start button"
 
 
 def wait_for_game(page):
@@ -108,17 +124,22 @@ def route(browser, device, destination, special_orders):
         centers = [150,170,112,143,132,145,151]
     page, errors, advance = start(browser, device)
 
-    # The first van starts on its own. Let it crash and use Retry as a
-    # repeatable time origin independent of loading and shader compilation.
+    # Wait longer than a full approach. A field tap must leave the van parked.
+    advance(5000)
+    tap(page, "touch" if device=="touch" else "mouse")
+    advance(100)
+    check_parked(page.screenshot(path=str(destination/(device+"-idle.png"))))
+    start_van(page, device, advance)
     advance(9500)
-    idle = wait_for_receipt(page, advance=advance)
-    (destination/(device+"-idle.png")).write_bytes(idle)
-    assert sample(idle,(71,597,109,605))<174, "Idle approach must fail"
+    crash = wait_for_receipt(page, advance=advance)
+    assert sample(crash,(71,597,109,605))<174, "Unbraked approach must fail"
     records = []
     for address, tick in enumerate(centers,1):
         delay = round(tick*1000/60)
         tap(page,device,primary=True)
-        advance(17)  # Consume Retry/Next before counting the approach.
+        advance(250)
+        check_parked(page.screenshot())
+        start_van(page, device, advance)
         advance(delay)
         tap(page,device)
         advance(3000)
@@ -150,7 +171,7 @@ def route(browser, device, destination, special_orders):
         wait_for_game(page)
         page.wait_for_timeout(1500)
         assert read_save(page)==snapshot, device
-        page.screenshot(path=str(destination/(device+"-resume.png")))
+        check_parked(page.screenshot(path=str(destination/(device+"-resume.png"))))
         page.mouse.click(758,35)
         page.wait_for_timeout(350)
         page.mouse.click(400,331)
@@ -179,20 +200,27 @@ def pier_route(browser, destination, stop, tick, rank, flight, landing, miss):
         wait_for_receipt(page, advance=advance)
 
     advance(300)
-    tap(page, "keyboard")  # Miss early, then time the successful shot from Retry.
+    check_parked(snap("start"))
+    start_van(page, "keyboard", advance)
+    tap(page, "keyboard")  # Miss early, then retry from a parked van.
     check_miss("miss", miss)
     if stop == 100:
         # Brake beyond the old right edge. The cake must reach the street
         # before the receipt, even with the camera at the far end of the pier.
         tap(page, "keyboard")
-        advance(17)
+        advance(100)
+        start_van(page, "keyboard", advance)
         advance(7000)
         tap(page, "keyboard")
         check_miss("late-miss", 1900)
     assert read_save(page)["marks"] == marks, (stop, "Miss changed the scores")
     tap(page, "keyboard")
-    advance(17)
-    advance(round(tick * 1000 / 60))
+    advance(100)
+    check_parked(page.screenshot())
+    start_van(page, "keyboard", advance)
+    # Start has consumed one physics step. The rendered wheel can already
+    # be up to a tick into the approach, depending on the frame fraction.
+    advance(round((tick - .5) * 1000 / 60))
     snap("aim")
     tap(page, "keyboard")
     advance(flight)
@@ -213,7 +241,7 @@ def pier_route(browser, destination, stop, tick, rank, flight, landing, miss):
     wait_for_game(page)
     page.wait_for_timeout(1500)
     assert read_save(page) == snapshot, (stop, "Save changed on reload")
-    snap("resume")
+    check_parked(snap("resume"))
     page.close()
     assert not errors, (stop, errors)
     return dict(stop=stop, target_tick=tick, rank=rank, stars=result[0],

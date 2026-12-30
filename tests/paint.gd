@@ -309,7 +309,8 @@ func check_wreck(view:WorldView)->void:
 	var flash:=ArtLayer.texture_for("fleet/flash")
 	var flow:=GameFlow.new()
 	for id in ["01","42"]:
-		flow.prepare(id,true)
+		flow.prepare(id)
+		flow.drive()
 		while flow.phase=="DRIVE" and flow.tick<400:flow.advance(false)
 		var origin:=Vector2(-WorldView.CAMERA_X-BrakeRun.road_offset(flow.level),0)
 		for model in SessionState.SKINS.size():

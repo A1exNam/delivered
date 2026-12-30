@@ -17,6 +17,7 @@ func reset_page()->void:
 	active=router.capture
 	over=router.hover
 	router.items=[]
+	router.default_action=""
 
 func done()->void:
 	end()

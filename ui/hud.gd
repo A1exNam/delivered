@@ -168,21 +168,37 @@ func ready_tour()->void:
 		if s.id=="27":goal="Deliver to the upper pool"
 		if s.id=="42":goal="Catch the moving bus"
 		street_line(goal,34,197,528,31)
-	brake_instructions(282.0 if fresh else 262.0)
+	start_button(286.0 if fresh else 266.0)
 
-func brake_instructions(y:float,cue:=false)->void:
-	# Leave the top of the cake and the tallest balloons clear at rest.
-	var prompt:="Tap to brake" if router.touch else "Click or press Space"
-	var driving:=flow.phase=="DRIVE"
+func teach_wheel()->bool:
 	# The map and the classic campaign use different orders for the same addresses.
 	var number:=flow.session.number(flow.level.id)
-	var teach_wheel:=flow.mode=="campaign" and number.is_valid_int() and int(number)<=5
+	return flow.mode=="campaign" and number.is_valid_int() and int(number)<=5
+
+func start_button(y:float)->void:
+	# Keep the entire hit area above the cargo and clear of hanging targets.
+	var width:=minf(350,prompt_right()-32)
+	var show_key:=not DisplayServer.is_touchscreen_available() and width>=330
+	if not show_key:width=minf(width,244)
+	router.default_action="start"
+	button_base("start",32+width*.5,y,width,82,true)
+	pic("ui/resume",68,y,38,38,0,1,12)
+	var title_width:=width-80-(116 if show_key else 0)
+	text_at("Start van",96+title_width*.5,y-1,title_width,36,true,true)
+	if show_key:
+		paper(width-33,y,94,48,"button_secondary")
+		text_at("Space",width-33,y-1,86,23,false,true)
+	if teach_wheel():wheel_hint()
+
+func brake_instructions(cue:bool)->void:
+	var prompt:="Tap to brake" if router.touch else "Click or Space to brake"
+	var first_stops:=teach_wheel()
 	var width:=minf(456,prompt_right()-29)
 	var x:=29+width*.5
-	paper(x,y,width,104 if driving else 84,"button_primary")
-	text_at("Brake now!" if cue else prompt,x,y-18,width-30,35 if driving else 30,true,true)
-	text_at("Aim for green" if teach_wheel else "Front wheel on green",x,y+20,width-30,24,true)
-	if teach_wheel:wheel_hint()
+	paper(x,90,width,104,"button_primary")
+	text_at("Brake now!" if cue else prompt,x,72,width-30,35,true,true)
+	text_at("Aim for green" if first_stops else "Front wheel on green",x,110,width-30,24,true)
+	if first_stops:wheel_hint()
 
 func wheel_hint()->void:
 	var zone:=flow.road.zone
@@ -205,7 +221,7 @@ func ready_street()->void:
 		return
 	var s:=flow.level
 	var series:=flow.mode=="series"
-	brake_instructions(257)
+	start_button(257)
 	btn("routes" if not series else "stop",115,65,177,78,false,English.COPY.routes if not series else English.COPY.stop,"routes" if not series else "")
 	btn("order",357,65,273,78,false,"#%s   %s"%[flow.session.number(s.id),stop_name(s)],"",24)
 	if s.id=="01" and flow.attempt_id==0 and not series:
@@ -227,7 +243,7 @@ func drive_prompt()->void:
 	if s.id=="01":goal="Deliver the cake"
 	if s.id=="27":goal="Deliver to the upper pool"
 	if s.id=="42":goal="Catch the moving bus"
-	brake_instructions(90,flow.brake_cue())
+	brake_instructions(flow.brake_cue())
 	street_line(English.floor_name(s)+"  •  "+goal,33,188,605,30,true)
 	if flow.mode=="series":
 		for i in 3:pic("ui/dot",49+37*i,234,21,21,0,1.0 if i<=flow.series.shots[flow.series.player].size() else .21)
