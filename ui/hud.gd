@@ -434,7 +434,10 @@ func next_button(item:LevelSpec)->void:
 
 func pause_menu()->void:
 	# Resume also serves as Back. Keyboard focus follows the visible column.
-	heading(English.PAUSED,"#"+flow.session.number(flow.level.id)+"   ·   "+stop_name(flow.level)+"   /   "+goods_name(flow.level),false)
+	var title:=stop_name(flow.level)
+	var detail:=goods_name(flow.level)
+	if title==detail:detail=English.floor_name(flow.level)
+	heading(English.PAUSED,"#"+flow.session.number(flow.level.id)+"   ·   "+title+"   /   "+detail,false)
 	var choices:=["resume","restart","settings","routes","garage"]
 	if flow.mode=="series":
 		choices=["resume","series_restart","settings","stop"]
@@ -602,7 +605,7 @@ func challenge_menu()->void:
 	btn("duel",564,211,320,82,duo)
 	parcel_icon(lvl,182,367,146)
 	text_at(stop_name(lvl),495,301,423,34,false,true)
-	text_at("#"+flow.session.number(address)+"   ·   "+goods_name(lvl),498,359,422,24)
+	text_at("#"+flow.session.number(address)+"   ·   "+(English.floor_name(lvl) if stop_name(lvl)==goods_name(lvl) else goods_name(lvl)),498,359,422,24)
 	text_at(English.delivery_goal(lvl),498,414,422,23)
 	btn("choose",401,502,399)
 	paper(1006,356,443,414)

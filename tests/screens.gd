@@ -167,7 +167,7 @@ func check_world_transitions(g:GameFlow)->void:
 		var preview:=false
 		for i in hud.next:
 			var frame:=hud.sprites[i].texture as AtlasTexture
-			var sheet:="orders" if chapter<=2 else "goods"
+			var sheet:="orders" if chapter<=5 else "goods"
 			if frame and frame.atlas.resource_path=="res://art/travel/%s%d.png"%[sheet,chapter]:
 				preview=true
 		if not preview or hud.travel.textures.has("ride/canopy"):

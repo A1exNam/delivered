@@ -51,7 +51,7 @@ function order(slot,name,reply,support,...layers){
     }
     book[slot]={name,reply,base:add(supports[support]),parts:layers.map(add)}
 }
-for(const file of ["harbor","festival","sunweave"])require("./"+file+".cjs")(order)
+for(const file of ["harbor","festival","sunweave","kennel","cats","bots"])require("./"+file+".cjs")(order)
 for(const [page,cells] of pages){
     const rows=Math.ceil(cells.length/6)
     if(rows>7)throw Error("Order atlas over 2048px")

@@ -42,6 +42,7 @@ var brake_mark:Sprite2D
 var detail:BrakeDetail
 var marked_zone:BrakeZone
 var celebrating:=false
+var thread_trail:Line2D
 var faces:Array[Vector2]=[]
 var facts:={}
 var state:={}
@@ -102,7 +103,12 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	plan_storeys()
 	state=data
 	facts=state.get("facts",{})
-	if self.travel.slot:self.parcel_art.sample(elapsed,state,age)
+	if thread_trail!=null:thread_trail.hide()
+	if self.travel.slot:
+		var release:=INF
+		if s.cargo.id=="CF" and not s.relay.is_empty() and s.relay.stages[-2].kind=="cups":
+			release=s.relay.stages[-2].arrival
+		self.parcel_art.sample(elapsed,state,age,release)
 	time=clock
 	road_offset=BrakeRun.road_offset(s)
 	var impact:=-1.0
@@ -171,11 +177,8 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 		var load_x:=center+BrakeRun.RACK_X
 		cargo_pose([c.id,load_x,s.ramp_y-c.h*.5,c.w,c.h,0,-1,"",c.units,0,0,0,0,false,false],clock)
 	else:
-		for k in range(maxi(0,tail.size()-11),tail.size(),2):
-			var sample:Array=tail[k]
-			var at:=k*4*Ballistics.H
-			var lift:=flight_lift(at,sample[1]+s.cargo.h*.5)
-			pic("fx/trail_dot",sample[0]+flight_offset(at),sample[1]-lift,14,14,0,clampf(1-(tail.size()-k)*.08,.1,.8))
+		if self.travel.slot==41:yarn(tail,poses[0])
+		else:trail(tail)
 		group.origin.x=flight_offset(elapsed)
 		if s.cargo.id=="CA":poses=fallen_tiers(poses)
 		poses=display_poses(poses)
@@ -212,6 +215,37 @@ func paint(spec:LevelSpec,tick:float,flight:float,poses:Array,data:Dictionary,cl
 	if not hatched:finish_effects()
 	if impact>=0:wreck_effects(center,impact,force)
 	end()
+
+func trail(tail:Array)->void:
+	for k in range(maxi(0,tail.size()-11),tail.size(),2):
+		var sample:Array=tail[k]
+		var at:=k*4*Ballistics.H
+		var lift:=flight_lift(at,sample[1]+s.cargo.h*.5)
+		pic("fx/trail_dot",sample[0]+flight_offset(at),sample[1]-lift,14,14,0,clampf(1-(tail.size()-k)*.08,.1,.8))
+
+func yarn(tail:Array,core:Array)->void:
+	if tail.is_empty():return
+	if thread_trail==null:
+		thread_trail=Line2D.new()
+		thread_trail.width=4
+		thread_trail.default_color=Color("f63b7c")
+		thread_trail.joint_mode=Line2D.LINE_JOINT_ROUND
+		thread_trail.begin_cap_mode=Line2D.LINE_CAP_ROUND
+		thread_trail.antialiased=true
+		add_child(thread_trail)
+	thread_trail.show()
+	order+=1
+	thread_trail.z_index=order
+	var points:=PackedVector2Array()
+	for k in range(maxi(0,tail.size()-14),tail.size()):
+		var sample:Array=tail[k]
+		var at:=k*4*Ballistics.H
+		var lag:=elapsed-at
+		var lift:=flight_lift(at,sample[1]+s.cargo.h*.5)
+		var sag:=lag*(92+26*sin(20*lag+elapsed*9))
+		points.append(Vector2(sample[0]+flight_offset(at),minf(606,sample[1]+16+sag-lift)))
+	points.append(Vector2(core[1]+flight_offset(elapsed),core[2]+16-flight_lift(elapsed,core[2]+core[4]*.5)))
+	thread_trail.points=points
 
 func wreck_effects(center:float,t:float,force:float)->void:
 	var nose:=center+98
