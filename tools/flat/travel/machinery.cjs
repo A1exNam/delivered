@@ -16,8 +16,9 @@ function rotor(t,small=false){
                 l("0 -9V-42",deep,6)
                 at(0,-46,.66,()=>lantern(t,0,0,1),90);break
             case 2:
-                p("0 -9L-17 -41L0 -66L17 -41Z",c)
-                p("-8 -41L0 -55L8 -41L0 -24Z",trim);break
+                // Swept leaves beside the woven chair or painted drum.
+                p("-3 -7Q-29 -45 15 -66Q11 -52 20 -38L11 -31L20 -32Q15 -16 -3 -7",c)
+                l("0 -14Q-1 -31 8 -47",trim,5);break
             case 3:
                 l("0 -9Q18 -29 0 -49",deep,6)
                 d(0,-49,19,"d2e246");l("-15 -57q17 7 28 1",milk,4);break

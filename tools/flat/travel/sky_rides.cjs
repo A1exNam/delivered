@@ -29,7 +29,9 @@ function envelope(t){
         p("68 96C44 30 63 0 72 0C82 0 100 30 76 96Z",trim)
         p("18 32Q72 47 126 32L124 63Q72 80 20 63Z",accent)
         l("20 43Q72 56 124 43 M21 61Q72 75 123 61",milk,3)
-        many(5,i=>at(32+20*i,51-Math.pow(i-2,2)*1.5,1,()=>p("-8 3l8 -8 8 8 -8 8Z",trim)))
+        // A stitched row of small birds follows the curve of the envelope.
+        for(const [x,y] of [[37,49],[72,53],[107,49]])
+            at(x,y,1,()=>p("-14 -4Q-4 -5 0 1Q6 -6 14 -4Q4 0 0 7Q-5 0 -14 -4",trim))
         r(55,94,34,8,deep,3)
         break
     case 3: case 4:

@@ -31,7 +31,9 @@ function roof(t){
             p((-6+(5-i)*7)+" -30L8 4 5 22 -6 15 -9 6Z",i%2?trim:light)
         })
         l("19 25Q72 31 125 25",deep,6)
-        for(let i=0;i<7;i++)p((25+i*14)+" 26l7 -6 7 6 -7 7Z",i%2?accent:milk)
+        for(const x of [32,72,112]){
+            r(x-5,24,10,16,accent,5);d(x,26,4,milk)
+        }
         r(50,0,44,10,deep,4)
         break
     case 3:
@@ -114,10 +116,13 @@ function column(t){
         break
     case 2:
         p("12 0H68L58 24V112L68 140H12L22 112V24Z",shade)
-        many(4,i=>at(40,18+34*i,1,()=>{
-            p("-17 0L0 -16 17 0 0 16Z",trim)
-            p("-10 0L0 -10 10 0 0 10Z",i%2?accent:main)
-        }))
+        // Turned posts with tied collars. Keep the carved grain legible
+        // on a narrow net support as well as a wider diving board.
+        p("23 16Q35 55 25 117H39Q47 67 34 16Z",main)
+        for(const y of [12,104]){
+            r(18,y,44,19,accent,5)
+            r(17,y+4,46,5,trim,2)
+        }
         break
     case 3:
         r(22,0,36,140,"efa457",7);r(25,0,9,140,trim)
@@ -180,7 +185,11 @@ function booth(t){
         // Baked clay grain store.
         p("9 86Q52 95 107 86V139H9Z",shade)
         p("28 88V49A30 30 0 0 1 88 49V88Z",deep)
-        for(let i=0;i<5;i++)p((13+i*18)+" 105l9 -9 9 9 -9 9Z",i%2?trim:milk)
+        // Ventilation openings in the clay, below the service hatch.
+        for(const x of [24,51,78]){
+            p(x+" 117v-9a7 7 0 0 1 14 0v9Z",deep)
+            r(x-2,116,18,4,light,2)
+        }
         r(29,70,21,24,accent,9);r(52,62,26,32,trim,8)
     }else if(n===6){
         p("9 0L107 0L95 140H16Z",shade)

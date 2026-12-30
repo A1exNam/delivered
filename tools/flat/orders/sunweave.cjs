@@ -10,7 +10,9 @@ module.exports=order=>{
     }
     function tub(){
         path("40 78 H104 L93 110 Q91 116 84 116 H60 Q52 116 50 110Z",clay)
-        rect(36,76,72,10,tan,4);weave(72,95,54,14)
+        rect(36,76,72,10,tan,4)
+        path("47 87H97L93 105H51Z",teal)
+        for(const x of [60,72,84])oval(x,96,3,6,raffia)
     }
     order(21,"Young Baobab","Plenty of room to grow.","weave",()=>{
         path("53 80 Q70 56 48 40 L32 33 L56 35 L65 44 L71 14 L76 45 L102 25 L87 49 L82 64 L92 80Z",wood)

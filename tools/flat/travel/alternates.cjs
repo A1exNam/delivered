@@ -24,10 +24,13 @@ tile("knot",()=>{
 tile("gourd",()=>{
     p("61 28 Q55 5 77 2 L84 11 Q67 12 74 31",wood)
     p("68 20 Q86 5 116 25 Q100 47 68 20",leaf)
-    p("68 15 C43 15 46 42 27 54 C-15 92 19 141 72 140 C133 139 150 84 112 56 C88 37 102 17 68 15",orange)
-    p("69 16 C41 21 55 42 30 55 Q4 79 21 101 Q37 120 62 105 C100 87 69 51 79 19Z",gold)
-    p("16 65 Q66 88 122 67 L130 86 Q71 106 11 84Z",teal)
-    l("13 89Q72 111 130 91",milk,6);l("54 35Q72 40 90 35",bark,8)
+    // A curled vine and a long stem distinguish the rattle from the
+    // orange pitcher on the shelf even when both are seen at thumbnail size.
+    p("54 25Q72 14 86 23L94 51C161 92 116 144 66 140C3 136 -5 73 48 53Z","543669")
+    p("54 25Q72 14 86 23L89 57C134 103 66 149 28 113Q-5 81 48 53Z","985086")
+    l("53 32Q73 37 86 31",gold,10)
+    l("94 67C72 47 29 62 34 93C38 122 90 125 91 93C93 72 56 70 59 91Q60 98 68 96",milk,10)
+    d(109,86,8,orange);d(107,107,5,gold)
 })
 tile("squeaker",()=>{
     r(56,5,32,28,milk,9)

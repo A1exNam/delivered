@@ -1,5 +1,5 @@
 const {path:p,rect:r,oval:o,dot:d,line:l,at,group:g,many,glint,star,milk,white}=require("../draw.cjs")
-const {seal,leaf,lantern,blossom,cloud}=require("./motifs.cjs")
+const {leaf,lantern,blossom,cloud}=require("./motifs.cjs")
 const {sides,plume}=require("./stalls.cjs")
 const {eye}=require("./giants.cjs")
 
@@ -30,7 +30,10 @@ function ride(t){
         for(const x of [23,64]){r(x,60,21,49,"796681",7);r(x-1,99,23,10,"c3a9aa",4)}
         p("36 22Q57 11 80 22L74 55L53 64L40 55Z",accent)
         p("42 24H75L69 51L54 59L44 50Z",main)
-        at(57,38,.36,()=>seal(t))
+        // Leather buckle. The suspended banner above carries the sun.
+        r(52,21,10,31,"713441",3)
+        r(46,31,22,14,trim,4);r(51,35,12,6,deep,2)
+        r(55,30,4,9,milk,2)
         p("77 44Q70 19 96 24Q119 28 120 51L140 63Q141 89 107 83Q70 74 77 44Z","93849b")
         p("80 34Q66 27 71 8Q96 17 89 33Z","796681")
         p("120 61Q135 56 142 26Q146 54 136 66Z M108 49L117 35L119 55Z",milk)
