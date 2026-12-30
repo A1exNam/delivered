@@ -324,9 +324,10 @@ godot --headless --path . --export-release "Web" ../build/web/index.html
 
 Для запуска Web-сборки в Chromium одной командой используйте запускатель. Он
 собирает проект, поднимает loopback HTTP-сервер с `application/wasm` и открывает
-ссылку в Chromium. Сначала проверяется фактический headless-запуск найденного
-браузера. Chrome for Testing скачивается в каталог `.chromium` только после
-провала этой проверки.
+ссылку в Chromium. Сначала запускатель открывает временную страницу на
+`127.0.0.1` в отдельном профиле и проверяет, что браузер выполняет JavaScript
+и создаёт контекст WebGL 2. Chrome for Testing скачивается в каталог
+`.chromium`, только если ни один найденный браузер не прошёл проверку.
 
 ```sh
 python3 tools/chromium_runner.py --install-only
@@ -353,8 +354,8 @@ python3 tools/chromium_runner.py --web-dir ../release/web --skip-build --no-brow
 
 Для блокирующей проверки на отдельной машине GitHub Actions используйте workflow
 [`browser-tests.yml`](.github/workflows/browser-tests.yml). Он устанавливает
-Godot 4.8, экспортные шаблоны и Chrome for Testing, затем запускает Godot,
-Web-экспорт и Playwright-тесты. Артефакты браузерных прогонов сохраняются даже
+Godot 4.8 и экспортные шаблоны, проверяет доступность Chromium по тем же
+правилам, затем запускает тесты Godot, Web-экспорт и Playwright. Артефакты браузерных прогонов сохраняются даже
 при ошибке.
 
 ```sh

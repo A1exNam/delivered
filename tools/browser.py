@@ -7,10 +7,13 @@ here makes every browser check use the same executable and launch flags.
 
 from __future__ import annotations
 
+import http.server
 import os
 import shutil
 import subprocess
 import tempfile
+import threading
+import time
 from pathlib import Path
 from typing import Iterable
 
@@ -44,45 +47,69 @@ def _candidate_paths() -> Iterable[Path]:
 
 
 def _is_runnable(path: Path) -> bool:
+    """Check a real page in Chromium on loopback HTTP, just like the game.
+
+    Managed browsers can block data: navigation or never finish --dump-dom.
+    Only a renderer that executes the page and creates WebGL 2 reports ready.
+    """
     if not path.is_file() or not os.access(path, os.X_OK):
         return False
+
+    ready = threading.Event()
+
+    class Probe(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(
+                    b"<!doctype html><canvas></canvas><script>"
+                    b"if(document.querySelector('canvas').getContext('webgl2'))"
+                    b"fetch('/ready');</script>"
+                )
+            else:
+                self.send_response(204)
+                self.end_headers()
+                if self.path == "/ready":
+                    ready.set()
+
+        def log_message(self, fmt, *args):
+            pass
+
     try:
         version = subprocess.run(
-            [str(path), "--version"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            timeout=8,
-            check=False,
+            [str(path), "--version"], capture_output=True, timeout=8, check=False,
         )
-        if version.returncode != 0 or not version.stdout.strip():
+        if version.returncode or not (version.stdout or version.stderr).strip():
             return False
-        with tempfile.TemporaryDirectory(prefix="chromium-smoke-") as profile:
+        with (
+            tempfile.TemporaryDirectory(prefix="chromium-smoke-", ignore_cleanup_errors=True) as profile,
+            http.server.ThreadingHTTPServer(("127.0.0.1", 0), Probe) as server,
+        ):
+            server.timeout = 0.15
             flags = [
-                str(path),
-                "--headless=new",
-                "--disable-gpu",
-                "--disable-dev-shm-usage",
-                "--disable-crashpad",
-                "--no-first-run",
-                "--no-default-browser-check",
-                f"--user-data-dir={profile}",
-                "--dump-dom",
+                str(path), "--headless=new", "--disable-crashpad", "--no-first-run",
+                "--no-default-browser-check", f"--user-data-dir={profile}",
+                *chromium_args(), f"http://127.0.0.1:{server.server_port}/",
             ]
-            if os.environ.get("CHROMIUM_NO_SANDBOX", "").lower() in {"1", "true", "yes"}:
-                flags.append("--no-sandbox")
-            flags.append("data:text/html,chromium-smoke")
-            smoke = subprocess.run(
-                flags,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                timeout=15,
-                check=False,
-            )
+            with subprocess.Popen(flags, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as process:
+                try:
+                    deadline = time.monotonic() + 15
+                    while process.poll() is None and time.monotonic() < deadline:
+                        server.handle_request()
+                        if ready.is_set():
+                            return True
+                finally:
+                    if process.poll() is None:
+                        process.terminate()
+                        try:
+                            process.wait(timeout=3)
+                        except subprocess.TimeoutExpired:
+                            process.kill()
     except (OSError, subprocess.SubprocessError):
         return False
-    return smoke.returncode == 0 and "chromium-smoke" in smoke.stdout
+    return False
 
 
 def chromium_path() -> str:
