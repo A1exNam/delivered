@@ -94,8 +94,9 @@ func check_wheel_hint(g:GameFlow,labels:Array)->void:
 		return
 	if expected:
 		var target:=g.road.zone.focus-WorldView.CAMERA_X
+		app.hud.animate_hint(app.hud.hint_start+.55)
 		var box:Rect2=captions[0].get_rect()
-		if absf(pointer.position.x-target)>.01 or absf(box.get_center().x-target)>.01 or pointer.position.y<=WorldView.ROAD_TOP+WorldView.STRIP_HEIGHT or box.end.y>=686:
+		if not app.hud.wheel_tip.visible or pointer.points.size()<20 or captions[0].modulate.a<.99 or absf(pointer.position.x-target)>.01 or box.position.x<=target or not is_equal_approx(captions[0].rotation_degrees,-8.0) or pointer.position.y<=WorldView.ROAD_TOP+WorldView.STRIP_HEIGHT or box.end.y>=686 or captions[0].get_theme_font("font")!=DeliveryHUD.HAND:
 			push_error("Misaligned wheel hint on "+g.level.id)
 			issue+=1
 

@@ -118,6 +118,7 @@ func changed()->void:
 	hud.result_age=age
 	if game.phase in ["MAP","SETTINGS","GARAGE","CHALLENGE","READY","SCORE","PASS","ORDER"]:audio.stop_effects()
 	audio.focus(focused and game.phase not in ["PAUSED","ROTATE"])
+	hud.clock=clock
 	last_phase=game.phase
 	if game.phase in ["RESULT","READY","DRIVE","FLIGHT","SETTLE"]:
 		world.visible=true
@@ -254,6 +255,7 @@ func refresh()->void:
 		last_hover=input.hover
 		last_focus=input.focus_id()
 		dirty=false
+	elif g.phase=="READY":hud.animate_hint(clock)
 
 func _process(dt:float)->void:
 	if focused and not portrait:

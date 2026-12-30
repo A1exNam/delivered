@@ -22,40 +22,30 @@ var duo:=false
 var selected_key:="01"
 var pages:=1
 var confirm_action:=""
+const HAND:=preload("res://text/fonts/Kalam-Bold.ttf")
+const CHALK:=Color("ffda55")
 var wheel_pointer:=Line2D.new()
-var wheel_style:=LabelSettings.new()
+var wheel_tip:=Line2D.new()
 var wheel_caption:Label
+var hint_run:=-1
+var hint_start:=0.0
 
 func _init()->void:
-	var lettering:=FontVariation.new()
-	lettering.base_font=DISPLAY
-	lettering.variation_transform=Transform2D(Vector2(1,.15),Vector2.DOWN,Vector2.ZERO)
-	lettering.spacing_space=2
-	wheel_style.font=lettering
-	wheel_style.font_size=25
-	wheel_style.outline_size=6
-	wheel_style.outline_color=INK
-	wheel_style.shadow_color=Color("102339")
-	wheel_style.shadow_size=4
-	wheel_style.shadow_offset=Vector2(0,2)
-	wheel_pointer.points=PackedVector2Array([Vector2(0,9),Vector2(0,17)])
-	wheel_pointer.width=8
-	wheel_pointer.default_color=Color.WHITE
-	wheel_pointer.end_cap_mode=Line2D.LINE_CAP_ROUND
-	wheel_pointer.antialiased=true
-	var tip:=Polygon2D.new()
-	tip.polygon=PackedVector2Array([Vector2(-11,11),Vector2.ZERO,Vector2(11,11)])
-	tip.antialiased=true
-	wheel_pointer.add_child(tip)
+	for stroke in [wheel_pointer,wheel_tip]:
+		stroke.default_color=CHALK
+		stroke.width=3.6
+		stroke.begin_cap_mode=Line2D.LINE_CAP_ROUND
+		stroke.end_cap_mode=Line2D.LINE_CAP_ROUND
+		stroke.joint_mode=Line2D.LINE_JOINT_ROUND
+		stroke.antialiased=true
+	wheel_tip.points=PackedVector2Array([Vector2(-6,11),Vector2.ZERO,Vector2(9,8)])
+	wheel_pointer.add_child(wheel_tip)
 	wheel_pointer.hide()
 	add_child(wheel_pointer)
 
 func reset_page()->void:
-	# Return the caption to the shared label pool without its lettering.
-	if wheel_caption!=null:
-		wheel_pointer.hide()
-		wheel_caption.label_settings=null
-		wheel_caption=null
+	wheel_pointer.hide()
+	wheel_caption=null
 	super.reset_page()
 
 func storage_note()->String:
@@ -201,19 +191,33 @@ func brake_instructions(cue:bool)->void:
 	if first_stops:wheel_hint()
 
 func wheel_hint()->void:
-	var zone:=flow.road.zone
-	var x:=zone.focus-WorldView.CAMERA_X
+	if flow.run_id!=hint_run:
+		hint_run=flow.run_id
+		hint_start=clock
+	var x:=flow.road.zone.focus-WorldView.CAMERA_X
 	var bottom:=WorldView.ROAD_TOP+WorldView.STRIP_HEIGHT
-	var approach:=smoothstep(0.0,1.0,zone.strength(flow.tick))
-	var caption_y:=bottom+39
-	wheel_pointer.position=Vector2(x,bottom+3)
+	wheel_pointer.position=Vector2(x,bottom+5)
 	wheel_pointer.show()
-	wheel_caption=text_at("Front wheel here",x,caption_y,232,wheel_style.font_size,true,false,false,wheel_style.font)
-	wheel_caption.label_settings=wheel_style
-	wheel_style.font_color=Color("ffda4a").lerp(Color("fffbee"),approach)
-	var size:=15.0+10*approach
-	for side in [-1,1]:
-		pic("fx/glint",x+side*(119+approach*7),caption_y+side*5,size,size,side*approach*24).modulate=Color("ffe16d")
+	wheel_caption=text_at("Front wheel here",x+146,bottom+28,170,22,true,false,false,HAND)
+	wheel_caption.pivot_offset=wheel_caption.size*.5
+	wheel_caption.rotation_degrees=-8
+	wheel_caption.add_theme_color_override("font_color",CHALK)
+	animate_hint(clock)
+
+func animate_hint(now:float)->void:
+	if wheel_caption==null:return
+	# Draw from the lettering towards the target. Pivot at the tip so
+	# the motion never moves the point away from the actual green centre.
+	var age:=maxf(0,now-hint_start)
+	var progress:=smoothstep(0,.27,age)
+	wheel_pointer.rotation=.065*sin(flow.tick*.115)
+	if progress<1 or not wheel_tip.visible or wheel_pointer.points.is_empty():
+		var curve:=PackedVector2Array()
+		for i in 21:
+			curve.append(Vector2(50,37).bezier_interpolate(Vector2(22,42),Vector2(4,27),Vector2(1,3),progress*i/20.0))
+		wheel_pointer.points=curve
+		wheel_tip.visible=progress>=1
+	wheel_caption.modulate.a=smoothstep(.19,.42,age)
 
 func ready_street()->void:
 	if flow.on_tour():
