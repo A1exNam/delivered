@@ -350,13 +350,9 @@ python3 tools/chromium_runner.py --web-dir ../release/web --skip-build --no-brow
 Путь к другому браузеру задаётся через `CHROMIUM`. В ограниченном контейнере с
 запрещённым sandbox добавьте `CHROMIUM_NO_SANDBOX=1`.
 
-Браузерные тесты автоматически используют тот же найденный Chromium:
-
-Для блокирующей проверки на отдельной машине GitHub Actions используйте workflow
-[`browser-tests.yml`](.github/workflows/browser-tests.yml). Он устанавливает
-Godot 4.8 и экспортные шаблоны, проверяет доступность Chromium по тем же
-правилам, затем запускает тесты Godot, Web-экспорт и Playwright. Артефакты браузерных прогонов сохраняются даже
-при ошибке.
+Запускайте браузерные тесты локально после экспорта в `../release/web`.
+Они используют тот же Chromium. Если браузер недоступен, отметьте в отчёте,
+какие проверки пропущены.
 
 ```sh
 python3 tools/web_test.py ../release/web ../build/iframe

@@ -39,6 +39,7 @@
 
 ## Delivery
 
+- Run tests and builds locally. Do not create, trigger or wait for GitHub Actions workflows. If Chromium cannot run locally, report the skipped browser checks.
 - Run the checks relevant to the changes before pushing to `main`. Confirm the commit is on GitHub and reply briefly with what changed and which checks passed.
 - Only send or link screenshots, before-and-after comparisons, HTML builds, videos (with or without sound) or Web ZIP archives when the user explicitly requests them. Generate these files only when requested or needed for verification.
 
