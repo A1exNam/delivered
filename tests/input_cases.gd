@@ -208,6 +208,40 @@ func check_receipt_audio()->void:
 	app.refresh()
 	sound_frame(5.0)
 
+func check_district_music()->void:
+	var director:AudioDirector=app.audio
+	g.session=SessionState.new()
+	g.session.coast=true
+	director.settings=g.session.settings
+	director.focus(true)
+	director.enable()
+	var streams:={}
+	for chapter in 10:
+		g.prepare(g.session.address(chapter*10+1))
+		app.refresh()
+		var player:=director.voices[0]
+		var clip:=player.stream as AudioStreamOggVorbis
+		expect(player.playing and clip!=null and clip.loop and clip.get_length()>16.0,"Looped music "+str(chapter))
+		expect(clip==AudioDirector.Clips.THEMES[chapter] and not streams.has(clip),"Distinct district "+str(chapter))
+		streams[clip]=true
+		g.prepare(g.session.address(chapter*10+10))
+		app.refresh()
+		g.retry()
+		app.refresh()
+		expect(player==director.voices[0] and player.stream==clip,"Preserve theme on retry "+str(chapter))
+	g.prepare(g.session.address(11))
+	app.refresh()
+	expect(director.outgoing.playing and director.voices[0].stream==AudioDirector.Clips.THEMES[1],"Crossfade back to an earlier district")
+	director.focus(false)
+	expect(director.voices[0].stream_paused and not director.outgoing.playing,"Pause both music players")
+	director.focus(true)
+	app.set_volume(0,false)
+	expect(not director.outgoing.playing and not director.voices[0].playing,"Silence both music players")
+	g.prepare(g.session.address(32))
+	app.refresh()
+	app.set_volume(100,false)
+	expect(director.voices[0].stream==AudioDirector.Clips.THEMES[3] and director.voices[0].playing,"Restore current music after silent travel")
+
 func _init()->void:
 	call_deferred("test")
 
@@ -608,6 +642,7 @@ func test()->void:
 	g.session.coast=true
 	check_result_skip()
 	check_receipt_audio()
+	check_district_music()
 	print("Input checks=",checks," errors=",errors)
 	# Allow the audio server to mix the last batch of events before stopping it.
 	app.set_process(false)

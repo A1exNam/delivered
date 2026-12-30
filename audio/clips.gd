@@ -1,5 +1,18 @@
 extends RefCounted
 
+const THEMES:=[
+	preload("res://audio/districts/harbour.ogg"),
+	preload("res://audio/districts/lanterns.ogg"),
+	preload("res://audio/districts/sunweave.ogg"),
+	preload("res://audio/districts/dog_park.ogg"),
+	preload("res://audio/districts/rooftops.ogg"),
+	preload("res://audio/districts/circuit.ogg"),
+	preload("res://audio/districts/valley.ogg"),
+	preload("res://audio/districts/orbit.ogg"),
+	preload("res://audio/districts/paradise.ogg"),
+	preload("res://audio/districts/caldera.ogg"),
+]
+
 const SOUNDS := {
 	"start": preload("res://audio/start.wav"),
 	"idle_loop": preload("res://audio/idle_loop.wav"),
@@ -43,5 +56,4 @@ const SOUNDS := {
 	"horn": preload("res://audio/horn.wav"),
 	"horn_double": preload("res://audio/horn_double.wav"),
 	"horn_squeak": preload("res://audio/horn_squeak.wav"),
-	"music": preload("res://audio/music.wav"),
 }

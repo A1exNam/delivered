@@ -221,6 +221,7 @@ func refresh()->void:
 	var alpha:=Engine.get_physics_interpolation_fraction()
 	if world.visible:
 		world.travel.select(TravelArt.chapter(g.level.id) if g.session.coast else 0,TravelArt.SetType.STREET,g.level.id if g.session.coast else "")
+		audio.select_music(world.travel.number)
 		world.decor=g.session.solved if g.mode!="series" else {}
 		world.highlight_order=g.special_order()
 		world.tour_task=TourGoals.task(g.level.id) if g.on_tour() else ""

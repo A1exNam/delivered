@@ -2,6 +2,11 @@ class_name AudioDirector
 extends Node
 
 const Clips=preload("res://audio/clips.gd")
+const MUSIC_GAIN:=-14.0
+const TRANSITION:=.55
+var district:=0
+var outgoing:=AudioStreamPlayer.new()
+var transition:Tween
 var voices:Array[AudioStreamPlayer]=[]
 var unlocked:=false
 var muted:=false
@@ -11,6 +16,7 @@ var next:=2
 var receipt:Array[ReceiptCue]=[]
 
 func _ready()->void:
+	add_child(outgoing)
 	for i in 10:
 		var player:=AudioStreamPlayer.new()
 		add_child(player)
@@ -21,16 +27,51 @@ func enable()->void:
 	unlocked=true
 	sync()
 
+# Only an actual change of district swaps players. Restart, Next within
+# the same neighbourhood and a trip to the garage preserve the playhead.
+func select_music(index:int)->void:
+	if index==district:return
+	district=index
+	if unlocked:sync()
+
+func finish_mix()->void:
+	if transition!=null:
+		transition.kill()
+		transition=null
+	outgoing.stop()
+	voices[0].volume_db=MUSIC_GAIN
+
+func play_music()->void:
+	var theme:AudioStreamOggVorbis=Clips.THEMES[district]
+	if voices[0].playing and voices[0].stream==theme:return
+	finish_mix()
+	if voices[0].playing:
+		var old:=voices[0]
+		voices[0]=outgoing
+		outgoing=old
+	var incoming:=voices[0]
+	incoming.stream=theme
+	incoming.volume_linear=0.0
+	incoming.play()
+	transition=create_tween()
+	transition.tween_property(incoming,"volume_linear",db_to_linear(MUSIC_GAIN),TRANSITION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if outgoing.playing:
+		transition.parallel().tween_property(outgoing,"volume_linear",0.0,TRANSITION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	transition.tween_callback(outgoing.stop)
+
 func sync()->void:
 	var level:float=settings.volume*.01
 	AudioServer.set_bus_mute(0,level<=0)
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.001,level)))
 	if not unlocked:return
-	if level>0 and not voices[0].playing and not muted:
-		_start(0,"music",-16,1.0)
 	if level<=0:
+		finish_mix()
 		voices[0].stop()
 		stop_effects()
+	elif muted:
+		finish_mix()
+	else:
+		play_music()
 	for player in voices:player.stream_paused=muted
 
 func focus(on:bool)->void:
