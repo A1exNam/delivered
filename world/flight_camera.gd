@@ -3,9 +3,10 @@ extends RefCounted
 # All camera timing is in shot seconds. A pause, the bullseye freeze and
 # rendering at a different frame rate must show exactly the same framing.
 const MID:=Vector2(640,360)
-const PEAK:=1.2
+const BOUNCE_PEAK:=1.1
+const DIRECT_PEAK:=1.15
 # Keep the same contrast between arcs and impacts, even during landing.
-const CRUISE:=1.0+(PEAK-1.0)*.625
+const CRUISE:=1.0+(BOUNCE_PEAK-1.0)*.625
 const RESET:=.28
 const BOUNCES:=["pad","awning","lift","spring","net","arm","wall","rail"]
 var road:BrakeRun
@@ -54,8 +55,8 @@ func magnification(t:float)->float:
 		# Adjacent peaks meet at cruise scale, with zero slope on both sides.
 		var gap:=absf(delta)
 		if gap<span:amount=maxf(amount,1.0-smoothstep(0,span,gap))
-	var base:=PEAK if hits.is_empty() else CRUISE
-	return 1.0+rise*settle*(lerpf(base,PEAK,amount)-1.0)
+	var target:=DIRECT_PEAK if hits.is_empty() else lerpf(CRUISE,BOUNCE_PEAK,amount)
+	return lerpf(1.0,target,rise*settle)
 
 func reset()->void:
 	road=null

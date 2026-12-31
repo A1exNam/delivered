@@ -1036,7 +1036,6 @@ func check_inventory(track:RideInventory,slot:int)->void:
 		failures+=1
 
 func check_flight_camera(view:WorldView,spec:LevelSpec,slot:int)->void:
-	const MAX_ZOOM:=1.2
 	var lens:=view.lens
 	var zone:=BrakeZone.tour(spec)
 	for offset in [0.0,1.08]:
@@ -1049,14 +1048,15 @@ func check_flight_camera(view:WorldView,spec:LevelSpec,slot:int)->void:
 			push_error("Camera changed launch "+str(slot))
 			failures+=1
 		var frame_time:=.52
+		var max_zoom:=1.15 if lens.hits.is_empty() else 1.1
 		if lens.hits.is_empty() and lens.landing>=frame_time+.08:
-			if not is_equal_approx(lens.magnification(frame_time),MAX_ZOOM):
+			if not is_equal_approx(lens.magnification(frame_time),max_zoom):
 				push_error("Unexpected direct throw zoom on "+str(slot))
 				failures+=1
 		var step:=0
 		while sim.result.is_empty():
 			sim.step()
-			if lens.magnification(sim.t)>MAX_ZOOM+.000001:
+			if lens.magnification(sim.t)>max_zoom+.000001:
 				push_error("Camera exceeded zoom limit on %d at %.3f"%[slot,sim.t])
 				failures+=1
 				return
@@ -1074,7 +1074,7 @@ func check_flight_camera(view:WorldView,spec:LevelSpec,slot:int)->void:
 					failures+=1
 				# The first and last contacts can fall inside the camera fades.
 				var full_peak:bool=hit>=.49 and hit<=lens.landing-.08
-				if peak>MAX_ZOOM+.000001 or (full_peak and not is_equal_approx(peak,MAX_ZOOM)):
+				if peak>max_zoom+.000001 or (full_peak and not is_equal_approx(peak,max_zoom)):
 					push_error("Unexpected impact zoom on %d: %.5f"%[slot,peak])
 					failures+=1
 				step+=1

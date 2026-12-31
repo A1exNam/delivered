@@ -327,7 +327,8 @@ func test()->void:
 	frame()
 	expect(g.phase=="FLIGHT" and g.sim.n==150 and g.sim.step_count>0,"No second launch on release")
 	frame(30)
-	expect(app.world.scale.x>1.2 and app.world.lens.road==g.road,"Flight camera starts through the actual release signal")
+	expect(app.world.lens.road==g.road,"Flight camera starts through the actual release signal")
+	expect(app.world.lens.hits.is_empty() and is_equal_approx(app.world.scale.x,1.15),"First direct throw reaches 1.15x zoom")
 	var framing:Transform2D=app.world.transform
 	g.pause()
 	frame(15)
